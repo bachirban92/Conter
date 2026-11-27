@@ -70,5 +70,5 @@ try{
  }
  window.conterLoadStage("Preparing game data…");
  const watch=setTimeout(()=>{if(!loading?.hidden)window.conterStartupFailed(new Error("3D initialization timed out. Retry loading."));},120000);
- try{await import("./game.js?v=audiofix1");}finally{clearTimeout(watch);}
+ try{await import("./game.js?v=mp1");}finally{clearTimeout(watch);}
 }catch(e){window.conterStartupFailed(e);}
