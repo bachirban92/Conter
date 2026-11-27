@@ -1,4 +1,4 @@
-// Conter private multiplayer movement preview. No account or service-role credentials.
+// Conter private multiplayer combat beta. No account or service-role credentials.
 const endpoint="https://yrsdolcrovwdmqqxlldz.supabase.co/rest/v1/rpc/";
 const key="sb_publishable_allhfEBIGUStgz6-oTkjTg_ufF7eHxn";
 export async function rpc(name,body,signal){
@@ -14,21 +14,21 @@ export function createSession(onState,onStatus){
  function credentials(s){return {p_room:s.room,p_id:s.id,p_secret:s.secret};}
  async function leave(){
   ++epoch;clearTimeout(timer);abort?.abort();const old=session;session=null;onState([]);onStatus("Offline");
-  if(old)try{await rpc("conter_leave",credentials(old),AbortSignal.timeout?.(5000));}catch{}
+  if(old)try{await rpc("conter_leave_v2",credentials(old),AbortSignal.timeout?.(5000));}catch{}
  }
  async function join(code,getState){
   await leave();const e=++epoch;onStatus("Connecting…");
-  const joined=await rpc("conter_join",{p_room:code},AbortSignal.timeout?.(10000));
-  if(e!==epoch){rpc("conter_leave",credentials(joined)).catch(()=>{});return null;}
+  const joined=await rpc("conter_join_v2",{p_room:code},AbortSignal.timeout?.(10000));
+  if(e!==epoch){rpc("conter_leave_v2",credentials(joined)).catch(()=>{});return null;}
   session=joined;errors=0;onStatus("Room joined");
   async function tick(){
    if(e!==epoch||!session)return;
    abort=new AbortController();const t=setTimeout(()=>abort.abort(),5000);
-   try{const peers=await rpc("conter_sync",{...credentials(joined),p_state:getState()},abort.signal);
-    if(e!==epoch)return;errors=0;onState(Array.isArray(peers)?peers:[]);onStatus("Connected");
+   try{const peers=await rpc("conter_sync_v2",{...credentials(joined),p_state:getState()},abort.signal);
+    if(e!==epoch)return;errors=0;onState(peers);onStatus("Connected");
    }catch(err){if(e!==epoch)return;errors++;onStatus("Reconnecting · "+err.message);if(errors>=5||/expired/i.test(err.message)){await leave();onStatus("Disconnected · rejoin the room");return;}}
    finally{clearTimeout(t);}
-   if(e===epoch)timer=setTimeout(tick,250);
+   if(e===epoch)timer=setTimeout(tick,180);
   }
   timer=setTimeout(tick,200);return joined.room;
  }
