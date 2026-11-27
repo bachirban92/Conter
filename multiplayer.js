@@ -1,0 +1,36 @@
+// Conter private multiplayer movement preview. No account or service-role credentials.
+const endpoint="https://yrsdolcrovwdmqqxlldz.supabase.co/rest/v1/rpc/";
+const key="sb_publishable_allhfEBIGUStgz6-oTkjTg_ufF7eHxn";
+export async function rpc(name,body,signal){
+ const res=await fetch(endpoint+name,{method:"POST",headers:{"apikey":key,"Content-Type":"application/json"},body:JSON.stringify(body),signal});
+ const raw=await res.text();let value;try{value=JSON.parse(raw)}catch{value=raw}
+ if(!res.ok)throw Error(value?.message||"Network error "+res.status);
+ return value;
+}
+export function roomCode(value){const s=String(value||"").trim();try{const u=new URL(s);return roomCode(u.searchParams.get("room"))}catch{}return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)?s.toLowerCase():null;}
+export function inviteLink(code){const url=new URL(location.href);url.search="";url.hash="";url.searchParams.set("room",code);return url.href;}
+export function createSession(onState,onStatus){
+ let session=null,timer=null,abort=null,epoch=0,errors=0;
+ function credentials(s){return {p_room:s.room,p_id:s.id,p_secret:s.secret};}
+ async function leave(){
+  ++epoch;clearTimeout(timer);abort?.abort();const old=session;session=null;onState([]);onStatus("Offline");
+  if(old)try{await rpc("conter_leave",credentials(old),AbortSignal.timeout?.(5000));}catch{}
+ }
+ async function join(code,getState){
+  await leave();const e=++epoch;onStatus("Connecting…");
+  const joined=await rpc("conter_join",{p_room:code},AbortSignal.timeout?.(10000));
+  if(e!==epoch){rpc("conter_leave",credentials(joined)).catch(()=>{});return null;}
+  session=joined;errors=0;onStatus("Room joined");
+  async function tick(){
+   if(e!==epoch||!session)return;
+   abort=new AbortController();const t=setTimeout(()=>abort.abort(),5000);
+   try{const peers=await rpc("conter_sync",{...credentials(joined),p_state:getState()},abort.signal);
+    if(e!==epoch)return;errors=0;onState(Array.isArray(peers)?peers:[]);onStatus("Connected");
+   }catch(err){if(e!==epoch)return;errors++;onStatus("Reconnecting · "+err.message);if(errors>=5||/expired/i.test(err.message)){await leave();onStatus("Disconnected · rejoin the room");return;}}
+   finally{clearTimeout(t);}
+   if(e===epoch)timer=setTimeout(tick,250);
+  }
+  timer=setTimeout(tick,200);return joined.room;
+ }
+ return {join,leave,get room(){return session?.room||null;}};
+}
