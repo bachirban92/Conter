@@ -541,7 +541,7 @@ const soundData=JSON.parse($('soundAssets').textContent),soundBuffers=new Map();
 try{soundOn=localStorage.getItem('crossfire.sound.v2')!=='off'}catch(e){}
 function soundLabel(){let b=$('soundToggle');let active=safariAudio?htmlSoundReady:audioCtx?.state==='running'&&soundBuffers.size>0;b.textContent=!soundOn?'Sound: Off':active?'Sound: On':'Enable sound';b.setAttribute('aria-pressed',String(soundOn&&active));b.title=audioError||(!active?'Tap to enable game audio':'Tap to mute game audio');if($('audioMode')){$('audioMode').textContent=safariAudio?'Audio: Safari':'Audio: Standard';$('audioMode').setAttribute('aria-pressed',String(safariAudio));}}
 let audioError='',audioResume=null,audioTestPending=false,audioResumeAt=0;
-let safariAudio=false,htmlSoundReady=false;const htmlSounds=new Map();let audioEpoch=0;
+let safariAudio=false,htmlSoundReady=false;const htmlSounds=new Map();let audioEpoch=0;let htmlPrimed=false,htmlGeneration=0,htmlStarts=[],htmlLastStart=new Map();
 try{safariAudio=localStorage.getItem('conter.audio.safari')==='on';}catch(e){}
 
 function readPCM(encoded){
@@ -556,27 +556,68 @@ function readPCM(encoded){
  return buf;
 }
 
+// Safari compatibility: reuse media elements and avoid repeated seek/play churn.
 function htmlSound(k){
  if(!soundData[k])return null;
- if(!htmlSounds.has(k)){const el=new Audio('data:audio/wav;base64,'+soundData[k]);el.preload='auto';el.playsInline=true;el.setAttribute('playsinline','');htmlSounds.set(k,el);}
+ if(!htmlSounds.has(k)){
+  const raw=bytes(soundData[k],Uint8Array);
+  const url=URL.createObjectURL(new Blob([raw],{type:'audio/wav'}));
+  const el=new Audio();el.preload='auto';el.playsInline=true;el.setAttribute('playsinline','');el.src=url;
+  const entry={el,url,pending:false,priming:false,played:false,lastRate:1,lastVolume:1};
+  htmlSounds.set(k,entry);
+ }
  return htmlSounds.get(k);
 }
-function stopHtmlSounds(){for(const el of htmlSounds.values()){el.pause();try{el.currentTime=0;}catch{}}}
-function playHtml(k,volume,rate){
- const el=htmlSound(k);if(!el)return;
- try{el.pause();el.currentTime=0;el.muted=false;el.volume=Math.max(0,Math.min(1,volume));el.playbackRate=rate;el.play().then(()=>{htmlSoundReady=true;soundLabel();}).catch(e=>{audioError=e.message;htmlSoundReady=false;soundLabel();});}catch(e){audioError=e.message;}
+function stopHtmlSounds(){
+ ++htmlGeneration;htmlStarts=[];htmlLastStart.clear();
+ for(const entry of htmlSounds.values()){entry.pending=false;entry.priming=false;if(!entry.el.paused)entry.el.pause();entry.el.muted=false;}
+}
+function playHtml(k,volume,rate,priority=1){
+ if(!soundOn||!safariAudio||document.hidden)return;
+ const now=performance.now();
+ if(priority<2&&(volume<.12||k==='impact'))return;
+ const cooldown=priority===2?(k==='step'?220:75):k==='step'?450:240;
+ if(now-(htmlLastStart.get(k)??-1e6)<cooldown)return;
+ htmlStarts=htmlStarts.filter(t=>now-t<1000);
+ if(htmlStarts.length>=(priority>=2?12:7))return;
+ let active=0;for(const v of htmlSounds.values())if(v.pending||(!v.el.paused&&!v.el.ended))active++;
+ if(priority<3&&active>=(priority>=2?4:2))return;
+ const entry=htmlSound(k);if(!entry||entry.priming||entry.pending||(!entry.el.paused&&!entry.el.ended))return;
+ const el=entry.el,generation=htmlGeneration;
+ try{
+  // An ended clip restarts naturally. Seek only when a paused clip was interrupted.
+  if(!el.ended&&el.currentTime>.02)el.currentTime=0;
+  el.muted=false;
+  const vol=Math.max(0,Math.min(1,volume));
+  if(Math.abs(entry.lastVolume-vol)>.08){el.volume=vol;entry.lastVolume=vol;}
+  // Fixed rate avoids costly media pipeline reconfiguration on every gunshot.
+  if(entry.lastRate!==1){el.playbackRate=1;entry.lastRate=1;}
+  entry.pending=true;htmlLastStart.set(k,now);htmlStarts.push(now);
+  Promise.resolve(el.play()).then(()=>{
+   if(generation!==htmlGeneration)return;
+   entry.pending=false;entry.played=true;
+   if(!htmlSoundReady){htmlSoundReady=true;audioError='';soundLabel();}
+  }).catch(e=>{
+   if(generation!==htmlGeneration)return;
+   entry.pending=false;
+   if(k==='draw'){audioError=e.message;htmlSoundReady=false;soundLabel();}
+  });
+ }catch(e){entry.pending=false;audioError=e.message;}
 }
 function enableHtml(test){
  try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}
- // Prime each media element from the user's explicit activation.
- for(const k of Object.keys(soundData)){
-  if(k==='draw')continue;const el=htmlSound(k);if(!el)continue;
-  try{el.muted=true;const p=el.play();if(p)p.then(()=>{if(el.muted){el.pause();el.currentTime=0;el.muted=false;}}).catch(()=>{el.muted=false;});}catch{el.muted=false;}
+ // Prime once in a trusted tap, not every time playback is enabled.
+ if(!htmlPrimed){
+  htmlPrimed=true;
+  const generation=htmlGeneration;
+  for(const k of Object.keys(soundData)){
+   if(k==='draw')continue;const entry=htmlSound(k);if(!entry)continue;const el=entry.el;
+   entry.priming=true;el.muted=true;
+   try{Promise.resolve(el.play()).then(()=>{if(generation!==htmlGeneration)return;if(entry.priming){el.pause();entry.priming=false;el.muted=false;}}).catch(()=>{if(generation!==htmlGeneration)return;entry.priming=false;el.muted=false;});}catch{entry.priming=false;el.muted=false;}
+  }
  }
- if(test)playHtml('draw',.65,1);
- else {const el=htmlSound('draw');if(el)try{el.muted=true;el.play().then(()=>{if(el.muted){el.pause();el.currentTime=0;el.muted=false;}htmlSoundReady=true;soundLabel();}).catch(()=>{el.muted=false;});}catch{}}
+ if(test){htmlLastStart.delete('draw');playHtml('draw',.65,1,3);}
 }
-
 function unlockSound(test=false,trusted=false){
  if(!soundOn)return;
  if(safariAudio){if(test||trusted&&!htmlSoundReady)enableHtml(test);return;}
@@ -609,7 +650,7 @@ function soundPlay(k,where=null,volume=1,rate=1){
  if(!soundOn||document.hidden)return;
  let dist=0,pan=0;if(where){let dx=where[0]-pos[0],dy=where[1]-pos[1],dz=where[2]-pos[2];dist=Math.hypot(dx,dy,dz)/40;if(dist>55)return;pan=Math.max(-.9,Math.min(.9,(dx*Math.cos(yaw)+dy*Math.sin(yaw))/Math.max(45,Math.hypot(dx,dy))))}
  let vol=volume/(1+dist*.055+dist*dist*.0035)*Math.max(0,Math.min(1,(55-dist)/10));
- if(safariAudio){playHtml(k,vol,rate);return;}
+ if(safariAudio){const priority=where?1:2;if(k==='impact'&&vol<.25)return;playHtml(k,vol,rate,priority);return;}
  if(!audioCtx||audioCtx.state!=='running'||audioVoices>=22)return;
  let b=soundBuffers.get(k);if(!b)return;
  try{
@@ -631,14 +672,14 @@ $('soundToggle').onclick=()=>{
  }else{soundOn=false;if(audioMaster)audioMaster.gain.value=0;stopHtmlSounds();}
  try{localStorage.setItem('crossfire.sound.v2',soundOn?'on':'off')}catch(e){}soundLabel();
 };
-function audioGesture(e){if(e.target?.closest?.('#soundToggle,#audioMode'))return;if(soundOn&&!safariAudio&&audioCtx?.state!=='running')unlockSound(false,e.isTrusted===true);}
+function audioGesture(e){if(e.target?.closest?.('#soundToggle,#audioMode'))return;if(soundOn&&safariAudio&&!htmlSoundReady&&e.isTrusted===true){if(!htmlPrimed)enableHtml(true);}else if(soundOn&&!safariAudio&&audioCtx?.state!=='running')unlockSound(false,e.isTrusted===true);}
 document.addEventListener('touchend',audioGesture,{capture:true,passive:true});
 document.addEventListener('pointerup',audioGesture,{capture:true,passive:true});
 document.addEventListener('click',audioGesture,{capture:true,passive:true});
 document.addEventListener('keydown',audioGesture,{capture:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopHtmlSounds();soundLabel();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopHtmlSounds();if(safariAudio)htmlSoundReady=false;}soundLabel();});
 window.addEventListener('pageshow',soundLabel);
-const audioMode=document.createElement('button');audioMode.type='button';audioMode.id='audioMode';audioMode.style.cssText='width:100%;margin-top:4px;font-size:10px;padding:5px 2px;white-space:nowrap;';audioMode.title='Switch to Safari compatibility audio if normal sound is silent';$('soundToggle').after(audioMode);audioMode.onclick=()=>{safariAudio=!safariAudio;soundOn=true;audioError='';htmlSoundReady=false;audioTestPending=false;stopHtmlSounds();if(audioMaster)audioMaster.gain.value=safariAudio?0:.72;try{localStorage.setItem('conter.audio.safari',safariAudio?'on':'off');localStorage.setItem('crossfire.sound.v2','on');}catch{}unlockSound(true,true);soundLabel();};soundLabel();
+const audioMode=document.createElement('button');audioMode.type='button';audioMode.id='audioMode';audioMode.style.cssText='width:100%;margin-top:4px;font-size:10px;padding:5px 2px;white-space:nowrap;';audioMode.title='Switch to optimized Safari audio if normal sound is silent';$('soundToggle').after(audioMode);audioMode.onclick=()=>{safariAudio=!safariAudio;soundOn=true;audioError='';htmlSoundReady=false;audioTestPending=false;stopHtmlSounds();if(audioMaster)audioMaster.gain.value=safariAudio?0:.72;try{localStorage.setItem('conter.audio.safari',safariAudio?'on':'off');localStorage.setItem('crossfire.sound.v2','on');}catch{}unlockSound(true,true);soundLabel();};soundLabel();
 
 
 
