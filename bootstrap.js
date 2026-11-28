@@ -1,11 +1,17 @@
 // Conter hosted startup: sequential asset downloads with byte progress and retry.
 const files = [
- ["navAssets",332329],["soundAssets",412905],["weaponAssets",1580246],
- ["assets",9473976],["mdlAssets",9069058],["viewAssets",6914392]
+ ["navAssets",332329,"7af177cfceb43d5ccb2b0592613c28b716812962"],
+ ["soundAssets",412905,"a0485c66ce3f380f0b3d6686ae77f6a0e9106741"],
+ ["weaponAssets",1580246,"940940483b72b4dca343adfdf0b7ee90f4b4ad16"],
+ ["assets",9473976,"15971b7e51256f84f9ff249c85947b97a570161f"],
+ ["mdlAssets",9069058,"c50d26f761aadbd14b200dc6a014e9f73e339657"],
+ ["viewAssets",6914392,"383ade9b117ae3d98666069d788e527b7a148caf"]
 ];
 const loading=document.getElementById("loading"), label=loading?.querySelector("p");
 const total=files.reduce((s,f)=>s+f[1],0);
-let failed=false, completed=0, done=0;
+let failed=false, completed=0, done=0, cacheHits=0, cacheSaved=0;
+const cacheName='conter-assets-v1';
+async function assetCache(){try{return await globalThis.caches?.open(cacheName);}catch(e){console.warn('Asset cache unavailable',e);return null;}}
 const mb=n=>(n/1000000).toFixed(1);
 window.conterLoadStage=message=>{if(!failed&&label)label.textContent=message;};
 window.conterStartupFailed=error=>{
@@ -50,25 +56,52 @@ async function download(id,size,url,attempt){
   if(r.status===200)break;
  }
  if(offset!==size)throw new Error("Incomplete asset");
+ return bytes;
+}
+async function verified(bytes,size,sha){
+ if(bytes.byteLength!==size)throw Error("Incorrect asset size");
+ if(globalThis.crypto?.subtle){
+  const prefix=new TextEncoder().encode("blob "+size+"\0");
+  const input=new Uint8Array(prefix.length+size);input.set(prefix);input.set(bytes,prefix.length);
+  const digest=new Uint8Array(await crypto.subtle.digest("SHA-1",input));
+  const actual=Array.from(digest,x=>x.toString(16).padStart(2,"0")).join("");
+  if(actual!==sha)throw Error("Asset checksum mismatch");
+ }
  const value=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
- if(!value.trimStart().startsWith("{")&&!value.trimStart().startsWith("["))throw new Error("Asset is not JSON");
+ if(!value.trimStart().startsWith("{")&&!value.trimStart().startsWith("["))throw Error("Asset is not JSON");
  return value;
 }
 try{
- for(const [id,size] of files){
+ const cache=await assetCache();
+ for(const [id,size,sha] of files){
   const local=new URL("./"+id+".json",import.meta.url);
   const raw=new URL("https://raw.githubusercontent.com/bachirban92/Conter/main/"+id+".json");
   const fresh=new URL(local);fresh.searchParams.set("retry",Date.now());
+  const cacheKey=new URL(local);cacheKey.searchParams.set("asset",sha);
   let value,lastError;
-  for(const [attempt,url] of [local,raw,fresh].entries()){
-   try{report(id,0,size,attempt);value=await download(id,size,url,attempt);break;}
-   catch(e){lastError=e;console.warn("Asset download retry",id,e);}
+  if(cache){
+   try{
+    const saved=await cache.match(cacheKey.href);
+    if(saved){window.conterLoadStage("Reading saved assets · "+(done+1)+"/"+files.length+" · "+id);value=await verified(new Uint8Array(await saved.arrayBuffer()),size,sha);cacheHits++;}
+   }catch(e){console.warn("Cached asset invalid",id,e);try{await cache.delete(cacheKey.href);}catch{}}
+  }
+  if(value===undefined){
+   for(const [attempt,url] of [local,raw,fresh].entries()){
+    try{
+     report(id,0,size,attempt);
+     const bytes=await download(id,size,url,attempt);
+     value=await verified(bytes,size,sha);
+     if(cache)try{window.conterLoadStage("Saving "+id+" on this device…");await cache.put(cacheKey.href,new Response(bytes,{headers:{"Content-Type":"application/json"}}));cacheSaved++;}catch(e){console.warn("Could not save asset",id,e);}
+     break;
+    }catch(e){lastError=e;console.warn("Asset download retry",id,e);}
+   }
   }
   if(value===undefined)throw new Error(id+".json: "+(lastError?.message||"download failed"));
   const block=document.createElement("script");block.id=id;block.type="application/json";block.textContent=value;document.body.appendChild(block);
   completed+=size;done++;
  }
- window.conterLoadStage("Preparing game data…");
+ window.conterLoadStage(cacheHits===files.length?"All assets loaded from this device · preparing arena…":"Preparing arena · "+cacheHits+" cached, "+cacheSaved+" newly saved…");
+ console.info("Conter asset cache",{cacheHits,cacheSaved,total:files.length});
  const watch=setTimeout(()=>{if(!loading?.hidden)window.conterStartupFailed(new Error("3D initialization timed out. Retry loading."));},120000);
- try{await import("./game.js?v=mp2audio");}finally{clearTimeout(watch);}
+ try{await import("./game.js?v=lightcache1");}finally{clearTimeout(watch);}
 }catch(e){window.conterStartupFailed(e);}
