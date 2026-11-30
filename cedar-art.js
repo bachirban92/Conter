@@ -1,3 +1,4 @@
+import {assetManifest,verifiedModel} from './cedar-assets.js?v=78';
 // Cedar Ridge V77 — compressed, authored 3D assets. CC0 tevy.dev, pinned versions.
 // No new collision volumes: visual meshes replace existing silhouettes only.
 const base='https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/';
@@ -10,12 +11,6 @@ const plans=[
  {key:'shrubs',slug:'juniper-shrub',lod:2,budget:65000},
  {key:'rocks',slug:'mossy-rocks',lod:1,budget:30000}
 ];
-async function get(url){
- let cache;try{cache=await globalThis.caches?.open('conter-v77-models');let r=await cache?.match(url);if(r)return r.arrayBuffer()}catch{}
- let r=await fetch(url,{signal:AbortSignal.timeout?.(25000)});if(!r.ok)throw Error('HTTP '+r.status);
- let b=await r.arrayBuffer();if(b.byteLength>12*1024*1024)throw Error('Asset exceeds download budget');
- try{await cache?.put(url,new Response(b,{headers:{'Content-Type':'model/gltf-binary'}}))}catch{}return b
-}
 function place(T,scene,root,slots,plan){
  root.updateMatrixWorld(true);
  const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
@@ -44,14 +39,15 @@ export async function loadCedarArt(T,renderer,scene){
  const slots=scene.userData.cedarArtSlots;if(!slots)return;
  const report={loaded:0,total:plans.length,finished:0,details:{}};window.cedarArtReport=report;
  const status=()=>{const el=document.getElementById('cedarArtStatus');if(el)el.textContent='HD models '+report.loaded+'/'+report.total+(report.finished===report.total?(report.loaded===report.total?' · ready':' · fallback active'):' · loading')};
- status();let ktx,loader;
+ status();let ktx,loader,manifest;
  try{
+  manifest=await assetManifest();
   const [{GLTFLoader},{KTX2Loader},{MeshoptDecoder}]=await Promise.all([import(base+'loaders/GLTFLoader.js'),import(base+'loaders/KTX2Loader.js'),import(base+'libs/meshopt_decoder.module.js')]);
   ktx=new KTX2Loader().setTranscoderPath(base+'libs/basis/').detectSupport(renderer).setWorkerLimit(2);
   loader=new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder);
  }catch(e){report.finished=plans.length;report.details.loader=String(e);status();return;}
  for(const plan of plans){
-  try{const list=slots[plan.key]||[];if(!list.length)throw Error('No placement slots');const url=model(plan.slug,plan.lod),buf=await get(url);const gltf=await loader.parseAsync(buf,url.slice(0,url.lastIndexOf('/')+1));const result=place(T,scene,gltf.scene,list,plan);report.loaded++;report.details[plan.key]=result;renderer.shadowMap.needsUpdate=true;}
+  try{const list=slots[plan.key]||[];if(!list.length)throw Error('No placement slots');const {bytes:buf,cache}=await verifiedModel(plan.key);const gltf=await loader.parseAsync(buf,'');const result=place(T,scene,gltf.scene,list,plan);report.loaded++;report.details[plan.key]={...result,cache,verified:true};renderer.shadowMap.needsUpdate=true;}
   catch(e){report.details[plan.key]={fallback:String(e.message||e)};console.warn('Cedar HD fallback',plan.key,e)}
   finally{report.finished++;status();}
  }
