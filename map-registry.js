@@ -39,7 +39,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  function tex(paint,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=512;paint(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t}
  const pavement=tex(g=>{g.fillStyle='#a49e91';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=64)for(let x=0;x<512;x+=64){let v=165+Math.floor(rnd()*15);g.fillStyle='rgb('+(v+8)+','+(v+5)+','+v+')';g.fillRect(x+1,y+1,62,62);}for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=128){g.fillStyle='#777f83';g.beginPath();g.moveTo(x+16,y+16);g.lineTo(x+112,y+64);g.lineTo(x+16,y+112);g.lineTo(x+42,y+64);g.closePath();g.fill();}for(let i=0;i<18000;i++){g.fillStyle=rnd()>.5?'#ffffff14':'#665a4518';g.fillRect(rnd()*512,rnd()*512,1,1)}},6,6);
  const asphaltTex=tex(g=>{g.fillStyle='#55595a';g.fillRect(0,0,512,512);for(let i=0;i<42000;i++){let v=65+Math.floor(rnd()*55);g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(rnd()*512,rnd()*512,1+rnd()*2,1+rnd())}},12,2);
- const cladding=tex(g=>{g.fillStyle='#987c48';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=48)for(let x=0;x<512;x+=48){let a=x+(y%96?24:0);g.beginPath();g.moveTo(a-24,y+48);g.lineTo(a,y);g.lineTo(a+24,y+48);g.closePath();g.fillStyle=['#bda77c','#ad966c','#c9b58e','#b7a17a'][Math.floor(rnd()*4)];g.fill();g.strokeStyle='#827355';g.lineWidth=.8;g.stroke()}},3,4);
+ const cladding=tex(g=>{g.fillStyle='#75654d';g.fillRect(0,0,512,512);for(let y=-32;y<544;y+=32)for(let x=-32;x<544;x+=64){const cx=x+(y%64?32:0),cy=y;g.beginPath();g.moveTo(cx,cy-30);g.lineTo(cx+30,cy);g.lineTo(cx,cy+30);g.lineTo(cx-30,cy);g.closePath();g.fillStyle=['#b7a079','#c8b58e','#a89168','#c0a77c'][Math.floor(rnd()*4)];g.fill();g.strokeStyle='#d9c59a';g.lineWidth=1.5;g.stroke();g.save();g.clip();g.fillStyle='#4c4438';for(let j=-24;j<=24;j+=5)for(let k=-24;k<=24;k+=5)g.fillRect(cx+k,cy+j,1.6,1.6);g.restore();}},2,3);
  const glass=tex(g=>{let gr=g.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#60849c');gr.addColorStop(.45,'#36556d');gr.addColorStop(1,'#243a4b');g.fillStyle=gr;g.fillRect(0,0,512,512);for(let y=0;y<512;y+=64)for(let x=0;x<512;x+=64){g.strokeStyle='#314752';g.lineWidth=3;g.strokeRect(x,y,64,64);g.fillStyle=rnd()>.82?'#d8e6da44':'#203a5418';g.fillRect(x+3,y+3,58,58)}},3,3);
  const relief=tex(g=>{g.fillStyle='#8d8d8d';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=48)for(let x=0;x<512;x+=48){let p=x+(y%96?24:0);g.beginPath();g.moveTo(p-24,y+48);g.lineTo(p,y);g.lineTo(p+24,y+48);g.closePath();g.fillStyle='#b3b3b3';g.fill();g.strokeStyle='#555555';g.lineWidth=2;g.stroke()}},3,4);relief.colorSpace=T.NoColorSpace;
  const concrete=tex(g=>{g.fillStyle='#c0b6a5';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=256){g.fillStyle=y%256?'#b8ae9e':'#c4bbad';g.fillRect(x+1,y+1,254,126)}for(let i=0;i<10000;i++){g.fillStyle=rnd()>.5?'#ffffff16':'#423a3014';g.fillRect(rnd()*512,rnd()*512,1,1)}},2,2);
@@ -153,6 +153,13 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  scene.userData.cityWaterTick(0);
  const road=mat(0x515c62),grass=mat(0x6a8050);
  for(let side of [-1,1]){box(side*1700,0,340,3700,2,road,false,-2);box(0,side*1700,3700,340,2,road,false,-2);box(side*1580,0,72,3100,2,grass,false,0);box(0,side*1580,3100,72,2,grass,false,0);}
+ // Original rooftop exhibition sculptures, on existing fictional buildings.
+ const sculptureGlass=mat(0x789ba9,null,{metalness:.43,roughness:.21,side:T.DoubleSide}),sculptureFrame=mat(0x85959c,null,{metalness:.55,roughness:.36});
+ const hall=auroraBlocks[9],hx=hall[0]/40,hz=-hall[1]/40,hy=(hall[4]+9)/40;
+ const cap=new T.Mesh(new T.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2),sculptureGlass);cap.scale.set(2.6,1.25,2.9);cap.position.set(hx,hy,hz);scene.add(cap);
+ const ribs=new T.Mesh(new T.SphereGeometry(1.008,12,6,0,Math.PI*2,0,Math.PI/2),new T.MeshBasicMaterial({color:0xb3c3c9,wireframe:true,transparent:true,opacity:.65}));ribs.scale.copy(cap.scale);ribs.position.copy(cap.position);scene.add(ribs);
+ const pavilion=auroraBlocks[11],px=pavilion[0]/40,pz=-pavilion[1]/40,py=(pavilion[4]+9)/40;
+ const canopy=new T.Mesh(new T.CylinderGeometry(1,1,1,32,1,true,0,Math.PI*.85),sculptureFrame);canopy.rotation.z=Math.PI/2;canopy.rotation.x=Math.PI/2;canopy.scale.set(2.3,1,1.8);canopy.position.set(px,py+1.25,pz);scene.add(canopy);
  // Invented distant skyline, outside the playable environment.
  const distantStone=mat(0xb9b8ad),distantGlass=mat(0x8299a7,glass,{roughness:.6}),distantRoof=mat(0x92999c);
  for(let side of [-1,1])for(let i=0;i<8;i++){const p=-2400+i*690,h=350+Math.floor(rnd()*650),w=200+rnd()*170,d=190+rnd()*120;
@@ -171,10 +178,10 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  }
  // Keep the skyline open to the sky; no inherited photographic city background.
  // Night lighting is material-driven to avoid dozens of dynamic lights.
- const nightGold=new T.Color(0xc18b39),nightGlass=new T.Color(0x7cb8e8);
+ const nightGold=new T.Color(0xc18b39),nightGlass=new T.Color(0x7cb8e8),nightPalette=[0xab77f1,0x6f9bff,0xe795cb,0xa7c8ff];
  scene.userData.cityNightMode=(index)=>{const level=[0,.05,.42,1][index]??0;
- for(const m of litGold){m.emissive.copy(nightGold);m.emissiveIntensity=.035+level*.48;}
- for(const m of litGlass){m.emissive.copy(nightGlass);m.emissiveIntensity=.06+level*.65;}
+ for(let i=0;i<litGold.length;i++){const m=litGold[i];m.emissive.copy(nightGold);if(index===3)m.emissive.setHex(nightPalette[i%nightPalette.length]);m.emissiveMap=cladding;m.emissiveIntensity=.035+level*.65;}
+ for(const m of litGlass){m.emissive.copy(nightGlass);m.emissiveIntensity=.06+level*.65;}sculptureGlass.emissive.setHex(0x6084bf);sculptureGlass.emissiveIntensity=level*.35;
  lampLens.emissiveIntensity=.35+level*2.1;water.emissive.setHex(0x23657c);water.emissiveIntensity=.04+level*.48;jetMat.emissiveIntensity=.25+level*.55;
  };
  scene.userData.cityNightMode(0);
