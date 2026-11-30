@@ -1,0 +1,64 @@
+{
+  "version": 78,
+  "license": "CC0",
+  "limits": {
+    "assetBytes": 12582912,
+    "totalBytes": 26214400
+  },
+  "models": [
+    {
+      "key": "van",
+      "slug": "delivery-van",
+      "lod": 1,
+      "budget": 18000
+    },
+    {
+      "key": "trees",
+      "slug": "norway-spruce",
+      "lod": 2,
+      "budget": 160000
+    },
+    {
+      "key": "mountains",
+      "slug": "mountain-backdrop",
+      "lod": 0,
+      "budget": 6000
+    },
+    {
+      "key": "cars",
+      "slug": "classic-coupe",
+      "lod": 1,
+      "budget": 35000
+    },
+    {
+      "key": "shrubs",
+      "slug": "juniper-shrub",
+      "lod": 2,
+      "budget": 65000
+    },
+    {
+      "key": "rocks",
+      "slug": "mossy-rocks",
+      "lod": 1,
+      "budget": 30000
+    }
+  ],
+  "materials": {
+    "villa": "rock_wall_12",
+    "old": "stone_wall_02",
+    "grass": "aerial_grass_rock",
+    "road": "aerial_asphalt_01",
+    "dirt": "forest_ground_01",
+    "plaster": "rough_concrete",
+    "wood": "wood_floor_deck",
+    "deck": "wood_floor_deck",
+    "roof": "roof_tiles_14",
+    "floor": "stone_floor",
+    "concrete": "rough_concrete"
+  },
+  "maps": [
+    "diff",
+    "nor_gl",
+    "rough"
+  ]
+}
