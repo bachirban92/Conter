@@ -15,5 +15,5 @@ assert.ok(files['game.js'].includes('return {map:mapConfig.id,p:'));
 assert.ok(files['multiplayer.js'].includes('p_map:map'));
 const cedar=registry.validateMap(registry.cedarRidge);assert.equal(cedar.nodes,cedar.reachable);
 assert.equal(registry.selectMap('https://example.invalid/?map=cedar-ridge').id,'cedar-ridge');
-const d=registry.cedarRidge.diagnostics();assert.ok(d.villaGround>20&&d.villaUpper>20&&d.balcony>10&&d.westStairs>5&&d.eastStairs>5&&d.guest>10&&d.garage>10&&d.spawns>=8);
+const d=registry.cedarRidge.diagnostics();assert.ok(d.villaGround>20&&d.villaUpper>20&&d.balcony>10&&d.westStairs>5&&d.eastStairs>5&&d.guest>10&&d.garage>10&&d.poolDeck>10&&d.spawns>=8);
 console.log('All three map registries, navigation, menu, module syntax and multiplayer contract passed.');
