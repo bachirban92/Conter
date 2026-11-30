@@ -261,6 +261,22 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const x=side*1580,y=p;box(x,y,5,5,150,furnitureMetal,false);box(x,y,26,7,4,furnitureMetal,false,146);box(x,y,22,5,1.5,lampLens,false,145);
  box(x+side*12,y+42,12,12,28,furnitureMetal,false);box(x+side*12,y+42,13,13,2,stone,false,28);
  }
+ // Revision 30: refined decorative street furniture beyond playable bounds.
+ for(const side of [-1,1])for(let p=-850;p<=850;p+=340){
+ const x=side*1580,y=p;
+ box(x,y,12,12,3,stone,false);
+ box(x,y,30,9,2,furnitureMetal,false,150);
+ box(x,y,18,4,2,lampLens,false,144);
+ for(const offset of [-32,32]){
+ const bx=x+side*18,by=y+offset;
+ box(bx,by,8,8,24,furnitureMetal,false);
+ box(bx,by,9,9,2,lampLens,false,22);
+ }
+ const sx=side*1615,sy=p+95;
+ for(const end of [-1,1])box(sx,sy+end*24,12,5,15,furnitureMetal,false);
+ for(let k=-2;k<=2;k++)box(sx+k*3,sy,2.6,56,2,seatWood,false,15);
+ for(let k=0;k<3;k++)box(sx+side*7,sy,2,56,2,seatWood,false,20+k*4);
+ }
  // Keep the skyline open to the sky; no inherited photographic city background.
  // Night lighting is material-driven to avoid dozens of dynamic lights.
  const nightGold=new T.Color(0xc18b39),nightGlass=new T.Color(0x7cb8e8),nightPalette=[0xab77f1,0x6f9bff,0xe795cb,0xa7c8ff];
