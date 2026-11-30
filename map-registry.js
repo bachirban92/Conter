@@ -1,11 +1,31 @@
 // CONTER map adapters. Existing engine units, no real-world geography.
 export const assault={id:'assault',name:'Assault',label:'ASSAULT',type:'bsp',online:true,mapView:{width:4500,height:4800,cx:-720,cy:1000},spawns:[[640,160,48],[-576,352,48],[-576,128,48],[-320,352,48],[-832,352,48],[320,192,64],[-320,128,48],[-832,128,48],[640,320,48],[480,160,48],[-528,2544,380],[-528,2384,380],[96,2816,384],[-96,2816,384],[-656,1888,352],[-656,2080,352],[-288,1728,176],[-128,1648,176],[-496,2512,176],[-496,2352,176]],rescue:[-496,2512,176],extract:[640,160,48],teamSide:(p,team)=>team==='CT'?p[1]<800:p[1]>1500};
-const blocks=[[-430,-310,160,420,160],[340,340,450,160,160],[-350,400,360,120,115],[390,-420,130,320,140],[0,0,220,220,96],[-720,0,105,170,84],[720,0,105,170,84]];
-function clear(p,duck=false){const [x,y,z]=p;if(z<36||z>480||Math.abs(x)>1008||Math.abs(y)>1008)return false;const bottom=z-36,top=z+(duck?0:36);return !blocks.some(([cx,cy,w,d,h])=>Math.abs(x-cx)<w/2+16&&Math.abs(y-cy)<d/2+16&&bottom<h&&top>0);}
+// Independent fictional Prism arena: four staggered towers, open ground-floor rooms and roof ladders.
+const blocks=[[-430,-310,224,336,340],[340,340,336,224,380],[-350,400,288,192,300],[390,-420,192,288,352],[0,0,192,192,96],[-720,0,128,176,84],[720,0,128,176,84]];
+const prismParts=[],prismLadders=[];
+function prismPart(x,y,w,d,h,base,kind){prismParts.push([x,y,w,d,h,base,kind]);}
+for(let i=0;i<blocks.length;i++){
+ const [x,y,w,d,h]=blocks[i],t=12;
+ if(i<4){
+ const doorway=112,side=(w-doorway)/2;
+ prismPart(x,y,w,d,h-104,104,'upper');
+ prismPart(x,y-d/2+t/2,w,t,104,0,'wall');
+ for(const s of [-1,1]){
+ prismPart(x+s*(w/2-t/2),y,t,d-2*t,104,0,'wall');
+ prismPart(x+s*(doorway/2+side/2),y+d/2-t/2,side,t,92,0,'wall');
+ }
+ prismPart(x,y+d/2-t/2,doorway,t,12,92,'header');
+ // Original simple lobby furnishings, not copied from any location.
+ const deskW=Math.min(w-80,104);prismPart(x,y-d/2+36,deskW,20,32,0,'desk');
+ }else prismPart(x,y,w,d,h,0,'upper');
+ const lx=x+w/2+21,ly=y;
+ prismLadders.push([lx-2,ly-17,0,lx+2,ly+17,h+4]);
+}
+function clear(p,duck=false){const [x,y,z]=p;if(p.length!==3||!p.every(Number.isFinite)||z<36||z>650||Math.abs(x)>1008||Math.abs(y)>1008)return false;const bottom=z-36,top=z+(duck?0:36);return !prismParts.some(([cx,cy,w,d,h,base])=>Math.abs(x-cx)<w/2+16&&Math.abs(y-cy)<d/2+16&&bottom<base+h&&top>base);}
 function makeNavigation(){const nodes=[],byCell=new Map(),step=48;for(let x=-960;x<=960;x+=step)for(let y=-960;y<=960;y+=step){if(!clear([x,y,36]))continue;byCell.set(x+':'+y,nodes.length);nodes.push([x,y,36,0,[]])}for(const n of nodes)for(const [dx,dy] of [[step,0],[-step,0],[0,step],[0,-step]]){let j=byCell.get((n[0]+dx)+':'+(n[1]+dy));if(j===undefined)continue;let good=true;for(let k=1;k<=12;k++)if(!clear([n[0]+dx*k/12,n[1]+dy*k/12,36])){good=false;break}if(good)n[4].push([j,0])}return nodes}
 const spawns=[[-864,-864,36],[-528,-864,36],[0,-864,36],[528,-864,36],[864,-864,36],[-864,864,36],[-528,864,36],[0,864,36],[528,864,36],[864,864,36],[-864,-432,36],[864,432,36]];
 const prism={id:'prism',name:'Prism',label:'PRISM',type:'procedural',online:true,mapView:{width:2240,height:2240,cx:0,cy:0},spawns,rescue:[0,864,36],extract:[0,-864,36],teamSide:(p,team)=>team==='CT'?p[1]<-600:p[1]>600,free:clear,
- assets(){const mapcells=[];for(let x=-960;x<=960;x+=64)for(let y=-960;y<=960;y+=64)if(clear([x,y,36]))mapcells.push([x,y,false]);return {start:spawns[0],textures:[],groups:[],atlases:[],ladders:[],brushes:[],crouchBrushes:[],planes:'',clips:'',head:-1,crouchHead:-1,mapcells}},
+ assets(){const mapcells=[];for(let x=-960;x<=960;x+=64)for(let y=-960;y<=960;y+=64)if(clear([x,y,36]))mapcells.push([x,y,false]);return {start:spawns[0],textures:[],groups:[],atlases:[],ladders:prismLadders,brushes:[],crouchBrushes:[],planes:'',clips:'',head:-1,crouchHead:-1,mapcells}},
  navigation:makeNavigation,
  build(T,scene){const walls=[];let seed=8931;const rnd=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
  function texture(paint,rx,ry){const c=document.createElement('canvas');c.width=c.height=256;paint(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t}
@@ -15,7 +35,26 @@ const prism={id:'prism',name:'Prism',label:'PRISM',type:'procedural',online:true
  const glass=texture(g=>{let gr=g.createLinearGradient(0,0,256,256);gr.addColorStop(0,'#9cbcc5');gr.addColorStop(.5,'#527b8b');gr.addColorStop(1,'#394f61');g.fillStyle=gr;g.fillRect(0,0,256,256);for(let y=0;y<256;y+=64)for(let x=0;x<256;x+=64){g.strokeStyle='#233840';g.lineWidth=2;g.strokeRect(x,y,64,64);g.fillStyle=rnd()>.7?'#b6d5d518':'#1c2e4316';g.fillRect(x+2,y+2,60,60)}},3,2);
  const mat=(color,map=null,extra={})=>new T.MeshStandardMaterial({color,map,roughness:.82,metalness:.08,...extra});const floorMat=mat(0xffffff,pavement),wallMat=mat(0xffffff,panels),accent=mat(0xffffff,copper,{metalness:.38,roughness:.46}),trim=mat(0x7d9797),roof=mat(0x697177),glassMat=mat(0xffffff,glass,{metalness:.28,roughness:.25});
  function cube(x,y,w,d,h,m,solid=true,base=0){const o=new T.Mesh(new T.BoxGeometry(w/40,h/40,d/40),m);o.position.set(x/40,(base+h/2)/40,-y/40);o.receiveShadow=true;o.castShadow=solid;scene.add(o);if(solid)walls.push(o);return o}
- cube(0,0,2112,2112,8,floorMat,true,-8);for(let i=0;i<blocks.length;i++){const [x,y,w,d,h]=blocks[i],facade=i%3===1?glassMat:wallMat;cube(x,y,w,d,h,[facade,facade,roof,roof,facade,facade]);cube(x,y,w+.5,d+.5,8,accent,false,h-8)}
+ cube(0,0,2112,2112,8,floorMat,true,-8);
+ const lobbyWall=mat(0xd1d9d5),deskMat=mat(0x947b5c),lobbyFloor=mat(0xb4bec2,pavement),ladderMat=mat(0xd0bd7d,null,{metalness:.45,roughness:.46}),lamp=mat(0xffe7c0,null,{emissive:0xffd4a0,emissiveIntensity:.75});
+ for(const [x,y,w,d,h,base,kind] of prismParts){
+ const facade=kind==='upper'?glassMat:kind==='desk'?deskMat:lobbyWall;
+ cube(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true,base);
+ }
+ for(let i=0;i<blocks.length;i++){
+ const [x,y,w,d,h]=blocks[i],lx=x+w/2+21;
+ cube(x,y,w,d,3,accent,false,h-3);
+ if(i<4){
+ cube(x,y,w-24,d-24,.2,lobbyFloor,false,.02);
+ cube(x,y,w*.52,7,2,lamp,false,101);
+ cube(x,y+d/2-7,112,4,3,accent,false,92);
+ for(const s of [-1,1])cube(x+s*60,y+d/2-7,4,4,92,accent,false,0);
+ }
+ // Ladder rungs and side rails are aligned with the engine's actual ladder volumes.
+ for(const s of [-1,1])cube(lx,y+s*17,3,3,h+18,ladderMat,false);
+ for(let z=8;z<h+12;z+=12)cube(lx,y,3,34,3,ladderMat,false,z);
+ for(let z=30;z<h;z+=72)for(const s of [-1,1])cube(x+w/2+10,y+s*17,22,3,3,ladderMat,false,z);
+ }
  cube(-1040,0,32,2112,230,wallMat);cube(1040,0,32,2112,230,wallMat);cube(0,-1040,2112,32,230,wallMat);cube(0,1040,2112,32,230,wallMat);
  for(let i=-896;i<=896;i+=128){cube(i,0,2,2016,.7,trim,false,.05);cube(0,i,2016,2,.7,trim,false,.05)}return walls;}
 };
