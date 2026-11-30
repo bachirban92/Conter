@@ -168,6 +168,14 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  box(x+side*12,y+42,12,12,28,furnitureMetal,false);box(x+side*12,y+42,13,13,2,stone,false,28);
  }
  // Keep the skyline open to the sky; no inherited photographic city background.
+ // Night lighting is material-driven to avoid dozens of dynamic lights.
+ const nightGold=new T.Color(0xc18b39),nightGlass=new T.Color(0x7cb8e8);
+ scene.userData.cityNightMode=(index)=>{const level=[0,.05,.42,1][index]??0;
+ for(const m of litGold){m.emissive.copy(nightGold);m.emissiveIntensity=.12+level*.48;}
+ for(const m of litGlass){m.emissive.copy(nightGlass);m.emissiveIntensity=.22+level*.65;}
+ lampLens.emissiveIntensity=.35+level*2.1;water.emissive.setHex(0x23657c);water.emissiveIntensity=.04+level*.48;jetMat.emissiveIntensity=.25+level*.55;
+ };
+ scene.userData.cityNightMode(0);
  flushDecorations();return walls;}
 };
 
