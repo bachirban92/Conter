@@ -56,7 +56,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(const {material,items} of batches.values()){const mesh=new T.InstancedMesh(unit,material,items.length);for(let i=0;i<items.length;i++){const [x,y,z,w,h,d]=items[i];matrix.makeScale(w,h,d);matrix.setPosition(x,y,z);mesh.setMatrixAt(i,matrix)}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.castShadow=false;scene.add(mesh)}
  scene.userData.auroraBatches=batches.size;
  }
- box(0,0,3800,3800,8,stone,false,-10);
+ box(0,0,4760,3800,8,stone,false,-10);
  box(0,0,3072,3072,8,floor,true,-8);
  // Continuous ground composition, with three flush stone forecourts and promenade bands.
  const courtStone=mat(0xe5d9c4,pavement,{roughness:.75}),courtTrim=mat(0xa69a84),courtGreen=mat(0x687e54);
@@ -71,6 +71,29 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const gardenPaving=mat(0xd6c9b2,pavement,{roughness:.83}),gardenDark=mat(0x6b746c),gardenLawn=mat(0x637b44,null,{roughness:.98});
  const limestone=mat(0xe2d6c1,null,{roughness:.81});
  const goldInlay=mat(0xb3a17c,null,{roughness:.73});
+ // Rectangular exhibition grounds: non-playable landscaped wings outside the original arena.
+ for(const side of [-1,1]){
+ const x=side*1776;
+ box(x,0,480,3072,2,gardenPaving,false,-2);
+ box(x,0,438,2920,.22,gardenLawn,false,.04);
+ box(x,0,74,2920,.30,gardenPaving,false,.28);
+ for(let y=-1260;y<=1260;y+=420){
+ box(x,y,430,62,.30,gardenPaving,false,.30);
+ for(const dx of [-132,132]){
+ box(x+dx,y+185,174,240,.24,limestone,false,.30);
+ box(x+dx,y+185,160,226,.26,gardenLawn,false,.54);
+ }
+ }
+ for(const sign of [-1,1])box(x+sign*221,0,5,2960,.30,goldInlay,false,.30);
+ }
+ // Ground-level garden inlays selected from clear existing surface space; no new obstacles.
+ const flatGardenCandidates=[[-980,-950,180,96],[980,920,160,96],[-530,840,170,75],[550,-850,180,80],[-990,0,80,110],[990,0,80,110],[-120,790,135,65],[120,-790,135,65]];
+ for(const [x,y,w,d] of flatGardenCandidates){
+ if(auroraBlocks.some(([a,b,u,v])=>Math.abs(x-a)<(w+u)/2+20&&Math.abs(y-b)<(d+v)/2+20))continue;
+ box(x,y,w,d,.18,limestone,false,.04);
+ box(x,y,w-9,d-9,.21,gardenLawn,false,.23);
+ for(const s of [-1,1])box(x,y+s*(d/2-2),w,1.7,.12,goldInlay,false,.45);
+ }
  // Surface-only decoration: no change to the original fictional playable footprints.
  for(let i=0;i<4;i++){
  const [x,y,w,d]=auroraBlocks[i];
@@ -296,6 +319,24 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  shrubs.push([along/40,.19,-side*1570/40,.32,.28,.32],[side*1570/40,.19,-along/40,.32,.28,.32]);
  }
  }
+ // Avenues of palms, flowering shrubs and ornamental trees in the non-playable landscape wings.
+ const gardenTrees=[];
+ for(const side of [-1,1]){
+ for(let y=-1260;y<=1260;y+=210){
+ for(const dx of [-165,165]){
+ const x=side*1776+dx;
+ palm(x,y,105+25*rnd());
+ for(let k=0;k<3;k++)shrubs.push([(x+18*Math.cos(k*2.1))/40,.20,-(y+18*Math.sin(k*2.1))/40,.30,.26,.30]);
+ }
+ }
+ for(let y=-1050;y<=1050;y+=420){
+ for(const dx of [-105,105]){
+ const x=side*1776+dx,h=74+18*rnd();
+ palms.push([x/40,h/80,-y/40,.16,h/40,.16]);
+ gardenTrees.push([x/40,h/40+.30,-y/40,.76,.62,.76],[x/40+.36,h/40+.48,-y/40,.46,.44,.46]);
+ }
+ }
+ }
  // More planted depth on existing planter volumes.
  for(const i of [7,8]){
  const [x,y,w,d,h]=auroraBlocks[i];
@@ -307,7 +348,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  function plantBatch(geo,mat,items){const mesh=new T.InstancedMesh(geo,mat,items.length),matrix=new T.Matrix4(),quaternion=new T.Quaternion(),axis=new T.Vector3(0,1,0),p=new T.Vector3(),scale=new T.Vector3();for(let i=0;i<items.length;i++){const [x,y,z,w,h,d,ang=0]=items[i];quaternion.setFromAxisAngle(axis,ang);matrix.compose(p.set(x,y,z),quaternion,scale.set(w,h,d));mesh.setMatrixAt(i,matrix)}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.castShadow=false;scene.add(mesh)}
  plantBatch(fanGeo,leaf,fans.filter((_,i)=>i%3!==0));plantBatch(fanGeo,leafLight,fans.filter((_,i)=>i%3===0));plantBatch(trunkGeo,bark,palms);plantBatch(trunkGeo,dark,bands);plantBatch(leafGeo,leaf,fronds.filter((_,i)=>i%3!==0));plantBatch(leafGeo,leafLight,fronds.filter((_,i)=>i%3===0));
  const shrubGeo=new T.IcosahedronGeometry(1,1),grassGeo=new T.ConeGeometry(1,1,5);
- plantBatch(shrubGeo,leaf,shrubs);plantBatch(shrubGeo,leafLight,shrubs.filter((_,i)=>i%2===0).map(([x,y,z,w,h,d])=>[x+.12,y+.1,z,w*.7,h*.8,d*.7]));
+ plantBatch(shrubGeo,leaf,gardenTrees);plantBatch(shrubGeo,leaf,shrubs);plantBatch(shrubGeo,leafLight,shrubs.filter((_,i)=>i%2===0).map(([x,y,z,w,h,d])=>[x+.12,y+.1,z,w*.7,h*.8,d*.7]));
  plantBatch(grassGeo,leafLight,grasses);plantBatch(shrubGeo,bark,crowns);
  // Low ornamental flowering foliage on existing planter surfaces only.
  const flowerMat=mat(0xd9c6a0,null,{roughness:.85});const flowers=shrubs.filter((_,i)=>i%3===0).map(([x,y,z,w,h,d])=>[x,y+h*.65,z,.075,.055,.075]);plantBatch(shrubGeo,flowerMat,flowers);
@@ -337,17 +378,18 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const roadPaint=mat(0xd4d3c7,null,{roughness:.8}),roadGold=mat(0xcdb477,null,{roughness:.8});
  for(const side of [-1,1]){
  // Decorative continuous street frame, outside the original game boundary.
- box(side*1700,0,340,3700,2,road,false,-2);box(0,side*1700,3700,340,2,road,false,-2);
+ box(side*2180,0,340,3700,2,road,false,-2);box(0,side*1700,4660,340,2,road,false,-2);
  box(side*1580,0,72,3100,2,grass,false,0);box(0,side*1580,3100,72,2,grass,false,0);
  for(const q of [1620,1830]){
- box(side*q,0,5,3070,.16,limestone,false,.10);box(0,side*q,3070,5,.16,limestone,false,.10);
+ box(side*(q+480),0,5,3070,.16,limestone,false,.10);box(0,side*q,4030,5,.16,limestone,false,.10);
  }
- box(side*1730,0,2.5,3070,.12,roadGold,false,.10);box(0,side*1730,3070,2.5,.12,roadGold,false,.10);
+ box(side*2210,0,2.5,3070,.12,roadGold,false,.10);box(0,side*1730,4030,2.5,.12,roadGold,false,.10);
  for(let p=-1440;p<=1440;p+=100){
  for(const lane of [1670,1790]){
- box(side*lane,p,2,38,.12,roadPaint,false,.12);box(p,side*lane,38,2,.12,roadPaint,false,.12);
+ box(side*(lane+480),p,2,38,.12,roadPaint,false,.12);box(p,side*lane,38,2,.12,roadPaint,false,.12);
  }
  }
+ for(let p=1540;p<=1940;p+=100)for(const sign of [-1,1])for(const lane of [1670,1790])box(sign*p,side*lane,38,2,.12,roadPaint,false,.12);
  // Small formal lawn panels and stone breaks in the garden strip.
  for(let p=-1320;p<=1320;p+=240){
  box(side*1580,p,52,178,.22,grass,false,2);
@@ -416,6 +458,19 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(const end of [-1,1])box(sx,sy+end*24,12,5,15,furnitureMetal,false);
  for(let k=-2;k<=2;k++)box(sx+k*3,sy,2.6,56,2,seatWood,false,15);
  for(let k=0;k<3;k++)box(sx+side*7,sy,2,56,2,seatWood,false,20+k*4);
+ }
+ // Benches and warm landscape lighting in the decorative garden precinct.
+ for(const side of [-1,1])for(let y=-1260;y<=1260;y+=420){
+ const x=side*1776;
+ for(const dx of [-75,75]){
+ const bx=x+dx;
+ box(bx,y,58,18,3,stone,false,12);
+ box(bx-22,y,6,15,12,furnitureMetal,false);
+ box(bx+22,y,6,15,12,furnitureMetal,false);
+ for(let k=-2;k<=2;k++)box(bx,y+k*2.6,58,2,1.2,seatWood,false,15);
+ }
+ box(x,y+100,5,5,95,furnitureMetal,false);
+ box(x,y+100,18,6,3,lampLens,false,93);
  }
  // Keep the skyline open to the sky; no inherited photographic city background.
  // Night lighting is material-driven to avoid dozens of dynamic lights.
