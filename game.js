@@ -888,11 +888,12 @@ function matchHud(){
 }
 function localRound(){
  matchRound++;matchEnd=combatTime+180;matchWinner=null;matchCarrier=null;matchWaiting=false;rescueRequested=false;hotspots=[];holdingFire=false;
- respawnPlayer(true);if(matchMode!=='ffa')pos=teamSpawn(myTeam,matchRound);resetMotion();
- bots.forEach((b,i)=>{b.hp=100;b.p=matchMode==='ffa'?legalSpawn(i+1):teamSpawn(b.team,i+matchRound);b.protectedUntil=combatTime+spawnShield;b.target=undefined;b.lastSeen=null;b.thinkAt=0;b.nextShot=combatTime+2;b.mag=guns[b.weapon].mag;b.reloadUntil=0;clearFall(b.actor);resetBotNav(b);b.actor.position.copy(toWorld(b.p));b.actor.position.y-=.9;});
+ respawnPlayer(true);if(mapConfig.type==='procedural'&&matchMode==='ffa')pos=legalSpawn(0);if(matchMode!=='ffa')pos=teamSpawn(myTeam,matchRound);resetMotion();
+ const teamSlots={CT:myTeam==='CT'?1:0,T:myTeam==='T'?1:0};
+ bots.forEach((b,i)=>{b.hp=100;b.p=matchMode==='ffa'?legalSpawn(i+1):teamSpawn(b.team,matchRound+teamSlots[b.team]++);b.protectedUntil=combatTime+spawnShield;b.target=undefined;b.lastSeen=null;b.thinkAt=0;b.nextShot=combatTime+2;b.mag=guns[b.weapon].mag;b.reloadUntil=0;clearFall(b.actor);resetBotNav(b);b.actor.position.copy(toWorld(b.p));b.actor.position.y-=.9;});
 }
 function startLocalMatch(mode){
- if(!worldReady||netRoom)return;
+ if(!worldReady||netRoom||!Object.prototype.hasOwnProperty.call(matchNames,mode))return;
  matchMode=localMode=mode;myTeam='CT';matchScores={ct:0,t:0};matchRound=0;matchWinner=null;matchCarrier=null;matchWaiting=false;stats={kills:0,deaths:0};feed=[];hotspots=[];
  bots.forEach((b,i)=>{b.team=i<2?'CT':'T';b.kills=b.deaths=0;tagTeam(b.actor,b.team);});
  localRound();renderObjectives();matchHud();$('netPanel').hidden=true;
@@ -905,7 +906,7 @@ function localMatchTick(){
  if(dead&&matchCarrier==='self')matchCarrier=null;
  if(typeof matchCarrier==='string'&&matchCarrier.startsWith('bot:')&&!localCarrierBot())matchCarrier=null;
  if(!matchCarrier){
-  if(!dead&&rescueRequested&&nearObjective(pos,rescuePoint))matchCarrier='self';
+  if(!dead&&myTeam==='CT'&&rescueRequested&&nearObjective(pos,rescuePoint))matchCarrier='self';
   else {let b=bots.find(x=>x.hp>0&&x.team==='CT'&&nearObjective(x.p,rescuePoint));if(b){matchCarrier='bot:'+b.name;b.route=[];b.routeAt=0;}}
  }
  const carrier=localCarrierBot();
