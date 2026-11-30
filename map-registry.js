@@ -177,6 +177,23 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(let z=36;z<h;z+=38){box(x,y,w+3,d+3,3,annexBronze,false,z);}
  for(const side of [-1,1])for(let j=-2;j<=2;j++){box(x+j*w/6,y+side*d/2,4,4,h,annexBronze,false);box(x+side*w/2,y+j*d/6,4,4,h,annexBronze,false);}
  }
+ // Revision 22: decorative diagrid and projecting roof details for fictional annexes.
+ const diagridSegments=[];
+ for(const [x,y,w,d,h] of [[-1910,-900,360,520,210],[1910,180,420,380,280],[-700,1940,540,300,185],[650,-1940,480,320,240]]){
+ for(const side of [-1,1])for(const axis of [0,1]){
+ const span=axis?d:w, count=Math.ceil(span/85), step=span/count;
+ const point=(u,v)=>new T.Vector3((x+(axis?side*(w/2+4):u))/40,v/40,-(y+(axis?u:side*(d/2+4)))/40);
+ for(let j=0;j<count;j++)for(let k=0;k<3;k++){
+ const u=-span/2+j*step,v=12+k*(h-24)/3,top=12+(k+1)*(h-24)/3;
+ diagridSegments.push([point(u,v),point(u+step,top)],[point(u+step,v),point(u,top)]);
+ }
+ }
+ for(let j=-3;j<=3;j++)box(x+j*w/8,y,4,d+42,4,dark,false,h+12);
+ }
+ const diagrid=new T.InstancedMesh(new T.BoxGeometry(1,1,1),annexBronze,diagridSegments.length);
+ const dgMatrix=new T.Matrix4(),dgQuat=new T.Quaternion(),dgUp=new T.Vector3(0,1,0);
+ diagridSegments.forEach(([a,b],i)=>{const delta=b.clone().sub(a),length=delta.length();dgQuat.setFromUnitVectors(dgUp,delta.normalize());dgMatrix.compose(a.clone().add(b).multiplyScalar(.5),dgQuat,new T.Vector3(.065,length,.065));diagrid.setMatrixAt(i,dgMatrix);});
+ diagrid.instanceMatrix.needsUpdate=true;diagrid.computeBoundingSphere();scene.add(diagrid);
  // Invented distant skyline, outside the playable environment.
  const distantStone=mat(0xb9b8ad),distantGlass=mat(0x8299a7,glass,{roughness:.6}),distantRoof=mat(0x92999c);
  for(let side of [-1,1])for(let i=0;i<8;i++){const p=-2400+i*690,h=350+Math.floor(rnd()*650),w=200+rnd()*170,d=190+rnd()*120;
