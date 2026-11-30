@@ -288,6 +288,17 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const curvedRoof=new T.Mesh(new T.SphereGeometry(1,24,10,0,Math.PI*2,0,Math.PI/2),exhibitionRoof);
  curvedRoof.position.set(x/40,(h+8)/40,-y/40);curvedRoof.scale.set(w*.48/40,38/40,d*.48/40);scene.add(curvedRoof);
  }
+ // Revision 36: freestanding sculptural canopies in the fictional decorative district.
+ const canopyMetal36=mat(0x9ba9af,null,{metalness:.48,roughness:.36});
+ const canopyGlass36=mat(0x7194a6,null,{metalness:.35,roughness:.26,side:T.DoubleSide});
+ for(const [cx,cy,w,d,h] of [[-2400,-1950,240,150,65],[2400,1950,280,160,72],[-2200,2300,210,180,58],[2200,-2300,260,145,68]]){
+ const verts=[],indices=[],n=16;
+ for(let i=0;i<=n;i++){const t=i/n;const xx=(t-.5)*w/40,yy=(h+32*Math.sin(t*Math.PI))/40;verts.push(xx,yy,-d/80,xx,yy,d/80);if(i<n){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}}
+ const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));geometry.setIndex(indices);geometry.computeVertexNormals();
+ const shell=new T.Mesh(geometry,canopyGlass36);shell.position.set(cx/40,0,-cy/40);scene.add(shell);
+ for(const side of [-1,1])for(const end of [-1,1])box(cx+side*w/2,cy+end*d*.42,5,5,h,canopyMetal36,false);
+ for(let i=0;i<=8;i++){const t=i/8;box(cx+(t-.5)*w,cy,3,d+4,3,canopyMetal36,false,h+32*Math.sin(t*Math.PI));}
+ }
  // Invented distant skyline, outside the playable environment.
  const distantStone=mat(0xb9b8ad),distantGlass=mat(0x8299a7,glass,{roughness:.6}),distantRoof=mat(0x92999c);
  for(let side of [-1,1])for(let i=0;i<8;i++){const p=-2400+i*690,h=350+Math.floor(rnd()*650),w=200+rnd()*170,d=190+rnd()*120;
