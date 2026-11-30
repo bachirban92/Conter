@@ -35,7 +35,8 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  build(T,scene){
  const walls=[],decorations=new Map();let seed=9174;const rnd=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
  function tex(paint,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=512;paint(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t}
- const pavement=tex(g=>{g.fillStyle='#b4ae9e';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=64)for(let x=0;x<512;x+=128){let v=155+Math.floor(rnd()*28);g.fillStyle='rgb('+(v+11)+','+(v+7)+','+v+')';g.fillRect(x+1,y+1,126,62)}for(let i=0;i<14000;i++){g.fillStyle=rnd()>.5?'#ffffff16':'#423a3016';g.fillRect(rnd()*512,rnd()*512,1,1)}},10,10);
+ const pavement=tex(g=>{g.fillStyle='#a59b89';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=64)for(let x=-128;x<512;x+=128){const xx=x+(y%128?64:0),v=185+Math.floor(rnd()*18);g.fillStyle='rgb('+(v+15)+','+(v+9)+','+v+')';g.fillRect(xx+1,y+1,126,62);g.fillStyle='#ffffff45';g.fillRect(xx+2,y+2,124,1);g.fillStyle='#655b4425';g.fillRect(xx+2,y+61,124,1)}for(let i=0;i<26000;i++){g.fillStyle=rnd()>.5?'#ffffff20':'#665a4520';g.fillRect(rnd()*512,rnd()*512,1+rnd(),1)}},6,6);
+ const asphaltTex=tex(g=>{g.fillStyle='#55595a';g.fillRect(0,0,512,512);for(let i=0;i<42000;i++){let v=65+Math.floor(rnd()*55);g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(rnd()*512,rnd()*512,1+rnd()*2,1+rnd())}},12,2);
  const cladding=tex(g=>{g.fillStyle='#987c48';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=48)for(let x=0;x<512;x+=48){let a=x+(y%96?24:0);g.beginPath();g.moveTo(a-24,y+48);g.lineTo(a,y);g.lineTo(a+24,y+48);g.closePath();g.fillStyle=['#e4c78a','#d4b678','#c3a263','#f0d49a'][Math.floor(rnd()*4)];g.fill();g.strokeStyle='#74603e';g.lineWidth=1.5;g.stroke()}},3,4);
  const glass=tex(g=>{let gr=g.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#91b9cb');gr.addColorStop(.45,'#4e7794');gr.addColorStop(1,'#30475d');g.fillStyle=gr;g.fillRect(0,0,512,512);for(let y=0;y<512;y+=64)for(let x=0;x<512;x+=64){g.strokeStyle='#314752';g.lineWidth=3;g.strokeRect(x,y,64,64);g.fillStyle=rnd()>.82?'#d8e6da44':'#203a5418';g.fillRect(x+3,y+3,58,58)}},3,3);
  const relief=tex(g=>{g.fillStyle='#8d8d8d';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=48)for(let x=0;x<512;x+=48){let p=x+(y%96?24:0);g.beginPath();g.moveTo(p-24,y+48);g.lineTo(p,y);g.lineTo(p+24,y+48);g.closePath();g.fillStyle='#b3b3b3';g.fill();g.strokeStyle='#555555';g.lineWidth=2;g.stroke()}},3,4);relief.colorSpace=T.NoColorSpace;
@@ -57,6 +58,15 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  scene.userData.auroraBatches=batches.size;
  }
  box(0,0,2112,2112,8,floor,true,-8);
+ const asphaltMat=mat(0xffffff,asphaltTex,{roughness:.97}),kerbMat=mat(0xd8cfbd),jointMat=mat(0x9b9384);
+ // Flush perimeter paving bands; no changes to collision or navigation.
+ for(const side of [-1,1]){
+ box(side*1000,0,96,2112,.12,asphaltMat,false,.02);
+ box(0,side*1000,1920,96,.12,asphaltMat,false,.02);
+ box(side*950,0,5,1900,.15,kerbMat,false,.15);
+ box(0,side*950,1900,5,.15,kerbMat,false,.15);
+ for(let p=-900;p<=900;p+=80){box(side*950,p,5,.8,.17,jointMat,false,.16);box(p,side*950,.8,5,.17,jointMat,false,.16);}
+ }
  // Low-profile inlaid pavement strips; decorative only.
  for(const side of [-1,1]){box(side*970,0,8,1940,.4,teal,false,.04);box(0,side*970,1940,8,.4,teal,false,.04);}
  // Original architectural language: shallow convex ribbon glazing, bronze surrounds and vertical fins.
