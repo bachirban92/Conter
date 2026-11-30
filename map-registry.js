@@ -27,7 +27,7 @@ const auroraBlocks=[
  [0,0,176,176,72], [-176,-576,160,112,76], [176,576,160,112,76],
  [-784,128,112,208,104], [784,-128,112,208,104]
 ];
-function auroraFree(p,duck=false){const [x,y,z]=p;if(!p.every(Number.isFinite)||z<36||z>480||Math.abs(x)>1008||Math.abs(y)>1008)return false;return !auroraBlocks.some(([cx,cy,w,d,h])=>Math.abs(x-cx)<w/2+16&&Math.abs(y-cy)<d/2+16&&z-36<h);}
+function auroraFree(p,duck=false){const [x,y,z]=p;if(p.length!==3||!p.every(Number.isFinite)||z<36||z>480||Math.abs(x)>1008||Math.abs(y)>1008)return false;return !auroraBlocks.some(([cx,cy,w,d,h])=>Math.abs(x-cx)<w/2+16&&Math.abs(y-cy)<d/2+16&&z-36<h);}
 function auroraNav(){const nodes=[],by=new Map(),step=48;for(let x=-960;x<=960;x+=step)for(let y=-960;y<=960;y+=step){if(!auroraFree([x,y,36]))continue;by.set(x+':'+y,nodes.length);nodes.push([x,y,36,0,[]])}for(const n of nodes)for(const [dx,dy] of [[step,0],[-step,0],[0,step],[0,-step]]){const j=by.get((n[0]+dx)+':'+(n[1]+dy));if(j==null)continue;let ok=true;for(let k=1;k<=12;k++){if(!auroraFree([n[0]+dx*k/12,n[1]+dy*k/12,36])){ok=false;break}}if(ok)n[4].push([j,0]);}return nodes}
 const auroraSpawns=[[-864,-864,36],[-432,-864,36],[0,-864,36],[432,-864,36],[864,-864,36],[-864,864,36],[-432,864,36],[0,864,36],[432,864,36],[864,864,36],[-864,-480,36],[864,480,36]];
 const aurora={id:'aurora',name:'Aurora',label:'AURORA',type:'procedural',online:false,mapView:{width:2240,height:2240,cx:0,cy:0},spawns:auroraSpawns,rescue:[0,864,36],extract:[0,-864,36],teamSide:(p,team)=>team==='CT'?p[1]<-600:p[1]>600,free:auroraFree,navigation:auroraNav,
@@ -42,10 +42,10 @@ const aurora={id:'aurora',name:'Aurora',label:'AURORA',type:'procedural',online:
  const floor=mat(0xffffff,pavement),gold=mat(0xffffff,cladding,{roughness:.46,metalness:.32}),blue=mat(0xffffff,glass,{roughness:.28,metalness:.32}),stone=mat(0xb6ada0),dark=mat(0x384451),roof=mat(0x879297),teal=mat(0x327b85),line=mat(0xd2c1a1),light=mat(0xd9f1eb,null,{emissive:0x91d0cf,emissiveIntensity:.55});
  function box(x,y,w,d,h,m,solid=false,base=0){const o=new T.Mesh(new T.BoxGeometry(w/40,h/40,d/40),m);o.position.set(x/40,(base+h/2)/40,-y/40);o.receiveShadow=true;o.castShadow=solid;scene.add(o);if(solid)walls.push(o);return o}
  box(0,0,2112,2112,8,floor,true,-8);
- for(let i=0;i<auroraBlocks.length;i++){let [x,y,w,d,h]=auroraBlocks[i],facade=i%3===0?gold:i%3===1?blue:stone;box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true);box(x,y,w,d,5,dark,false,h-5);box(x,y,w,d,4,line,false,0);}
- for(const side of [-1,1]){box(side*1040,0,32,2112,230,dark,true);box(0,side*1040,2112,32,230,dark,true);box(side*1040,0,32,2112,9,gold,false,221);box(0,side*1040,2112,32,9,gold,false,221);}
+ for(let i=0;i<auroraBlocks.length;i++){let [x,y,w,d,h]=auroraBlocks[i],facade=i%3===0?gold:i%3===1?blue:stone;const core=box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true);/* Surface-only decorative detail avoids overlapping coplanar solid geometry. */ for(let sign of [-1,1]){box(x,y+sign*d/2,w,.6,5,dark,false,h-5);box(x+sign*w/2,y,.6,d,5,dark,false,h-5);box(x,y+sign*d/2,w,.6,4,line,false,0);box(x+sign*w/2,y,.6,d,4,line,false,0);}}
+ for(const side of [-1,1]){box(side*1040,0,32,2112,230,dark,true);box(0,side*1040,2112,32,230,dark,true);box(side*1040,0,32.7,2112,9,gold,false,221);box(0,side*1040,2112,32.7,9,gold,false,221);}
  // Original abstract skyline outside the playable boundary; purely decorative.
- for(let i=0;i<7;i++){let x=-1230+i*410;let h=440+(i%3)*140;box(x,1530,260,210,h,[gold,gold,roof,roof,blue,blue],false);box(x,1530,260,210,12,dark,false,h-12);}
+ for(let i=0;i<7;i++){let x=-1230+i*410;let h=440+(i%3)*140;box(x,1530,260,210,h,[gold,gold,roof,roof,blue,blue],false);box(x,1530,260.7,210.7,12,dark,false,h-12);}
  for(let side of [-1,1])for(let i=0;i<3;i++){let y=-720+i*720;let h=400+(i%2)*130;box(side*1450,y,220,300,h,[blue,blue,roof,roof,gold,gold],false);}
  for(let x=-896;x<=896;x+=128){box(x,0,1.3,2016,.5,line,false,.02);box(0,x,2016,1.3,.5,line,false,.02);}
  // Edge lights are visual-only, outside the player collision boundary.
