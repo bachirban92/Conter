@@ -82,6 +82,14 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const mullionMat=new T.MeshStandardMaterial({color:0x52606a,roughness:.42,metalness:.42});
  for(let side of [-1,1]){const points=[];for(let i=0;i<=rows;i++){const t=i/rows;points.push(new T.Vector3(side*edge(t),t*h,d/2+.045))}part(new T.TubeGeometry(new T.CatmullRomCurve3(points),40,.085,5,false),bronze)}
  for(let f=1;f<13;f++){const t=f/14,span=edge(t);const points=[];for(let j=0;j<=12;j++){const u=j/6-1;points.push(new T.Vector3(span*u,t*h,recess(u,t)+.025))}part(new T.TubeGeometry(new T.CatmullRomCurve3(points),12,.033,4,false),mullionMat)}
+ // Articulated curtain-wall vertical divisions and layered side elevations.
+ for(let j=1;j<8;j++){const u=j/4-1,points=[];for(let k=0;k<=32;k++){const t=k/32;points.push(new T.Vector3(edge(t)*u,t*h,recess(u,t)+.035))}part(new T.TubeGeometry(new T.CatmullRomCurve3(points),32,.022,4,false),mullionMat)}
+ for(const side of [-1,1]){
+ for(let j=1;j<5;j++){const z=(j/5-.5)*d;const fin=part(new T.BoxGeometry(.065,h-.45,.095),bronze);fin.position.set(side*(w/2+.035),h/2,z)}
+ for(let j=1;j<5;j++){const xx=(j/5-.5)*w;const fin=part(new T.BoxGeometry(.095,h-.45,.065),bronze);fin.position.set(xx,h/2,-d/2-.035)}
+ const trim=part(new T.BoxGeometry(.09,.28,d+.08),cream);trim.position.set(side*w/2,.35,0);
+ }
+ const crown=part(new T.BoxGeometry(w*.78,.22,d*.72),roofMat);crown.position.y=h+.78;
  const roofBorder=part(new T.BoxGeometry(w+.5,.11,d+.5),bronze);roofBorder.position.y=h-.4;
  const a=Math.abs(Math.cos(angle)),b=Math.abs(Math.sin(angle)),hw=(w*a+d*b)/2,hd=(w*b+d*a)/2;
 }
