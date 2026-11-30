@@ -114,6 +114,19 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  }
  const header=part(new T.BoxGeometry(w*.62,.15,.16),trimMat);header.position.set(0,h*.91,d/2-.08);
  const roofBorder=part(new T.BoxGeometry(w+.5,.11,d+.5),bronze);roofBorder.position.y=h-.4;
+ // Revision 24: deepen the original tower's sculptural envelope with layered edge returns.
+ for(const sign of [-1,1]){
+ const v=[],uvs=[],indices=[];
+ for(let i=0;i<=rows;i++){const t=i/rows,e=sign*edge(t),inner=e-sign*Math.min(.16,edge(t)*.12);
+ v.push(e,t*h,d/2,inner,t*h,d/2-.24);uvs.push(0,t,1,t);
+ if(i<rows){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}}
+ panel(v,uvs,indices,goldFace);
+ }
+ const screenMat=new T.MeshStandardMaterial({color:0x927b50,metalness:.55,roughness:.38});
+ for(const sign of [-1,1]){
+ const rail=part(new T.BoxGeometry(w,.055,.055),screenMat);rail.position.set(0,h+1.05,sign*(d/2-.12));
+ const sideRail=part(new T.BoxGeometry(.055,.055,d),screenMat);sideRail.position.set(sign*(w/2-.12),h+1.05,0);
+ }
  const a=Math.abs(Math.cos(angle)),b=Math.abs(Math.sin(angle)),hw=(w*a+d*b)/2,hd=(w*b+d*a)/2;
 }
 
