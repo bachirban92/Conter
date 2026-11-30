@@ -1,4 +1,4 @@
-import {selectMap} from './map-registry.js?v=71';
+import {selectMap} from './map-registry.js?v=72';
 const mapConfig=selectMap(location.href);let mapWallMeshes=null;
 
 const $=id=>document.getElementById(id),data=JSON.parse($('assets').textContent);const stores=[{name:'DEPOT / 01',type:'Streetwear',p:[-1080,864,36],products:[['Workwear jacket',79],['Cargo trousers',54],['Canvas sneakers',68]]},{name:'SIGNAL / 02',type:'Electronics',p:[-792,1920,36],products:[['Studio headphones',89],['Mechanical keyboard',72],['Portable speaker',45]]},{name:'CRATE / 03',type:'Accessories',p:[360,1536,36],products:[['Utility backpack',55],['Canvas cap',18],['Everyday wallet',24]]},{name:'BREAK / 04',type:'Coffee & lifestyle',p:[360,2496,164],products:[['Coffee beans',14],['Cookie box',8],['Ceramic mug',16]]},{name:'ARCHIVE / 05',type:'Collectibles',p:[-312,2784,372],products:[['Display figure',38],['Art print',12],['Collector edition',29]]}];const fixtures=[{p:[-1080,964,36],a:0,w:3.0,d:1.15},{p:[-792,2020,36],a:0,w:3.0,d:1.15},{p:[360,1436,36],a:Math.PI,w:3.0,d:1.15},{p:[304,2496,164],a:Math.PI/2,w:1.35,d:.52},{p:[-368,2784,372],a:Math.PI/2,w:1.35,d:.52}];let selected=0,bag=[],pos=data.start.slice(),yaw=0,pitch=0,third=true,quality=1,move={x:0,y:0},keys=new Set(),T,scene,camera,renderer,player,worldReady=false,last=0,raf,markers=[],people=[],velocity=0;const start=data.start.slice();let crouched=false,duckToggle=false,jumpQueued=false,grounded=false,climbing=false,ladderLock=0,crouchBlend=0;let inside=-1,outsidePose=null,streetScene=null,roomScene=null,roomBlocks=[],roomTargets=[],roomProducts=[],roomFocus=-1;
@@ -82,7 +82,7 @@ function createGraphicsPass(){
  const sc=new T.Scene();const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat);quad.frustumCulled=false;sc.add(quad);return {rt,uniforms,sc,cam:new T.Camera()};
 }
 const graphicsSizeHolder={v:null};
-function renderEnhancedWorld(){
+function renderEnhancedWorld(){if(scene?.userData?.cedarWater){const t=scene.userData.cedarWater;t.offset.set((combatTime*.021)%1,(combatTime*.014)%1);}
  if(!graphicsEnabled()){if(graphicsPass){graphicsPass.rt.dispose();let q=graphicsPass.sc.children[0];q.geometry.dispose();q.material.dispose();graphicsPass=null;}renderer.render(scene,camera);return;}
  try{
  if(!graphicsPass){if(!renderer.extensions.has('EXT_color_buffer_float')){graphicsFailed=true;renderer.render(scene,camera);return;}graphicsPass=createGraphicsPass();}
