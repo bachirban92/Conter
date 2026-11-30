@@ -205,8 +205,21 @@ for(const {g,m,a} of groups.values()){let o=new T.InstancedMesh(g,m,a.length);fo
 const merged=new Map();for(const o of walls){if(!o.isMesh||o.material?.visible===false||o.material?.transparent||o.userData.importFallback)continue;const g=o.geometry,p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv;if(!p||!n||!uv)continue;o.updateMatrixWorld(true);const materials=Array.isArray(o.material)?o.material:[o.material],index=g.index,parts=Array.isArray(o.material)?g.groups:[{start:0,count:index?index.count:p.count,materialIndex:0}];const v=new T.Vector3(),norm=new T.Vector3(),nm=new T.Matrix3().getNormalMatrix(o.matrixWorld);for(const part of parts){const mat=materials[part.materialIndex||0];if(!mat||mat.visible===false)continue;const key=mat.uuid+':'+o.castShadow;let dest=merged.get(key);if(!dest){dest={mat,cast:o.castShadow,p:[],n:[],uv:[]};merged.set(key,dest)}for(let j=part.start;j<part.start+part.count;j++){const k=index?index.getX(j):j;v.fromBufferAttribute(p,k).applyMatrix4(o.matrixWorld);norm.fromBufferAttribute(n,k).applyMatrix3(nm).normalize();dest.p.push(v.x,v.y,v.z);dest.n.push(norm.x,norm.y,norm.z);dest.uv.push(uv.getX(k),uv.getY(k))}}scene.remove(o)}
 for(const a of merged.values()){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(a.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(a.uv,2));g.computeBoundingSphere();const o=new T.Mesh(g,a.mat);o.castShadow=a.cast;o.receiveShadow=true;scene.add(o)}
 
+
+// Precomputed contact occlusion for each lodge floor. This is an ambient shadow decal,
+// not a claim of ray-traced global illumination. No frame-by-frame CPU or ray work.
+function bakeRoomContact(cx,cy,w,d,base){const canvas=document.createElement('canvas');canvas.width=256;canvas.height=160;const ctx=canvas.getContext('2d'),im=ctx.createImageData(canvas.width,canvas.height),data=im.data;
+ const solids=S.filter(q=>q.b>=base-1&&q.b<base+45&&q.h>5&&Math.abs(q.x-cx)<w/2+q.w/2+35&&Math.abs(q.y-cy)<d/2+q.d/2+35&&q.k!=='archglass'&&q.k!=='floor'&&q.k!=='deck');
+ for(let j=0;j<canvas.height;j++)for(let i=0;i<canvas.width;i++){let x=cx-w/2+(i+.5)/canvas.width*w,y=cy+d/2-(j+.5)/canvas.height*d,occ=0;
+  for(const q of solids){let dx=Math.max(0,Math.abs(x-q.x)-q.w/2),dy=Math.max(0,Math.abs(y-q.y)-q.d/2),dist=Math.hypot(dx,dy),range=Math.min(28,9+q.h*.20);if(dist<range){let f=1-dist/range;occ=Math.max(occ,.43*f*f);}}
+  const edge=Math.min(w/2-Math.abs(x-cx),d/2-Math.abs(y-cy));occ*=Math.min(1,Math.max(0,edge/5));const k=(j*canvas.width+i)*4;data[k]=37;data[k+1]=32;data[k+2]=29;data[k+3]=Math.round(255*occ);
+ }
+ ctx.putImageData(im,0,0);const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const mat=new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});let o=mesh(new T.PlaneGeometry(w/40,d/40),mat,cx/40,(base+1.15)/40,-cy/40,0,false);o.rotation.x=-Math.PI/2;o.renderOrder=1;return o;
+}
+const contactLayers=[bakeRoomContact(-220,830,432,272,160),bakeRoomContact(-220,830,432,272,272),bakeRoomContact(-440,-840,264,216,0),bakeRoomContact(555,-820,352,224,0)];
+scene.userData.cedarContactLayers=contactLayers;
 // Recessed warm lights inside the lodge. No per-light dynamic shadows on mobile.
-for(const [x,y,b,power] of [[-340,835,248,4],[-110,820,248,4],[-340,845,360,3],[-110,845,360,3]]){const light=new T.PointLight(0xffc58a,power,4.7,2);light.position.set(x/40,b/40,-y/40);scene.add(light)}
+scene.userData.cedarInteriorLights=[];for(const [x,y,b,power] of [[-340,835,248,4],[-110,820,248,4],[-340,845,360,3],[-110,845,360,3]]){const light=new T.PointLight(0xffc58a,power,4.7,2);light.position.set(x/40,b/40,-y/40);scene.add(light);light.userData.baseIntensity=power;scene.userData.cedarInteriorLights.push(light)}
 
 // Real asset streaming with verified catalog IDs; independent failure, mobile triangle budget.
 // Use API-provided glTF file if available, then the conventional CDN path.
