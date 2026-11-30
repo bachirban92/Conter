@@ -367,42 +367,78 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(let p=-1440;p<=1440;p+=100)for(const lane of [2790,2910])box(side*lane,p,2,38,.12,roadPaint,false,.12);
  for(let p=-2500;p<=2500;p+=100)for(const lane of [1670,1790])box(p,side*lane,38,2,.12,roadPaint,false,.12);
  }
- // All exhibition architecture is now within the invented district, with roof forms on their own buildings.
- const sculptureGlass=mat(0x789ba9,null,{metalness:.43,roughness:.21,side:T.DoubleSide});
- const sculptureFrame=mat(0xb4b9ba,null,{metalness:.55,roughness:.36});
- const domeGold=mat(0xb88d49,null,{metalness:.42,roughness:.32,side:T.DoubleSide,emissive:0xb78339,emissiveIntensity:.06});
- const domeFrame=mat(0xd3b577,null,{metalness:.60,roughness:.33,emissive:0xc99a49,emissiveIntensity:.05});
- for(const i of [23]){
- const [x,y,w,d,h]=auroraBlocks[i],rx=w*.46/40,rz=d*.46/40,hh=150/40;
- const dome=new T.Mesh(new T.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),domeGold);
- dome.scale.set(rx,hh,rz);dome.position.set(x/40,(h+14)/40,-y/40);scene.add(dome);
- for(let j=0;j<12;j++){
- const a=j*Math.PI/12,points=[];
- for(let k=0;k<=24;k++){const t=k*Math.PI/24;points.push(new T.Vector3(rx*Math.cos(t)*Math.cos(a),hh*Math.sin(t),rz*Math.cos(t)*Math.sin(a)));}
- const rib=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),24,.035,5,false),domeFrame);rib.position.copy(dome.position);scene.add(rib);
+ // Signature architectural structures, using the established fictional building envelopes.
+ const sculptureGlass=mat(0x4c83b3,null,{metalness:.25,roughness:.23,side:T.DoubleSide,emissive:0x6084bf,emissiveIntensity:.03});
+ const sculptureFrame=mat(0xe1d8c6,null,{metalness:.48,roughness:.33,emissive:0xa2a6a4,emissiveIntensity:.025});
+ const domeGold=mat(0xcda258,null,{metalness:.40,roughness:.27,side:T.DoubleSide,emissive:0xb78339,emissiveIntensity:.06});
+ const domeFrame=mat(0xe6c98e,null,{metalness:.56,roughness:.29,emissive:0xc99a49,emissiveIntensity:.05});
+ // Batch curved structures' framing into three instanced beam groups.
+ const signatureBeams=new Map();
+ function signatureLine(points,material,width){
+ if(!signatureBeams.has(material))signatureBeams.set(material,[]);
+ const list=signatureBeams.get(material);
+ for(let k=1;k<points.length;k++)if(points[k].distanceToSquared(points[k-1])>1e-8)list.push([points[k-1],points[k],width]);
  }
- for(const elevation of [.23,.48,.72]){
- const points=[],rad=Math.sqrt(1-elevation*elevation);
- for(let k=0;k<=48;k++){const a=k*Math.PI*2/48;points.push(new T.Vector3(rx*rad*Math.cos(a),hh*elevation,rz*rad*Math.sin(a)));}
- const ring=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),48,.022,5,false),domeFrame);ring.position.copy(dome.position);scene.add(ring);
+ function signatureFlush(){
+ const geom=new T.CylinderGeometry(1,1,1,5),matrix=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0);
+ for(const [material,list] of signatureBeams){
+ const mesh=new T.InstancedMesh(geom,material,list.length);
+ list.forEach(([a,b,w],i)=>{const delta=b.clone().sub(a),len=delta.length();q.setFromUnitVectors(up,delta.normalize());matrix.compose(a.clone().add(b).multiplyScalar(.5),q,new T.Vector3(w,len,w));mesh.setMatrixAt(i,matrix);});
+ mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;scene.add(mesh);
  }
  }
- // Four integrated canopies and a distinct barrel-roof exhibition hall.
+ // Large faceted golden pavilion with a triangulated surface and a dark glazed base.
+ {
+ const [x,y,w,d,h]=auroraBlocks[23],rx=w*.48/40,rz=d*.48/40,hh=Math.min(w,d)*.49/40;
+ const origin=new T.Vector3(x/40,(h+8)/40,-y/40);
+ const layers=9,segments=32,vertices=[],indices=[],uv=[];
+ const point=(ring,j)=>{const t=ring/layers*Math.PI/2,angle=(j+(ring%2)*.5)*Math.PI*2/segments;return new T.Vector3(rx*Math.cos(t)*Math.cos(angle),hh*Math.sin(t),rz*Math.cos(t)*Math.sin(angle));};
+ const world=p=>p.clone().add(origin);
+ for(let ring=0;ring<layers;ring++)for(let j=0;j<segments;j++){
+ const p=point(ring,j);vertices.push(p.x,p.y,p.z);uv.push(j/segments,ring/layers);
+ const next=(j+1)%segments;
+ signatureLine([world(p),world(point(ring,next))],domeFrame,.035);
+ if(ring<layers-1){
+ const q1=ring%2?j:(j-1+segments)%segments,q2=(q1+1)%segments;
+ signatureLine([world(p),world(point(ring+1,q1))],domeFrame,.031);
+ signatureLine([world(p),world(point(ring+1,q2))],domeFrame,.031);
+ const a=ring*segments+j,b=ring*segments+next,c=(ring+1)*segments+q2,e=(ring+1)*segments+q1;
+ if(ring%2)indices.push(a,c,b,a,e,c);else indices.push(a,e,c,a,c,b);
+ }else{
+ signatureLine([world(p),world(new T.Vector3(0,hh,0))],domeFrame,.03);
+ indices.push(ring*segments+j,layers*segments,ring*segments+next);
+ }
+ }
+ vertices.push(0,hh,0);uv.push(.5,1);
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
+ const dome=new T.Mesh(geo,domeGold);dome.position.copy(origin);dome.receiveShadow=true;scene.add(dome);
+ const collar=new T.Mesh(new T.CylinderGeometry(1,1,.21,48),domeFrame);collar.scale.set(rx*1.015,1,rz*1.015);collar.position.copy(origin);collar.position.y-=.09;scene.add(collar);
+ }
+ // Distinct blue barrel vaults: high curved profiles, a continuous glazing grid and warm fascia.
  for(const i of [17,18,19,22,24]){
- const [x,y,w,d,h]=auroraBlocks[i],span=w*.88,depth=d*.88,base=h+15;
- const rise=i===24?65:52;
- const verts=[],indices=[],n=24,m=6;
- const canopyHeight=(t,u)=>base+(rise+8*Math.sin(u*Math.PI))*Math.sin(t*Math.PI);
- for(let k=0;k<=n;k++)for(let j=0;j<=m;j++){const t=k/n,u=j/m;verts.push((t-.5)*span/40,canopyHeight(t,u)/40,(u-.5)*depth/40);if(k<n&&j<m){const a=k*(m+1)+j,b=a+m+1;indices.push(a,a+1,b,a+1,b+1,b);}}
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
- const shell=new T.Mesh(geo,sculptureGlass);shell.position.set(x/40,0,-y/40);scene.add(shell);
- for(let k=0;k<=8;k++){
- const t=k/8,points=[];for(let j=0;j<=12;j++){const u=j/12;points.push(new T.Vector3((t-.5)*span/40,canopyHeight(t,u)/40+.018,(u-.5)*depth/40));}
- const rib=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),12,.033,5,false),sculptureFrame);rib.position.copy(shell.position);scene.add(rib);
+ const [x,y,w,d,h]=auroraBlocks[i],span=w*.94,depth=d*.94,base=h+12;
+ const rise=Math.min(w,d)*(i===24?.32:.27),n=32,m=12;
+ const canopyHeight=(t,u)=>base+rise*Math.pow(Math.sin(t*Math.PI),.78)*(1+.06*Math.sin(u*Math.PI));
+ const point=(t,u,offset=0)=>new T.Vector3((x+(t-.5)*span)/40,canopyHeight(t,u)/40+offset,(-y+(u-.5)*depth)/40);
+ const verts=[],indices=[],uvs=[];
+ for(let k=0;k<=n;k++)for(let j=0;j<=m;j++){
+ const t=k/n,u=j/m,p=point(t,u);verts.push(p.x,p.y,p.z);uvs.push(t,u);
+ if(k<n&&j<m){const a=k*(m+1)+j,b=a+m+1;indices.push(a,b,a+1,a+1,b,b+1);}
  }
- for(const u of [0,.5,1]){const points=[];for(let j=0;j<=24;j++){const t=j/24;points.push(new T.Vector3((t-.5)*span/40,canopyHeight(t,u)/40+.018,(u-.5)*depth/40));}const rib=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),24,.027,5,false),sculptureFrame);rib.position.copy(shell.position);scene.add(rib);}
- for(const side of [-1,1])for(const end of [-1,1])box(x+side*span/2,y+end*depth*.43,4,4,9,sculptureFrame,false,h+6);
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();
+ const shell=new T.Mesh(geo,sculptureGlass);shell.receiveShadow=true;scene.add(shell);
+ // Transverse ribs follow the arch, with longitudinal members dividing the glass.
+ for(let j=0;j<=12;j++){const pts=[];for(let k=0;k<=32;k++)pts.push(point(k/32,j/12,.035));signatureLine(pts,sculptureFrame,j===0||j===12?.078:.045);}
+ for(let k=0;k<=10;k++){const pts=[];for(let j=0;j<=12;j++)pts.push(point(k/10,j/12,.035));signatureLine(pts,sculptureFrame,k===0||k===10?.066:.022);}
+ for(const s of [-1,1]){box(x+s*span/2,y,9,depth+7,5,domeFrame,false,base-3);for(let k=0;k<=4;k++)box(x+s*span/2,y+(k/4-.5)*depth,6,6,12,sculptureFrame,false,h);}
+ // Glazed curved end screens prevent the vault from reading as a floating sheet.
+ for(const u of [0,1]){
+ const endVerts=[],endIdx=[];
+ for(let k=0;k<=n;k++){const p=point(k/n,u);endVerts.push(p.x,h/40,p.z,p.x,p.y,p.z);if(k<n){let j=k*2;endIdx.push(j,j+1,j+2,j+1,j+3,j+2);}}
+ const endGeo=new T.BufferGeometry();endGeo.setAttribute('position',new T.Float32BufferAttribute(endVerts,3));endGeo.setIndex(endIdx);endGeo.computeVertexNormals();scene.add(new T.Mesh(endGeo,sculptureGlass));
  }
+ }
+ signatureFlush();
  // Decorative street furniture on existing planter surfaces and outside playable bounds.
  const furnitureMetal=mat(0x535b60,null,{metalness:.4,roughness:.42}),seatWood=mat(0x98734c,null,{roughness:.65}),lampLens=mat(0xfff3d8,null,{emissive:0xffe3ad,emissiveIntensity:.35});
  for(let i=7;i<9;i++){const [x,y,w,d,h]=auroraBlocks[i];
