@@ -166,7 +166,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(const side of [-1,1]){box(side*2474,0,8,2900,.4,teal,false,.04);box(0,side*1450,4948,8,.4,teal,false,.04);}
  // Original architectural language: shallow convex ribbon glazing, bronze surrounds and vertical fins.
  // The thin skin stays within the existing player clearance; no changes to navigable footprints.
- const litGold=[],litGlass=[],litBands=[],bronze=gold,roofMat=roof,cream=stone;
+ const litGold=[],litGlass=[],litBands=[],litShells=[],bronze=gold,roofMat=roof,cream=stone;
  function tower(x,z,w,d,h,angle){
  const group=new T.Group();group.position.set(x,0,z);group.rotation.y=angle;scene.add(group);
  function part(g,mat){let m=new T.Mesh(g,mat);m.castShadow=false;m.receiveShadow=true;group.add(m);return m}
@@ -178,7 +178,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(let i=0;i<=rows;i++){let t=i/rows,span=edge(t);for(let j=0;j<=cols;j++){let u=j/cols*2-1;vv.push(span*u,t*h,recess(u,t));uv.push(j/cols,t);if(i<rows&&j<cols){let k=i*(cols+1)+j;ii.push(k,k+1,k+cols+1,k+1,k+cols+2,k+cols+1)}}}
  panel(vv,uv,ii,glassFace);
  for(let side of [-1,1]){let v=[],u=[],idx=[];for(let i=0;i<=rows;i++){let t=i/rows,e=edge(t)*side;v.push(side*w/2,t*h,d/2,e,t*h,d/2);u.push(side<0?0:1,t,(e+w/2)/w,t);if(i<rows){let k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}panel(v,u,idx,goldFace)}
- let back=part(new T.BoxGeometry(w,h,.35),gold);back.castShadow=true;back.position.set(0,h/2,-d/2);for(let side of [-1,1]){let m=part(new T.BoxGeometry(.35,h,d),gold);m.castShadow=true;m.position.set(side*w/2,h/2,0)}
+ const shellMat=gold.clone();litShells.push(shellMat);let back=part(new T.BoxGeometry(w,h,.35),shellMat);back.castShadow=true;back.position.set(0,h/2,-d/2);for(let side of [-1,1]){let m=part(new T.BoxGeometry(.35,h,d),shellMat);m.castShadow=true;m.position.set(side*w/2,h/2,0)}
  let top=part(new T.BoxGeometry(w+.28,.7,d+.28),bronze);top.position.y=h+.15;let roof=part(new T.BoxGeometry(w-1.2,.25,d-1.2),roofMat);roof.position.y=h+.57;
  for(let j=0;j<4;j++){let m=part(new T.BoxGeometry(w*.12,.8,d*.15),dark);m.position.set(-w*.3+j*w*.2,h+1,-d*.19)}
  let plinth=part(new T.BoxGeometry(w+.12,.35,d+.12),cream);plinth.position.y=.175;
@@ -605,7 +605,9 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  // Keep the skyline open to the sky; no inherited photographic city background.
  // Night lighting is material-driven to avoid dozens of dynamic lights.
  // Warm architectural lighting matching the fictional concept's material mood.
- const nightGold=new T.Color(0xffbb58),nightGlass=new T.Color(0x90c7ed),nightPalette=[0xffb54b,0xeeb45d,0xffd08a,0xf2bd65];
+ const nightGold=new T.Color(0xffbb58),nightGlass=new T.Color(0x90c7ed),nightPalette=[0x37aeda,0x9774ce,0x9774ce,0x37aeda];
+ // Original exhibition lighting pattern: repeated soft luminous horizontal ribbons.
+ const lightRibbon=tex(g=>{g.fillStyle='#161616';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=64){const grad=g.createLinearGradient(0,y,0,y+64);grad.addColorStop(0,'#333333');grad.addColorStop(.3,'#eeeeee');grad.addColorStop(.65,'#eeeeee');grad.addColorStop(1,'#222222');g.fillStyle=grad;g.fillRect(0,y,512,64);for(let x=0;x<512;x+=8){g.fillStyle='#242424';g.fillRect(x,y,2,64);}}},2,2);
  const landscapeLight=mat(0xffdfb0,null,{roughness:.45,emissive:0xffbc68,emissiveIntensity:.07});
  const pathLight=mat(0xffe5c4,null,{roughness:.48,emissive:0xffc782,emissiveIntensity:.05});
  for(const side of [-1,1])for(let p=-1320;p<=1320;p+=240){
@@ -627,10 +629,10 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  }
  }
  scene.userData.cityNightMode=(index)=>{const level=[0,.05,.42,1][index]??0;
- for(let i=0;i<litGold.length;i++){const m=litGold[i];m.emissive.copy(nightGold);if(index===3)m.emissive.setHex(nightPalette[i%nightPalette.length]);m.emissiveMap=cladding;m.emissiveIntensity=.035+level*1.15;}
+ for(const group of [litGold,litShells])for(let i=0;i<group.length;i++){const m=group[i];m.emissive.copy(nightGold);if(index===3)m.emissive.setHex(nightPalette[i%nightPalette.length]);const next=index===3?lightRibbon:cladding;if(m.emissiveMap!==next){m.emissiveMap=next;m.needsUpdate=true;}m.emissiveIntensity=.035+level*1.30;}
  for(const m of litBands)m.emissiveIntensity=.035+level*.92;
  domeGold.emissiveIntensity=.06+level*.55;domeFrame.emissiveIntensity=.05+level*1.25;
- for(const m of litGlass){m.emissive.copy(nightGlass);m.emissiveIntensity=.06+level*.65;}sculptureGlass.emissive.setHex(0x6084bf);sculptureGlass.emissiveIntensity=level*.35;
+ for(const m of litGlass){m.emissive.copy(nightGlass);m.emissiveIntensity=.06+level*.38;}sculptureGlass.emissive.setHex(0x6084bf);sculptureGlass.emissiveIntensity=level*.35;
  officeGlass.emissiveIntensity=.06+level*.48;warmGlass.emissiveIntensity=.05+level*.36;litWindow.emissiveIntensity=.12+level*.9;
  landscapeLight.emissiveIntensity=.07+level*2.4;pathLight.emissiveIntensity=.05+level*1.6;
  basinGlow.emissiveIntensity=.10+level*1.8;lampLens.emissiveIntensity=.35+level*2.1;water.emissive.setHex(0x23657c);water.emissiveIntensity=.04+level*.48;jetMat.emissiveIntensity=.25+level*.55;
