@@ -16,7 +16,27 @@ for(let i=0;i<buildings.length;i++){
  add(x,y,w-24,d-24,12,120,'ceiling');add(x,y,w,d,10,h-10,'roof');add(x+(i%2?56:-56),y,14,Math.min(112,d-150),92,0,'stone',v);add(x-w/2+34,y+d/2-42,40,56,42,0,'crate');
 }
 step(-64,24,176,224,48);for(let i=0;i<3;i++){step(-64,-102-i*28,176,28,36-i*12);step(-64,150+i*28,176,28,36-i*12);step(-166-i*28,24,28,112,36-i*12);}
-step(432,416,160,112,24);step(432,332,160,56,12);step(432,500,160,56,12);
+// V69: three-way elevated courtyard, real stairs and defensive parapets.
+step(432,416,192,160,96);
+for(let i=0;i<7;i++){const h=84-i*12;step(432,320-i*32,112,32,h);step(432,512+i*32,112,32,h);step(320-i*32,416,32,112,h);}
+add(528,416,12,160,42,96,'stone',1);
+for(const y of [346,486])add(336,y,12,20,42,96,'stone',1);
+for(const y of [336,496])for(const x of [354,510])add(x,y,36,12,42,96,'stone',1);
+add(478,416,36,40,48,96,'crate');
+// Offset corner pockets, crossfire breaks and alternate routes.
+for(const [x,y,w,d,h] of [[-310,-238,20,96,104],[-266,-286,108,20,104],[148,172,100,20,102],[198,214,20,84,102],[-260,644,20,110,100],[-210,698,100,20,100],[860,-382,20,96,104],[902,-430,104,20,104]])add(x,y,w,d,h,0,'stone',2);
+// Ground-floor firing windows are genuine openings in the collision hull, not decals.
+const firingWindows=[];
+for(const [x,y,w,d,h,v] of buildings){
+ const candidates=solids.filter(q=>q.k==='stone'&&q.b===0&&q.h===h&&Math.abs(q.x-x)<=w/2&&Math.abs(q.y-y)<=d/2&&Math.max(q.w,q.d)>=150&&Math.min(q.w,q.d)<=12);
+ const q=candidates.sort((a,b)=>Math.max(b.w,b.d)-Math.max(a.w,a.d))[0];if(!q)continue;
+ const axis=q.w>q.d?0:1,len=axis===0?q.w:q.d,opening=76,side=(len-opening)/2;
+ solids.splice(solids.indexOf(q),1);
+ for(const s of [-1,1])add(q.x+(axis===0?s*(opening+side)/2:0),q.y+(axis===1?s*(opening+side)/2:0),axis===0?side:q.w,axis===1?side:q.d,q.h,0,'stone',q.v);
+ add(q.x,q.y,axis===0?opening:q.w,axis===1?opening:q.d,48,0,'stone',q.v);
+ add(q.x,q.y,axis===0?opening:q.w,axis===1?opening:q.d,q.h-110,110,'stone',q.v);
+ firingWindows.push([q.x,q.y,axis,opening]);
+}
 const props=[[-320,-400,132,30,55,'stone'],[368,-448,30,128,72,'stone'],[-450,180,32,144,78,'stone'],[252,-144,104,44,44,'crate'],[384,112,36,116,60,'stone'],[-344,448,108,40,68,'stone'],[40,456,104,44,42,'crate'],[610,-144,32,100,62,'stone'],[-1000,-344,76,44,44,'crate'],[1040,440,64,40,42,'crate'],[-240,1000,120,32,50,'stone'],[256,-1008,112,32,54,'stone'],[-432,-72,56,50,48,'crate'],[216,292,56,54,46,'crate'],[-432,-984,96,38,42,'stone'],[448,944,72,40,48,'crate'],[72,-392,56,56,58,'planter'],[-320,280,56,56,58,'planter'],[324,12,64,56,48,'planter'],[-100,392,64,52,40,'planter'],[-544,-320,144,62,53,'car'],[530,-290,62,144,53,'car'],[-540,440,62,144,53,'car'],[560,640,144,62,53,'car']];
 props.forEach(([x,y,w,d,h,k],i)=>add(x,y,w,d,h,0,k,i%3));
 const overlap=(q,x,y)=>Math.abs(x-q.x)<q.w/2+16&&Math.abs(y-q.y)<q.d/2+16;
@@ -38,6 +58,8 @@ build(T,scene){
  const woodMap=tex(g=>{g.fillStyle='#6a4832';g.fillRect(0,0,512,512);for(let i=0;i<1400;i++){g.fillStyle=rnd()<.5?'#c99a6040':'#2b201c55';g.fillRect(rnd()*512,rnd()*512,1+rnd()*4,12+rnd()*180);}for(let x=0;x<512;x+=128){g.fillStyle='#2b201b';g.fillRect(x,0,3,512);}});
  const mat=(color,map=null,extra={})=>new T.MeshStandardMaterial({color,map,roughness:.86,metalness:.02,...extra});
  const stone=[mat(0xffffff,masonry([177,151,113])),mat(0xffffff,masonry([201,176,140])),mat(0xffffff,masonry([158,146,124]))],pave=mat(0xffffff,cobbles),road=mat(0xffffff,asphalt),roof=mat(0xffffff,tiles),wood=mat(0xffffff,woodMap),trim=mat(0xcbbb98),dark=mat(0x272b29),iron=mat(0x343b38,null,{metalness:.62}),glass=mat(0x52676b,null,{metalness:.28,roughness:.28}),shutters=[mat(0x3c6050),mat(0x4b6870),mat(0x764536)],leaf=mat(0x435b32),leaf2=mat(0x778449),soil=mat(0x645039),rubber=mat(0x292a26),chrome=mat(0xb5b8b0,null,{metalness:.76,roughness:.32}),paint=[mat(0x446f65),mat(0xab9975),mat(0x536c81)];
+ // Surface relief and restrained reflections help masonry read as stone instead of flat color.
+ for(const m of [...stone,pave,road,roof,wood]){m.bumpMap=m.map;m.bumpScale=m===road?.018:m===roof?.045:.055;m.needsUpdate=true;}
  const unit=new T.BoxGeometry(1,1,1),matrix=new T.Matrix4(),rot=new T.Matrix4(),sphere=new T.SphereGeometry(1,12,8),cyl=new T.CylinderGeometry(1,1,1,12);
  function batch(geo,m,x,y,z,sx=1,sy=1,sz=1,a=0){let key=geo.uuid+':'+m.uuid,b=batches.get(key);if(!b){b={geo,m,items:[]};batches.set(key,b);}b.items.push([x,y,z,sx,sy,sz,a]);}
  function detail(x,y,w,d,h,m,b=0){batch(unit,m,x/40,(b+h/2)/40,-y/40,w/40,h/40,d/40);}
@@ -55,6 +77,16 @@ build(T,scene){
  const can=document.createElement('canvas');can.width=512;can.height=128;const g=can.getContext('2d');g.fillStyle=['#354d3d','#683e32','#304653'][v];g.fillRect(0,0,512,128);g.strokeStyle='#d6be86';g.lineWidth=5;g.strokeRect(8,8,496,112);g.fillStyle='#eee0b5';g.font='bold 44px Georgia';g.textAlign='center';g.fillText(name,256,69);g.font='19px Georgia';g.fillText('• BEYROUTH •',256,100);const t=new T.CanvasTexture(can);t.colorSpace=T.SRGBColorSpace;for(const s of [-1,1])mesh(new T.PlaneGeometry(3,.72),new T.MeshBasicMaterial({map:t,side:T.DoubleSide}),x/40,2.48,-(y+s*(d/2+1))/40,s===1?Math.PI:0);
  }
  for(const [x,y,a,w] of doors){if(a===0){for(const s of [-1,1])detail(x+s*w/2,y,7,19,104,trim);detail(x,y,w+14,20,7,trim,104);}else{for(const s of [-1,1])detail(x,y+s*w/2,19,7,104,trim);detail(x,y,20,w+14,7,trim,104);}}
+ // Thick stone sills, open shop windows and lintels. No glass blocks the firing lanes.
+ for(const [x,y,a,w] of firingWindows){if(a===0){detail(x,y,w+14,25,5,trim,44);detail(x,y,w+14,22,6,trim,110);for(const s of [-1,1])detail(x+s*(w/2+3),y,6,20,62,trim,48);}else{detail(x,y,25,w+14,5,trim,44);detail(x,y,22,w+14,6,trim,110);for(const s of [-1,1])detail(x,y+s*(w/2+3),20,6,62,trim,48);}}
+ // Interior floor patterns, ceiling beams and pendant lamps differentiate rooms.
+ const floorMat=mat(0xffffff,cobbles),warm=mat(0xe1c39a,null,{emissive:0xd6a86b,emissiveIntensity:.25});
+ for(const [x,y,w,d,h,v] of buildings){block({x,y,w:w-28,d:d-28,h:.6,b:.5},floorMat,false);for(let a=-w/2+40;a<w/2-20;a+=80)detail(x+a,y,8,d-26,7,wood,113);for(const a of [-1,1]){detail(x+a*w*.23,y,4,4,12,iron,106);detail(x+a*w*.23,y,22,22,6,warm,100);}}
+ // Shop awnings and shutters give the ground level a recognizable street character.
+ const awning=[mat(0x694336),mat(0x596a51),mat(0x9c8866)];
+ for(let i=0;i<buildings.length;i++){const [x,y,w,d,h,v]=buildings[i],s=y<0?1:-1,yy=y+s*(d/2+25);for(let k=-3;k<=3;k++)detail(x+k*19,yy,18,50,4,awning[(k+3)%2===0?v:2],108);detail(x,yy+s*23,135,4,9,awning[v],102);for(const a of [-1,1])detail(x+a*64,yy,3,48,3,iron,104);}
+ // Layered distant buildings break up the featureless boundary.
+ for(let i=0;i<10;i++)for(const s of [-1,1]){const a=-1100+i*244+(rnd()-.5)*70,h=190+rnd()*150;detail(a,s*(1280+rnd()*110),180+rnd()*40,160,h,stone[i%3]);detail(s*(1280+rnd()*110),a,160,180+rnd()*40,h*.9,stone[(i+1)%3]);}
  const wheel=new T.CylinderGeometry(.30,.30,.19,20),hub=new T.CylinderGeometry(.15,.15,.21,16);
  for(const q of solids.filter(q=>q.k==='car')){const proxy=block(q,new T.MeshBasicMaterial({visible:false}));proxy.castShadow=false;const a=q.w>q.d?0:Math.PI/2,x=q.x/40,z=-q.y/40;function part(geo,m,l,y,s,sx,sy,sz){batch(geo,m,x+Math.cos(a)*l+Math.sin(a)*s,y,z-Math.sin(a)*l+Math.cos(a)*s,sx,sy,sz,a);}part(sphere,paint[q.v],0,.43,0,1.80,.37,.77);part(unit,paint[q.v],0,.43,0,3.22,.48,1.44);part(sphere,glass,-.16,.93,0,.94,.46,.65);part(sphere,paint[q.v],-.17,1.18,0,.75,.15,.59);for(const e of [-1,1]){part(unit,chrome,e*1.64,.36,0,.13,.13,1.39);part(unit,chrome,0,.60,e*.72,2.9,.045,.045);for(const s of [-1,1]){part(sphere,e===1?trim:shutters[2],e*1.53,.58,s*.53,.13,.13,.16);let g=mesh(wheel,rubber,x+Math.cos(a)*e*1.08+Math.sin(a)*s*.74,.30,z-Math.sin(a)*e*1.08+Math.cos(a)*s*.74);g.rotation.set(Math.PI/2,a,0,'YXZ');let h=mesh(hub,chrome,g.position.x,g.position.y,g.position.z);h.rotation.copy(g.rotation);}}}
  for(const q of solids.filter(q=>q.k==='planter')){const x=q.x/40,z=-q.y/40,b=q.h/40;batch(cyl,wood,x,b+.65,z,.10,1.3,.10);for(let j=0;j<7;j++)batch(sphere,j%2?leaf:leaf2,x+(rnd()-.5)*.8,b+1.25+rnd()*.65,z+(rnd()-.5)*.8,.43+rnd()*.35,.48+rnd()*.28,.43+rnd()*.35);}
