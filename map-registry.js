@@ -1,63 +1,5 @@
 // CONTER map adapters. Existing engine units, no real-world geography.
 export const assault={id:'assault',name:'Assault',label:'ASSAULT',type:'bsp',online:true,mapView:{width:4500,height:4800,cx:-720,cy:1000},spawns:[[640,160,48],[-576,352,48],[-576,128,48],[-320,352,48],[-832,352,48],[320,192,64],[-320,128,48],[-832,128,48],[640,320,48],[480,160,48],[-528,2544,380],[-528,2384,380],[96,2816,384],[-96,2816,384],[-656,1888,352],[-656,2080,352],[-288,1728,176],[-128,1648,176],[-496,2512,176],[-496,2352,176]],rescue:[-496,2512,176],extract:[640,160,48],teamSide:(p,team)=>team==='CT'?p[1]<800:p[1]>1500};
-// Independent fictional Prism arena: four staggered towers, open ground-floor rooms and roof ladders.
-const blocks=[[-430,-310,224,336,340],[340,340,336,224,380],[-350,400,288,192,300],[390,-420,192,288,352],[0,0,192,192,96],[-720,0,128,176,84],[720,0,128,176,84]];
-const prismParts=[],prismLadders=[];
-function prismPart(x,y,w,d,h,base,kind){prismParts.push([x,y,w,d,h,base,kind]);}
-for(let i=0;i<blocks.length;i++){
- const [x,y,w,d,h]=blocks[i],t=12;
- if(i<4){
- const doorway=112,side=(w-doorway)/2;
- prismPart(x,y,w,d,h-104,104,'upper');
- prismPart(x,y-d/2+t/2,w,t,104,0,'wall');
- for(const s of [-1,1]){
- prismPart(x+s*(w/2-t/2),y,t,d-2*t,104,0,'wall');
- prismPart(x+s*(doorway/2+side/2),y+d/2-t/2,side,t,92,0,'wall');
- }
- prismPart(x,y+d/2-t/2,doorway,t,12,92,'header');
- // Original simple lobby furnishings, not copied from any location.
- const deskW=Math.min(w-80,104);prismPart(x,y-d/2+36,deskW,20,32,0,'desk');
- }else prismPart(x,y,w,d,h,0,'upper');
- const lx=x+w/2+21,ly=y;
- prismLadders.push([lx-2,ly-17,0,lx+2,ly+17,h+4]);
-}
-function clear(p,duck=false){const [x,y,z]=p;if(p.length!==3||!p.every(Number.isFinite)||z<36||z>650||Math.abs(x)>1008||Math.abs(y)>1008)return false;const bottom=z-36,top=z+(duck?0:36);return !prismParts.some(([cx,cy,w,d,h,base])=>Math.abs(x-cx)<w/2+16&&Math.abs(y-cy)<d/2+16&&bottom<base+h&&top>base);}
-function makeNavigation(){const nodes=[],byCell=new Map(),step=48;for(let x=-960;x<=960;x+=step)for(let y=-960;y<=960;y+=step){if(!clear([x,y,36]))continue;byCell.set(x+':'+y,nodes.length);nodes.push([x,y,36,0,[]])}for(const n of nodes)for(const [dx,dy] of [[step,0],[-step,0],[0,step],[0,-step]]){let j=byCell.get((n[0]+dx)+':'+(n[1]+dy));if(j===undefined)continue;let good=true;for(let k=1;k<=12;k++)if(!clear([n[0]+dx*k/12,n[1]+dy*k/12,36])){good=false;break}if(good)n[4].push([j,0])}return nodes}
-const spawns=[[-864,-864,36],[-528,-864,36],[0,-864,36],[528,-864,36],[864,-864,36],[-864,864,36],[-528,864,36],[0,864,36],[528,864,36],[864,864,36],[-864,-432,36],[864,432,36]];
-const prism={id:'prism',name:'Prism',label:'PRISM',type:'procedural',online:true,mapView:{width:2240,height:2240,cx:0,cy:0},spawns,rescue:[0,864,36],extract:[0,-864,36],teamSide:(p,team)=>team==='CT'?p[1]<-600:p[1]>600,free:clear,
- assets(){const mapcells=[];for(let x=-960;x<=960;x+=64)for(let y=-960;y<=960;y+=64)if(clear([x,y,36]))mapcells.push([x,y,false]);return {start:spawns[0],textures:[],groups:[],atlases:[],ladders:prismLadders,brushes:[],crouchBrushes:[],planes:'',clips:'',head:-1,crouchHead:-1,mapcells}},
- navigation:makeNavigation,
- build(T,scene){const walls=[];let seed=8931;const rnd=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
- function texture(paint,rx,ry){const c=document.createElement('canvas');c.width=c.height=256;paint(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t}
- const pavement=texture(g=>{g.fillStyle='#91928f';g.fillRect(0,0,256,256);for(let y=0;y<256;y+=64)for(let x=0;x<256;x+=64){let v=137+Math.floor(rnd()*24);g.fillStyle='rgb('+v+','+(v+2)+','+(v+3)+')';g.fillRect(x+1,y+1,62,62)}for(let i=0;i<7000;i++){g.fillStyle=rnd()>.5?'#ffffff15':'#242d3018';g.fillRect(rnd()*256,rnd()*256,1,1)}},8,8);
- const panels=texture(g=>{g.fillStyle='#45525d';g.fillRect(0,0,256,256);for(let y=0;y<256;y+=64)for(let x=0;x<256;x+=64){let gr=g.createLinearGradient(x,y,x+64,y+64);gr.addColorStop(0,'#8e9ca5');gr.addColorStop(.5,'#6c7d89');gr.addColorStop(1,'#5f6c76');g.fillStyle=gr;g.fillRect(x+2,y+2,60,60);g.fillStyle='#b6bcbf';g.fillRect(x+5,y+5,1,1);g.fillRect(x+58,y+5,1,1)}},3,2);
- const copper=texture(g=>{g.fillStyle='#bfa16a';g.fillRect(0,0,256,256);for(let x=0;x<256;x+=16){g.fillStyle=x%32?'#93794f':'#d1b786';g.fillRect(x,0,1,256)}for(let i=0;i<4000;i++){g.fillStyle='#342b2210';g.fillRect(rnd()*256,rnd()*256,1,2)}},4,1);
- const glass=texture(g=>{let gr=g.createLinearGradient(0,0,256,256);gr.addColorStop(0,'#9cbcc5');gr.addColorStop(.5,'#527b8b');gr.addColorStop(1,'#394f61');g.fillStyle=gr;g.fillRect(0,0,256,256);for(let y=0;y<256;y+=64)for(let x=0;x<256;x+=64){g.strokeStyle='#233840';g.lineWidth=2;g.strokeRect(x,y,64,64);g.fillStyle=rnd()>.7?'#b6d5d518':'#1c2e4316';g.fillRect(x+2,y+2,60,60)}},3,2);
- const mat=(color,map=null,extra={})=>new T.MeshStandardMaterial({color,map,roughness:.82,metalness:.08,...extra});const floorMat=mat(0xffffff,pavement),wallMat=mat(0xffffff,panels),accent=mat(0xffffff,copper,{metalness:.38,roughness:.46}),trim=mat(0x7d9797),roof=mat(0x697177),glassMat=mat(0xffffff,glass,{metalness:.28,roughness:.25});
- function cube(x,y,w,d,h,m,solid=true,base=0){const o=new T.Mesh(new T.BoxGeometry(w/40,h/40,d/40),m);o.position.set(x/40,(base+h/2)/40,-y/40);o.receiveShadow=true;o.castShadow=solid;scene.add(o);if(solid)walls.push(o);return o}
- cube(0,0,2112,2112,8,floorMat,true,-8);
- const lobbyWall=mat(0xd1d9d5),deskMat=mat(0x947b5c),lobbyFloor=mat(0xb4bec2,pavement),ladderMat=mat(0xd0bd7d,null,{metalness:.45,roughness:.46}),lamp=mat(0xffe7c0,null,{emissive:0xffd4a0,emissiveIntensity:.75});
- for(const [x,y,w,d,h,base,kind] of prismParts){
- const facade=kind==='upper'?glassMat:kind==='desk'?deskMat:lobbyWall;
- cube(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true,base);
- }
- for(let i=0;i<blocks.length;i++){
- const [x,y,w,d,h]=blocks[i],lx=x+w/2+21;
- cube(x,y,w,d,3,accent,false,h-3);
- if(i<4){
- cube(x,y,w-24,d-24,.2,lobbyFloor,false,.02);
- cube(x,y,w*.52,7,2,lamp,false,101);
- cube(x,y+d/2-7,112,4,3,accent,false,92);
- for(const s of [-1,1])cube(x+s*60,y+d/2-7,4,4,92,accent,false,0);
- }
- // Ladder rungs and side rails are aligned with the engine's actual ladder volumes.
- for(const s of [-1,1])cube(lx,y+s*17,3,3,h+18,ladderMat,false);
- for(let z=8;z<h+12;z+=12)cube(lx,y,3,34,3,ladderMat,false,z);
- for(let z=30;z<h;z+=72)for(const s of [-1,1])cube(x+w/2+10,y+s*17,22,3,3,ladderMat,false,z);
- }
- cube(-1040,0,32,2112,230,wallMat);cube(1040,0,32,2112,230,wallMat);cube(0,-1040,2112,32,230,wallMat);cube(0,1040,2112,32,230,wallMat);
- for(let i=-896;i<=896;i+=128){cube(i,0,2,2016,.7,trim,false,.05);cube(0,i,2016,2,.7,trim,false,.05)}return walls;}
-};
 // A wholly original science-fiction exhibition arena. Not a real district or office site.
 // Shared engine coordinates are 40 units per metre; collision and visible geometry share the same definitions.
 // Original invented district composition; not a surveyed or real-world facility layout.
@@ -218,82 +160,37 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const litGold=[],litGlass=[],litBands=[],litShells=[],bronze=gold,roofMat=roof,cream=stone;
  function tower(x,z,w,d,h,angle){
  const group=new T.Group();group.position.set(x,0,z);group.rotation.y=angle;scene.add(group);
- function part(g,mat){let m=new T.Mesh(g,mat);m.castShadow=false;m.receiveShadow=true;group.add(m);return m}
- function panel(v,uv,idx,mat){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return part(g,mat)}
- const goldFace=gold.clone();goldFace.side=T.DoubleSide;const glassFace=curtainGlass.clone();glassFace.side=T.DoubleSide;litGlass.push(glassFace);litGold.push(goldFace);
- // Continuous recessed, tapered glass arch surrounded by the golden shell.
- const rows=40,edge=t=>w*.43*Math.pow(Math.max(0,Math.cos(t*Math.PI/2)),.65),recess=(u,t)=>d/2-.08-Math.min(d*.20,1.7)*Math.sin(Math.PI*(u+1)/2)*Math.pow(1-t,.65);
- const frontStart=group.children.length;
- const vv=[],uv=[],ii=[],cols=16;
- for(let i=0;i<=rows;i++){let t=i/rows,span=edge(t);for(let j=0;j<=cols;j++){let u=j/cols*2-1;vv.push(span*u,t*h,recess(u,t));uv.push(j/cols,t);if(i<rows&&j<cols){let k=i*(cols+1)+j;ii.push(k,k+1,k+cols+1,k+1,k+cols+2,k+cols+1)}}}
- panel(vv,uv,ii,glassFace);
- for(let side of [-1,1]){let v=[],u=[],idx=[];for(let i=0;i<=rows;i++){let t=i/rows,e=edge(t)*side;v.push(side*w/2,t*h,d/2,e,t*h,d/2);u.push(side<0?0:1,t,(e+w/2)/w,t);if(i<rows){let k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}panel(v,u,idx,goldFace)}
- const oppositeFaceParts=group.children.slice(frontStart);
- const shellMat=gold.clone();litShells.push(shellMat);for(let side of [-1,1]){let m=part(new T.BoxGeometry(.35,h,d),shellMat);m.castShadow=true;m.position.set(side*w/2,h/2,0)}
- let top=part(new T.BoxGeometry(w+.28,.7,d+.28),bronze);top.position.y=h+.15;let roof=part(new T.BoxGeometry(w-1.2,.25,d-1.2),roofMat);roof.position.y=h+.57;
- for(let j=0;j<4;j++){let m=part(new T.BoxGeometry(w*.12,.8,d*.15),dark);m.position.set(-w*.3+j*w*.2,h+1,-d*.19)}
- let plinth=part(new T.BoxGeometry(w+.12,.35,d+.12),cream);plinth.position.y=.175;
- 
- // Add depth at the glass edge, slim mullions and articulated roof trim.
- const mullionMat=new T.MeshStandardMaterial({color:0x52606a,roughness:.42,metalness:.42});
- const frontTrimStart=group.children.length;
- for(let side of [-1,1]){const points=[];for(let i=0;i<=rows;i++){const t=i/rows;points.push(new T.Vector3(side*edge(t),t*h,d/2+.045))}part(new T.TubeGeometry(new T.CatmullRomCurve3(points),40,.085,5,false),bronze)}
- for(let f=1;f<13;f++){const t=f/14,span=edge(t);const points=[];for(let j=0;j<=12;j++){const u=j/6-1;points.push(new T.Vector3(span*u,t*h,recess(u,t)+.025))}part(new T.TubeGeometry(new T.CatmullRomCurve3(points),12,.033,4,false),mullionMat)}
- // Articulated curtain-wall vertical divisions and layered side elevations.
- for(let j=1;j<8;j++){const u=j/4-1,points=[];for(let k=0;k<=32;k++){const t=k/32;points.push(new T.Vector3(edge(t)*u,t*h,recess(u,t)+.035))}part(new T.TubeGeometry(new T.CatmullRomCurve3(points),32,.022,4,false),mullionMat)}
- oppositeFaceParts.push(...group.children.slice(frontTrimStart));
- for(const side of [-1,1]){
- for(let j=1;j<5;j++){const z=(j/5-.5)*d;const fin=part(new T.BoxGeometry(.065,h-.45,.095),bronze);fin.position.set(side*(w/2+.035),h/2,z)}
- 
- const trim=part(new T.BoxGeometry(.09,.28,d+.08),cream);trim.position.set(side*w/2,.35,0);
+ function part(g,material){const mesh=new T.Mesh(g,material);mesh.receiveShadow=true;group.add(mesh);return mesh;}
+ const goldFace=gold.clone(),glassFace=curtainGlass.clone(),shellMat=gold.clone();
+ goldFace.side=glassFace.side=shellMat.side=T.DoubleSide;litGold.push(goldFace);litGlass.push(glassFace);litShells.push(shellMat);
+ const mullionMat=mat(0x51636d,null,{metalness:.55,roughness:.36}),edgeMat=mat(0xd2b579,null,{metalness:.55,roughness:.32}),bandMat=mat(0xc7a467,null,{metalness:.55,roughness:.35,envMap:reflection,envMapIntensity:.65,emissive:0xe8ac52,emissiveIntensity:.035});litBands.push(bandMat);
+ const rows=40,cols=24;
+ const radius=t=>.07+.43*Math.pow(Math.max(0,Math.cos(t*Math.PI/2)),.78);
+ const corner=(t,u)=>{const r=radius(t),rx=w*r,rz=d*r,a=u*Math.PI/2;return new T.Vector3(w/2-rx+rx*Math.sin(a),t*h,d/2-rz+rz*Math.cos(a));};
+ function surface(n,m,point,material){
+ const v=[],uv=[],idx=[];
+ for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const p=point(i/n,j/m);v.push(p.x,p.y,p.z);uv.push(j/m,i/n);if(i<n&&j<m){const a=i*(m+1)+j;idx.push(a,a+1,a+m+1,a+1,a+m+2,a+m+1);}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return part(g,material);}
+ surface(rows,cols,corner,glassFace);
+ surface(rows,1,(t,u)=>new T.Vector3(-w/2+u*(w-w*radius(t)),t*h,d/2),goldFace);
+ surface(rows,1,(t,u)=>new T.Vector3(w/2,t*h,-d/2+u*(d-d*radius(t))),goldFace);
+ surface(1,1,(t,u)=>new T.Vector3(-w/2,t*h,-d/2+u*d),shellMat);
+ surface(1,1,(t,u)=>new T.Vector3(-w/2+u*w,t*h,-d/2),shellMat);
+ function tube(points,material,r){return part(new T.TubeGeometry(new T.CatmullRomCurve3(points),Math.max(8,points.length-1),r,5,false),material);}
+ for(let j=0;j<=12;j++){const u=j/12,p=[];for(let k=0;k<=32;k++){const q=corner(k/32,u);q.x+=.015;q.z+=.015;p.push(q);}tube(p,j===0||j===12?edgeMat:mullionMat,j===0||j===12?.075:.025);}
+ for(let j=1;j<=22;j++){const t=j/23,p=[];for(let k=0;k<=24;k++){const q=corner(t,k/24);q.x+=.018;q.z+=.018;p.push(q);}tube(p,mullionMat,.024);}
+ const roofPanelMat=mat(0x537484,null,{metalness:.35,roughness:.38});
+ const outline=[new T.Vector2(-w/2,-d/2),new T.Vector2(w/2,-d/2)];
+ for(let j=24;j>=0;j--){const p=corner(1,j/24);outline.push(new T.Vector2(p.x,p.z));}
+ outline.push(new T.Vector2(-w/2,d/2));
+ const shape=new T.Shape(outline),rg=new T.ShapeGeometry(shape);rg.rotateX(Math.PI/2);
+ const roof=part(rg,roofPanelMat.clone());roof.material.side=T.DoubleSide;roof.position.y=h+.03;
+ const trim=[];for(const p of outline)trim.push(new T.Vector3(p.x,h+.04,p.y));trim.push(trim[0].clone());tube(trim,edgeMat,.075);
+ const strips=new T.InstancedMesh(new T.BoxGeometry(1,1,1),bandMat,22*4),matrix=new T.Matrix4();let n=0;
+ function strip(x,y,z,sx,sy,sz){matrix.makeScale(sx,sy,sz);matrix.setPosition(x,y,z);strips.setMatrixAt(n++,matrix);}
+ for(let j=1;j<=22;j++){const t=j/23,yy=t*h,r=radius(t);strip(0,yy,-d/2-.02,w,.045,.06);strip(-w/2-.02,yy,0,.06,.045,d);strip(-w*r/2,yy,d/2+.02,w*(1-r),.045,.06);strip(w/2+.02,yy,-d*r/2,.06,.045,d*(1-r));}
+ strips.instanceMatrix.needsUpdate=true;strips.computeBoundingSphere();group.add(strips);
  }
- const crown=part(new T.BoxGeometry(w*.78,.22,d*.72),roofMat);crown.position.y=h+.78;
- // Revision 31C: layered horizontal facade bands and blue-grey roof panels.
- const bandMat=new T.MeshStandardMaterial({color:0xc7a467,metalness:.55,roughness:.35,envMap:reflection,envMapIntensity:.65,emissive:0xe8ac52,emissiveIntensity:.035});litBands.push(bandMat);
- const roofPanelMat=new T.MeshStandardMaterial({color:0x537484,metalness:.35,roughness:.38});
- const bandCount=22,bandMesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),bandMat,bandCount*6);
- const bm=new T.Matrix4();let bi=0;
- function band(x,y,z,sx,sy,sz){bm.makeScale(sx,sy,sz);bm.setPosition(x,y,z);bandMesh.setMatrixAt(bi++,bm);}
- for(let k=1;k<=bandCount;k++){const t=k/(bandCount+1),y=t*h,e=edge(t),wing=(w/2-e);
- for(const sign of [-1,1]){band(sign*(w/2+.045),y,0,.08,.045,d);band(sign*(e+wing/2),y,d/2+.045,wing,.045,.08);band(sign*(e+wing/2),y,-d/2-.045,wing,.045,.08);}
- }
- bandMesh.instanceMatrix.needsUpdate=true;group.add(bandMesh);
- const roofPanels=new T.InstancedMesh(new T.BoxGeometry(1,1,1),roofPanelMat,100);
- for(let i=0;i<100;i++){const xx=i%10,zz=Math.floor(i/10),pw=w*.78/10,pd=d*.74/10;bm.makeScale(pw*.95,.07,pd*.95);bm.setPosition((xx-4.5)*pw,h+.94,(zz-4.5)*pd);roofPanels.setMatrixAt(i,bm);}
- roofPanels.instanceMatrix.needsUpdate=true;group.add(roofPanels);
-
- // Layered architectural trim, recessed decorative panels and roof parapets.
- const trimMat=new T.MeshStandardMaterial({color:0xc6a66a,metalness:.42,roughness:.34});
- const baseMat=new T.MeshStandardMaterial({color:0xd2c7b1,roughness:.72});
- for(const sign of [-1,1]){
- const column=part(new T.BoxGeometry(.16,h*.88,.16),trimMat);column.position.set(sign*(w/2-.08),h*.46,d/2-.08);
- const sill=part(new T.BoxGeometry(w,.12,.09),baseMat);sill.position.set(0,.38,sign*(d/2-.045));
- const parapet=part(new T.BoxGeometry(w,.22,.12),trimMat);parapet.position.set(0,h+.55,sign*(d/2-.06));
- const sideParapet=part(new T.BoxGeometry(.12,.22,d),trimMat);sideParapet.position.set(sign*(w/2-.06),h+.55,0);
- for(let k=1;k<5;k++){const band=part(new T.BoxGeometry(.055,.045,d),trimMat);band.position.set(sign*w/2,h*k/5,0);}
- }
- const header=part(new T.BoxGeometry(w*.62,.15,.16),trimMat);header.position.set(0,h*.91,d/2-.08);
- const roofBorder=part(new T.BoxGeometry(w+.5,.11,d+.5),bronze);roofBorder.position.y=h-.4;
- // Revision 24: deepen the original tower's sculptural envelope with layered edge returns.
- const frontReturnsStart=group.children.length;
- for(const sign of [-1,1]){
- const v=[],uvs=[],indices=[];
- for(let i=0;i<=rows;i++){const t=i/rows,e=sign*edge(t),inner=e-sign*Math.min(.16,edge(t)*.12);
- v.push(e,t*h,d/2,inner,t*h,d/2-.24);uvs.push(0,t,1,t);
- if(i<rows){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}}
- panel(v,uvs,indices,goldFace);
- }
- oppositeFaceParts.push(...group.children.slice(frontReturnsStart));
- // Opposite elevation uses the same original sculptural design, mirrored by a half-turn.
- const opposite=new T.Group();opposite.rotation.y=Math.PI;for(const mesh of oppositeFaceParts)opposite.add(mesh.clone());group.add(opposite);
- const screenMat=new T.MeshStandardMaterial({color:0x514d44,metalness:.55,roughness:.38});
- for(const sign of [-1,1]){
- const rail=part(new T.BoxGeometry(w,.20,.18),screenMat);rail.position.set(0,h+1.04,sign*(d/2-.12));
- const sideRail=part(new T.BoxGeometry(.18,.20,d),screenMat);sideRail.position.set(sign*(w/2-.12),h+1.04,0);
- }
- const a=Math.abs(Math.cos(angle)),b=Math.abs(Math.sin(angle)),hw=(w*a+d*b)/2,hd=(w*b+d*a)/2;
-}
-
  // Mosaic finish for the existing decorative water feature.
  const mosaic=tex(g=>{g.fillStyle='#496675';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=32)for(let x=0;x<512;x+=32){g.fillStyle=['#376a87','#477f99','#598ca0','#29546b'][Math.floor(rnd()*4)];g.fillRect(x+1,y+1,30,30);g.fillStyle='#b5d4df38';g.fillRect(x+2,y+2,28,2);}},2,2);
  const tileMat=mat(0xffffff,mosaic,{roughness:.31,metalness:.12});
@@ -728,5 +625,5 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  flushDecorations();return walls;}
 };
 
-export function selectMap(url){const p=new URL(url).searchParams;return p.get('map')==='prism'?prism:['aurora','digital-city'].includes(p.get('map'))?aurora:assault}
+export function selectMap(url){const p=new URL(url).searchParams;return ['aurora','digital-city','prism'].includes(p.get('map'))?aurora:assault}
 export function validateMap(map){if(!map.spawns.length||!map.spawns.every(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)))throw Error('Invalid spawn configuration');if(map.type==='procedural'){const nav=map.navigation();if(!nav.length||!map.spawns.every(p=>map.free(p)))throw Error('Invalid procedural map');const seen=new Set([0]),q=[0];for(let k=0;k<q.length;k++)for(let [j] of nav[q[k]][4])if(!seen.has(j)){seen.add(j);q.push(j)}if(seen.size!==nav.length)throw Error('Disconnected procedural navigation');if(![map.rescue,map.extract].every(p=>map.free(p)))throw Error('Invalid objective positions');return {nodes:nav.length,edges:nav.reduce((a,n)=>a+n[4].length,0),reachable:seen.size};}return {spawns:map.spawns.length};}
