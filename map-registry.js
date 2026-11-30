@@ -174,6 +174,14 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const ripples=[];for(let i=0;i<3;i++){const ring=new T.Mesh(new T.TorusGeometry(1,.012,5,48),rippleMat.clone());ring.rotation.x=-Math.PI/2;ring.position.y=72/40+.075;scene.add(ring);ripples.push(ring);}
  fountain.frustumCulled=false;scene.add(fountain);let lastWater=-1;
  scene.userData.cityWaterTick=(t)=>{if(t>=lastWater&&t-lastWater<1/24)return;lastWater=t;for(let i=0;i<jets.length;i++){const [x,y,z,w,h,d]=jets[i],height=h*(1+.18*Math.sin(t*2.5+i*.7));fm.makeScale(w,height,d);fm.setPosition(x,72/40+height/2,z);fountain.setMatrixAt(i,fm)}fountain.instanceMatrix.needsUpdate=true;for(let i=0;i<ripples.length;i++){const p=(t*.35+i/3)%1; ripples[i].scale.setScalar(.18+p*1.58);ripples[i].material.opacity=.24*(1-p);}};
+ // Revision 28: layered water highlights and decorative fountain nozzles.
+ const rippleTexture=tex(g=>{g.fillStyle='#6e6e6e';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=16){g.beginPath();for(let x=0;x<=512;x+=4){const yy=y+3*Math.sin(x*Math.PI/64+y*.08);if(x===0)g.moveTo(x,yy);else g.lineTo(x,yy);}g.strokeStyle='#a0a0a0';g.lineWidth=2;g.stroke();}},3,3);
+ rippleTexture.colorSpace=T.NoColorSpace;water.bumpMap=rippleTexture;water.bumpScale=.025;water.needsUpdate=true;
+ const nozzleMat=mat(0x9c8967,null,{metalness:.65,roughness:.32});
+ const nozzles=new T.InstancedMesh(new T.CylinderGeometry(.055,.075,.045,12),nozzleMat,jets.length);
+ const nozzleMatrix=new T.Matrix4();jets.forEach(([x,y,z],i)=>{nozzleMatrix.makeTranslation(x,72/40+.045,z);nozzles.setMatrixAt(i,nozzleMatrix);});nozzles.instanceMatrix.needsUpdate=true;scene.add(nozzles);
+ const waterTickPrevious=scene.userData.cityWaterTick;
+ scene.userData.cityWaterTick=t=>{waterTickPrevious(t);rippleTexture.offset.set((t*.018)%1,(t*.012)%1);};
  scene.userData.cityWaterTick(0);
  const road=mat(0x515c62),grass=mat(0x6a8050);
  for(let side of [-1,1]){box(side*1700,0,340,3700,2,road,false,-2);box(0,side*1700,3700,340,2,road,false,-2);box(side*1580,0,72,3100,2,grass,false,0);box(0,side*1580,3100,72,2,grass,false,0);}
