@@ -67,6 +67,34 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(const sign of [-1,1]){box(0,sign*735,2680,48,.16,courtStone,false,.04);box(sign*900,0,40,2600,.16,courtStone,false,.04);}
  for(const sign of [-1,1]){box(sign*1400,0,26,2750,.16,courtGreen,false,.04);box(0,sign*1400,2750,26,.16,courtGreen,false,.04);}
 
+ // A continuous architectural ground plane with varied stone scales and landscape inlays.
+ const gardenPaving=mat(0xd6c9b2,pavement,{roughness:.83}),gardenDark=mat(0x6b746c),gardenLawn=mat(0x637b44,null,{roughness:.98});
+ const limestone=mat(0xe2d6c1,null,{roughness:.81});
+ const goldInlay=mat(0xb3a17c,null,{roughness:.73});
+ // Surface-only decoration: no change to the original fictional playable footprints.
+ for(let i=0;i<4;i++){
+ const [x,y,w,d]=auroraBlocks[i];
+ box(x,y,w+32,d+32,.28,gardenPaving,false,.02);
+ for(const s of [-1,1]){box(x,y+s*(d/2+12),w+28,3,.15,goldInlay,false,.30);box(x+s*(w/2+12),y,3,d+28,.15,goldInlay,false,.30);}
+ }
+ for(let i=9;i<auroraBlocks.length;i++){
+ const [x,y,w,d]=auroraBlocks[i];
+ box(x,y,w+22,d+22,.14,gardenPaving,false,.025);
+ for(const sign of [-1,1]){
+ box(x,y+sign*(d/2+8),w+18,2,.15,limestone,false,.18);
+ box(x+sign*(w/2+8),y,2,d+18,.15,limestone,false,.18);
+ }
+ }
+ for(const [x,y,w,d] of [[0,0,640,320],[-560,0,330,240],[620,0,370,240]]){
+ for(let offset=-w/2+20;offset<w/2;offset+=40)box(x+offset,y,1.3,d-16,.08,goldInlay,false,.4);
+ for(let offset=-d/2+20;offset<d/2;offset+=40)box(x,y+offset,w-16,1.3,.08,goldInlay,false,.4);
+ }
+ // Green inlays in decorative paving close to the existing planters.
+ for(const i of [7,8]){
+ const [x,y,w,d]=auroraBlocks[i];
+ box(x,y,w+28,d+28,.24,limestone,false,.02);
+ box(x,y,w+16,d+16,.13,gardenDark,false,.27);
+ }
  const asphaltMat=mat(0xffffff,asphaltTex,{roughness:.97}),kerbMat=mat(0xd8cfbd),jointMat=mat(0x9b9384);
  // Flush perimeter paving bands; no changes to collision or navigation.
  for(const side of [-1,1]){
@@ -251,7 +279,23 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  function fanPalm(x,y,h,base){palms.push([x/40,(base+h/2)/40,-y/40,.19,h/40,.19]);for(let k=6;k<h;k+=7)bands.push([x/40,(base+k)/40,-y/40,.18,.04,.18]);crowns.push([x/40,(base+h)/40,-y/40,.24,.27,.24]);for(let i=0;i<12;i++){const scale=.66+rnd()*.35;fans.push([x/40,(base+h)/40+.03+(i%2)*.12,-y/40,scale,scale*(.8+rnd()*.5),scale,-i*Math.PI/6]);}}
  function palm(x,y,h,base=0){palms.push([x/40,(base+h/2)/40,-y/40,5/40,h/40,5/40]);for(let k=9;k<h;k+=10)bands.push([x/40,(base+k)/40,-y/40,.14,.028,.14]);crowns.push([x/40,(base+h)/40,-y/40,.24,.32,.24]);for(let i=0;i<22;i++){let ang=i*Math.PI*2/11+(i>=11?.25:0),scale=1.05+rnd()*.45;fronds.push([x/40,(base+h)/40+.03+(i>=11?.12:0),-y/40,scale,scale*(i>=11?1.5:.7),scale,-ang]);}}
  for(let i=7;i<9;i++){const [x,y,w,d,h]=auroraBlocks[i];fanPalm(x,y,83,h);fanPalm(x-w*.23,y+d*.14,56,h);fanPalm(x+w*.23,y-d*.14,65,h);for(let k=0;k<14;k++){let a=k*Math.PI/7;shrubs.push([(x+Math.cos(a)*w*.30)/40,h/40+.19,-(y+Math.sin(a)*d*.30)/40,.29,.24,.29]);}for(let k=0;k<34;k++){let xx=x+(rnd()-.5)*w*.75,yy=y+(rnd()-.5)*d*.75;grasses.push([xx/40,h/40+.08,-yy/40,.13,.18+rnd()*.15,.13,rnd()*6.28]);}}
- for(const side of [-1,1])for(let i=0;i<12;i++){let t=-1320+i*240;palm(t,side*1580,115+25*rnd());palm(side*1580,t,115+25*rnd());}
+ // Denser street greenery restricted to the original non-playable garden belt.
+ for(const side of [-1,1])for(let i=0;i<12;i++){
+ const t=-1320+i*240;
+ palm(t,side*1580,115+25*rnd());palm(side*1580,t,115+25*rnd());
+ for(let k=0;k<4;k++){
+ const along=t-64+k*32;
+ shrubs.push([along/40,.19,-side*1570/40,.32,.28,.32],[side*1570/40,.19,-along/40,.32,.28,.32]);
+ }
+ }
+ // More planted depth on existing planter volumes.
+ for(const i of [7,8]){
+ const [x,y,w,d,h]=auroraBlocks[i];
+ for(let k=0;k<12;k++){
+ const a=k*Math.PI/6,xx=x+Math.cos(a)*w*.36,yy=y+Math.sin(a)*d*.36;
+ shrubs.push([xx/40,h/40+.22,-yy/40,.36,.31,.36]);
+ }
+ }
  function plantBatch(geo,mat,items){const mesh=new T.InstancedMesh(geo,mat,items.length),matrix=new T.Matrix4(),quaternion=new T.Quaternion(),axis=new T.Vector3(0,1,0),p=new T.Vector3(),scale=new T.Vector3();for(let i=0;i<items.length;i++){const [x,y,z,w,h,d,ang=0]=items[i];quaternion.setFromAxisAngle(axis,ang);matrix.compose(p.set(x,y,z),quaternion,scale.set(w,h,d));mesh.setMatrixAt(i,matrix)}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.castShadow=false;scene.add(mesh)}
  plantBatch(fanGeo,leaf,fans.filter((_,i)=>i%3!==0));plantBatch(fanGeo,leafLight,fans.filter((_,i)=>i%3===0));plantBatch(trunkGeo,bark,palms);plantBatch(trunkGeo,dark,bands);plantBatch(leafGeo,leaf,fronds.filter((_,i)=>i%3!==0));plantBatch(leafGeo,leafLight,fronds.filter((_,i)=>i%3===0));
  const shrubGeo=new T.IcosahedronGeometry(1,1),grassGeo=new T.ConeGeometry(1,1,5);
@@ -281,8 +325,29 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  scene.userData.cityWaterTick(0);
  // Revision 29: varied procedural ground cover, shared by decorative perimeter lawns.
  const lawnTexture=tex(g=>{g.fillStyle='#71834d';g.fillRect(0,0,512,512);let state=271;const random=()=>((state=(1664525*state+1013904223)>>>0)/4294967296);for(let i=0;i<14000;i++){const x=random()*512,y=random()*512;g.strokeStyle=['#52663d','#84965a','#a2a66b','#657a45'][i%4];g.lineWidth=.7+random();g.beginPath();g.moveTo(x,y);g.lineTo(x+random()*3-1.5,y-2-random()*5);g.stroke();}},8,8);
- const road=mat(0x515c62),grass=mat(0xffffff,lawnTexture,{roughness:.95});
- for(let side of [-1,1]){box(side*1700,0,340,3700,2,road,false,-2);box(0,side*1700,3700,340,2,road,false,-2);box(side*1580,0,72,3100,2,grass,false,0);box(0,side*1580,3100,72,2,grass,false,0);}
+ const road=mat(0x444b50,asphaltTex,{roughness:.97}),grass=mat(0xffffff,lawnTexture,{roughness:.95});
+ const roadPaint=mat(0xd4d3c7,null,{roughness:.8}),roadGold=mat(0xcdb477,null,{roughness:.8});
+ for(const side of [-1,1]){
+ // Decorative continuous street frame, outside the original game boundary.
+ box(side*1700,0,340,3700,2,road,false,-2);box(0,side*1700,3700,340,2,road,false,-2);
+ box(side*1580,0,72,3100,2,grass,false,0);box(0,side*1580,3100,72,2,grass,false,0);
+ for(const q of [1620,1830]){
+ box(side*q,0,5,3070,.16,limestone,false,.10);box(0,side*q,3070,5,.16,limestone,false,.10);
+ }
+ box(side*1730,0,2.5,3070,.12,roadGold,false,.10);box(0,side*1730,3070,2.5,.12,roadGold,false,.10);
+ for(let p=-1440;p<=1440;p+=100){
+ for(const lane of [1670,1790]){
+ box(side*lane,p,2,38,.12,roadPaint,false,.12);box(p,side*lane,38,2,.12,roadPaint,false,.12);
+ }
+ }
+ // Small formal lawn panels and stone breaks in the garden strip.
+ for(let p=-1320;p<=1320;p+=240){
+ box(side*1580,p,52,178,.22,grass,false,2);
+ box(p,side*1580,178,52,.22,grass,false,2);
+ box(side*1580,p+99,64,8,.23,limestone,false,2);
+ box(p+99,side*1580,8,64,.23,limestone,false,2);
+ }
+ }
  // All exhibition architecture is now within the invented district, with roof forms on their own buildings.
  const sculptureGlass=mat(0x789ba9,null,{metalness:.43,roughness:.21,side:T.DoubleSide});
  const sculptureFrame=mat(0xb4b9ba,null,{metalness:.55,roughness:.36});
@@ -343,11 +408,33 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  }
  // Keep the skyline open to the sky; no inherited photographic city background.
  // Night lighting is material-driven to avoid dozens of dynamic lights.
- const nightGold=new T.Color(0xc18b39),nightGlass=new T.Color(0x7cb8e8),nightPalette=[0xab77f1,0x6f9bff,0xe795cb,0xa7c8ff];
+ // Warm architectural lighting matching the fictional concept's material mood.
+ const nightGold=new T.Color(0xffbb58),nightGlass=new T.Color(0x90c7ed),nightPalette=[0xffb54b,0xeeb45d,0xffd08a,0xf2bd65];
+ const landscapeLight=mat(0xffdfb0,null,{roughness:.45,emissive:0xffbc68,emissiveIntensity:.07});
+ const pathLight=mat(0xffe5c4,null,{roughness:.48,emissive:0xffc782,emissiveIntensity:.05});
+ for(const side of [-1,1])for(let p=-1320;p<=1320;p+=240){
+ box(side*1580,p+90,7,7,12,furnitureMetal,false,2);box(side*1580,p+90,7,7,2,landscapeLight,false,14);
+ box(p+90,side*1580,7,7,12,furnitureMetal,false,2);box(p+90,side*1580,7,7,2,landscapeLight,false,14);
+ }
+ for(let i=0;i<4;i++){
+ const [x,y,w,d]=auroraBlocks[i];
+ for(const s of [-1,1]){
+ box(x,y+s*(d/2+8),w*.9,2,.25,pathLight,false,.45);
+ box(x+s*(w/2+8),y,2,d*.9,.25,pathLight,false,.45);
+ }
+ }
+ for(const i of [5,6]){
+ const [x,y,w,d,h]=auroraBlocks[i];
+ for(const side of [-1,1]){
+ box(x,y+side*(d/2-7),w-16,2,1,landscapeLight,false,h+3);
+ box(x+side*(w/2-7),y,2,d-16,1,landscapeLight,false,h+3);
+ }
+ }
  scene.userData.cityNightMode=(index)=>{const level=[0,.05,.42,1][index]??0;
- for(let i=0;i<litGold.length;i++){const m=litGold[i];m.emissive.copy(nightGold);if(index===3)m.emissive.setHex(nightPalette[i%nightPalette.length]);m.emissiveMap=cladding;m.emissiveIntensity=.035+level*.65;}
+ for(let i=0;i<litGold.length;i++){const m=litGold[i];m.emissive.copy(nightGold);if(index===3)m.emissive.setHex(nightPalette[i%nightPalette.length]);m.emissiveMap=cladding;m.emissiveIntensity=.035+level*1.15;}
  for(const m of litGlass){m.emissive.copy(nightGlass);m.emissiveIntensity=.06+level*.65;}sculptureGlass.emissive.setHex(0x6084bf);sculptureGlass.emissiveIntensity=level*.35;
  officeGlass.emissiveIntensity=.06+level*.48;warmGlass.emissiveIntensity=.05+level*.36;litWindow.emissiveIntensity=.12+level*.9;
+ landscapeLight.emissiveIntensity=.07+level*2.4;pathLight.emissiveIntensity=.05+level*1.6;
  basinGlow.emissiveIntensity=.10+level*1.8;lampLens.emissiveIntensity=.35+level*2.1;water.emissive.setHex(0x23657c);water.emissiveIntensity=.04+level*.48;jetMat.emissiveIntensity=.25+level*.55;
  };
  scene.userData.cityNightMode(0);
