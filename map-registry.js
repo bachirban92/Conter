@@ -21,14 +21,8 @@ const prism={id:'prism',name:'Prism',label:'PRISM',type:'procedural',online:true
 };
 // A wholly original science-fiction exhibition arena. Not a real district or office site.
 // Shared engine coordinates are 40 units per metre; collision and visible geometry share the same definitions.
-const auroraBlocks=[
- [-528,-352,320,320,650], [464,400,320,320,650],
- [-464,432,320,320,650], [528,-400,320,320,650],
- [0,0,176,176,72], [-176,-576,160,112,76], [176,576,160,112,76],
- [-784,128,112,208,104], [784,-128,112,208,104],
- // Original, asymmetrical exhibition halls, unrelated to the referenced site's arrangement.
- [-1180,-570,360,440,245], [1100,600,420,320,210], [-300,1190,560,300,185]
-];
+// Original invented district composition; not a surveyed or real-world facility layout.
+const auroraBlocks=[[-528,-352,320,320,650],[464,400,320,320,650],[-464,432,320,320,650],[528,-400,320,320,650],[0,0,176,176,72],[-176,-576,160,112,76],[176,576,160,112,76],[-784,128,112,208,104],[784,-128,112,208,104],[-1180,-570,360,440,245],[1100,600,420,320,210],[-300,1190,560,300,185],[-1120,450,330,280,210],[1130,-620,320,260,180],[420,-1220,480,250,205],[-1180,-1160,260,200,100],[-500,-1250,240,180,95],[950,-1190,220,210,110],[-1190,1020,260,230,85],[1050,1180,300,210,100],[400,1250,240,180,85],[1200,-40,230,190,115],[-1220,-20,200,150,95],[0,-1160,200,160,78],[0,400,180,140,82]];
 function auroraFree(p,duck=false){const [x,y,z]=p;if(p.length!==3||!p.every(Number.isFinite)||z<36||z>480||Math.abs(x)>1488||Math.abs(y)>1488)return false;return !auroraBlocks.some(([cx,cy,w,d,h])=>Math.abs(x-cx)<w/2+16&&Math.abs(y-cy)<d/2+16&&z-36<h);}
 function auroraNav(){const nodes=[],by=new Map(),step=48;for(let x=-1440;x<=1440;x+=step)for(let y=-1440;y<=1440;y+=step){if(!auroraFree([x,y,36]))continue;by.set(x+':'+y,nodes.length);nodes.push([x,y,36,0,[]])}for(const n of nodes)for(const [dx,dy] of [[step,0],[-step,0],[0,step],[0,-step]]){const j=by.get((n[0]+dx)+':'+(n[1]+dy));if(j==null)continue;let ok=true;for(let k=1;k<=12;k++){if(!auroraFree([n[0]+dx*k/12,n[1]+dy*k/12,36])){ok=false;break}}if(ok)n[4].push([j,0]);}return nodes}
 const auroraSpawns=[[-864,-864,36],[-432,-864,36],[0,-864,36],[432,-864,36],[864,-864,36],[-864,864,36],[-432,864,36],[0,864,36],[432,864,36],[864,864,36],[-864,-480,36],[864,480,36]];
@@ -62,7 +56,17 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(const {material,items} of batches.values()){const mesh=new T.InstancedMesh(unit,material,items.length);for(let i=0;i<items.length;i++){const [x,y,z,w,h,d]=items[i];matrix.makeScale(w,h,d);matrix.setPosition(x,y,z);mesh.setMatrixAt(i,matrix)}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.castShadow=false;scene.add(mesh)}
  scene.userData.auroraBatches=batches.size;
  }
+ box(0,0,3800,3800,8,stone,false,-10);
  box(0,0,3072,3072,8,floor,true,-8);
+ // Continuous ground composition, with three flush stone forecourts and promenade bands.
+ const courtStone=mat(0xe5d9c4,pavement,{roughness:.75}),courtTrim=mat(0xa69a84),courtGreen=mat(0x687e54);
+ for(const [x,y,w,d] of [[0,0,640,320],[-560,0,330,240],[620,0,370,240]]){
+ box(x,y,w,d,.16,courtStone,false,.04);
+ for(const sign of [-1,1]){box(x,y+sign*d/2,w,5,.16,courtTrim,false,.22);box(x+sign*w/2,y,5,d,.16,courtTrim,false,.22);}
+ }
+ for(const sign of [-1,1]){box(0,sign*735,2680,48,.16,courtStone,false,.04);box(sign*900,0,40,2600,.16,courtStone,false,.04);}
+ for(const sign of [-1,1]){box(sign*1400,0,26,2750,.16,courtGreen,false,.04);box(0,sign*1400,2750,26,.16,courtGreen,false,.04);}
+
  const asphaltMat=mat(0xffffff,asphaltTex,{roughness:.97}),kerbMat=mat(0xd8cfbd),jointMat=mat(0x9b9384);
  // Flush perimeter paving bands; no changes to collision or navigation.
  for(const side of [-1,1]){
@@ -153,11 +157,33 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const tileMat=mat(0xffffff,mosaic,{roughness:.31,metalness:.12});
  const basinGlow=mat(0xa5d7e9,null,{emissive:0x83c7ff,emissiveIntensity:.1,roughness:.25});
  // Distinct invented layout, with four identical towers at the existing fictional arena centers.
- for(let i=0;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];const isTower=i<4;const facade=isTower?gold:i>=9?curtainGlass:stone;
+ for(let i=0;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];const isTower=i<4;const facade=isTower?gold:i>=9&&i<15?curtainGlass:stone;
  const collider=box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true);
- if(isTower){collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;tower(x/40,-y/40,w/40,d/40,h/40,y<0?Math.PI:0);}
+ if(isTower){collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;tower(x/40,-y/40,w/40,d/40,h/40,x<0?Math.PI/2:-Math.PI/2);}
  else if(i===4){box(x,y,w-.4,d-.4,1.2,stone,false,h);const basin=new T.Mesh(new T.CylinderGeometry(1.88,1.88,.035,48),water);basin.position.set(x/40,h/40+.035,-y/40);basin.receiveShadow=true;scene.add(basin);const rim=new T.Mesh(new T.TorusGeometry(1.9,.075,8,64),tileMat);rim.rotation.x=-Math.PI/2;rim.position.set(x/40,h/40+.065,-y/40);scene.add(rim);const lightRing=new T.Mesh(new T.TorusGeometry(1.80,.017,5,64),basinGlow);lightRing.rotation.x=-Math.PI/2;lightRing.position.set(x/40,h/40+.058,-y/40);scene.add(lightRing);for(let sign of [-1,1]){box(x,y+sign*(d/2-5),w,10,3,stone,false,h);box(x+sign*(w/2-5),y,10,d,3,stone,false,h)}}
- else if(i>=9){box(x,y,w+4,d+4,9,gold,false,h);box(x,y,w*.68,d*.70,24,roof,false,h+9);for(let sign of [-1,1])for(let k=-2;k<=2;k++){box(x+k*w/6,y+sign*d/2,3,3,h,stone,false);box(x+sign*w/2,y+k*d/6,3,3,h,stone,false);}} else {box(x,y,w-.5,d-.5,1.4,i>=5?soil:roof,false,h);for(let sign of [-1,1]){box(x,y+sign*d/2,w,.6,5,gold,false,h-5);box(x+sign*w/2,y,.6,d,5,gold,false,h-5);}}
+ else if(i>=9){
+ const mid=i<15, pavilion=i>=23;
+ const band=mid?gold:stone;
+ box(x,y,w+4,d+4,6,band,false,h);
+ box(x,y,w*.62,d*.58,mid?20:8,roof,false,h+6);
+ if(!pavilion){
+ for(let level=mid?25:18;level<h-8;level+=mid?34:25){
+ box(x,y,w+2,d+2,3,dark,false,level);
+ for(const sign of [-1,1]){
+ box(x,y+sign*(d/2+.7),w*.88,2,mid?23:14,blue,false,level+3);
+ box(x+sign*(w/2+.7),y,2,d*.88,mid?23:14,blue,false,level+3);
+ }
+ }
+ for(const sign of [-1,1])for(let k=-2;k<=2;k++){box(x+k*w/6,y+sign*d/2,3,3,h,stone,false);box(x+sign*w/2,y+k*d/6,3,3,h,stone,false);}
+ }else{
+ for(const sign of [-1,1]){box(x,y+sign*d/2,w*.84,2,h*.52,blue,false,h*.24);box(x+sign*w/2,y,2,d*.84,h*.52,blue,false,h*.24);}
+ }
+ }else{
+ const isPool=i===5||i===6;
+ box(x,y,w-.5,d-.5,1.4,isPool?tileMat:soil,false,h);
+ if(isPool)box(x,y,w-12,d-12,1.4,water,false,h+1.5);
+ for(let sign of [-1,1]){box(x,y+sign*(d/2-2),w,4,5,gold,false,h-2);box(x+sign*(w/2-2),y,4,d,5,gold,false,h-2);}
+ }
  }
  // Landscaped perimeter and generic plaza planting. Trees sit on the existing solid planters or beyond the playable boundary.
  const trunkGeo=new T.CylinderGeometry(.65,1,1,8),palms=[],fronds=[],fans=[],bands=[],crowns=[],shrubs=[],grasses=[];
@@ -171,8 +197,8 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const fanGeo=new T.BufferGeometry();fanGeo.setAttribute('position',new T.Float32BufferAttribute(fanVertices,3));fanGeo.computeVertexNormals();
  function fanPalm(x,y,h,base){palms.push([x/40,(base+h/2)/40,-y/40,.19,h/40,.19]);for(let k=6;k<h;k+=7)bands.push([x/40,(base+k)/40,-y/40,.18,.04,.18]);crowns.push([x/40,(base+h)/40,-y/40,.24,.27,.24]);for(let i=0;i<12;i++){const scale=.66+rnd()*.35;fans.push([x/40,(base+h)/40+.03+(i%2)*.12,-y/40,scale,scale*(.8+rnd()*.5),scale,-i*Math.PI/6]);}}
  function palm(x,y,h,base=0){palms.push([x/40,(base+h/2)/40,-y/40,5/40,h/40,5/40]);for(let k=9;k<h;k+=10)bands.push([x/40,(base+k)/40,-y/40,.14,.028,.14]);crowns.push([x/40,(base+h)/40,-y/40,.24,.32,.24]);for(let i=0;i<22;i++){let ang=i*Math.PI*2/11+(i>=11?.25:0),scale=1.05+rnd()*.45;fronds.push([x/40,(base+h)/40+.03+(i>=11?.12:0),-y/40,scale,scale*(i>=11?1.5:.7),scale,-ang]);}}
- for(let i=5;i<9;i++){const [x,y,w,d,h]=auroraBlocks[i];fanPalm(x,y,83,h);fanPalm(x-w*.23,y+d*.14,56,h);fanPalm(x+w*.23,y-d*.14,65,h);for(let k=0;k<14;k++){let a=k*Math.PI/7;shrubs.push([(x+Math.cos(a)*w*.30)/40,h/40+.19,-(y+Math.sin(a)*d*.30)/40,.29,.24,.29]);}for(let k=0;k<34;k++){let xx=x+(rnd()-.5)*w*.75,yy=y+(rnd()-.5)*d*.75;grasses.push([xx/40,h/40+.08,-yy/40,.13,.18+rnd()*.15,.13,rnd()*6.28]);}}
- for(let i=0;i<8;i++){let t=-900+i*255;palm(t,1580,150);palm(-1580,t,155);}
+ for(let i=7;i<9;i++){const [x,y,w,d,h]=auroraBlocks[i];fanPalm(x,y,83,h);fanPalm(x-w*.23,y+d*.14,56,h);fanPalm(x+w*.23,y-d*.14,65,h);for(let k=0;k<14;k++){let a=k*Math.PI/7;shrubs.push([(x+Math.cos(a)*w*.30)/40,h/40+.19,-(y+Math.sin(a)*d*.30)/40,.29,.24,.29]);}for(let k=0;k<34;k++){let xx=x+(rnd()-.5)*w*.75,yy=y+(rnd()-.5)*d*.75;grasses.push([xx/40,h/40+.08,-yy/40,.13,.18+rnd()*.15,.13,rnd()*6.28]);}}
+ for(const side of [-1,1])for(let i=0;i<12;i++){let t=-1320+i*240;palm(t,side*1580,115+25*rnd());palm(side*1580,t,115+25*rnd());}
  function plantBatch(geo,mat,items){const mesh=new T.InstancedMesh(geo,mat,items.length),matrix=new T.Matrix4(),quaternion=new T.Quaternion(),axis=new T.Vector3(0,1,0),p=new T.Vector3(),scale=new T.Vector3();for(let i=0;i<items.length;i++){const [x,y,z,w,h,d,ang=0]=items[i];quaternion.setFromAxisAngle(axis,ang);matrix.compose(p.set(x,y,z),quaternion,scale.set(w,h,d));mesh.setMatrixAt(i,matrix)}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.castShadow=false;scene.add(mesh)}
  plantBatch(fanGeo,leaf,fans.filter((_,i)=>i%3!==0));plantBatch(fanGeo,leafLight,fans.filter((_,i)=>i%3===0));plantBatch(trunkGeo,bark,palms);plantBatch(trunkGeo,dark,bands);plantBatch(leafGeo,leaf,fronds.filter((_,i)=>i%3!==0));plantBatch(leafGeo,leafLight,fronds.filter((_,i)=>i%3===0));
  const shrubGeo=new T.IcosahedronGeometry(1,1),grassGeo=new T.ConeGeometry(1,1,5);
@@ -181,7 +207,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  // Low ornamental flowering foliage on existing planter surfaces only.
  const flowerMat=mat(0xd9c6a0,null,{roughness:.85});const flowers=shrubs.filter((_,i)=>i%3===0).map(([x,y,z,w,h,d])=>[x,y+h*.65,z,.075,.055,.075]);plantBatch(shrubGeo,flowerMat,flowers);
  // Road and garden context remain outside the world boundary; lower edge band is the existing solid boundary.
- for(const side of [-1,1]){box(side*1520,0,32,3072,230,stone,true);box(0,side*1520,3072,32,230,stone,true);box(side*1520,0,32.7,3072,8,gold,false,222);box(0,side*1520,3072,32.7,8,gold,false,222);}
+ for(const side of [-1,1]){box(side*1520,0,32,3072,56,stone,true);box(0,side*1520,3072,32,56,stone,true);box(side*1520,0,32.7,3072,4,gold,false,52);box(0,side*1520,3072,32.7,4,gold,false,52);}
  // A compact sculptural fountain on the pre-existing central solid; fine streams remain cosmetic.
  const jetMat=mat(0xc5edff,null,{transparent:true,opacity:.64,roughness:.18,emissive:0x325c71,emissiveIntensity:.25}),jetGeo=new T.CylinderGeometry(.012,.023,1,8),jets=[];
  water.roughness=.075;water.metalness=.48;water.envMapIntensity=1.45;
@@ -204,122 +230,32 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const lawnTexture=tex(g=>{g.fillStyle='#71834d';g.fillRect(0,0,512,512);let state=271;const random=()=>((state=(1664525*state+1013904223)>>>0)/4294967296);for(let i=0;i<14000;i++){const x=random()*512,y=random()*512;g.strokeStyle=['#52663d','#84965a','#a2a66b','#657a45'][i%4];g.lineWidth=.7+random();g.beginPath();g.moveTo(x,y);g.lineTo(x+random()*3-1.5,y-2-random()*5);g.stroke();}},8,8);
  const road=mat(0x515c62),grass=mat(0xffffff,lawnTexture,{roughness:.95});
  for(let side of [-1,1]){box(side*1700,0,340,3700,2,road,false,-2);box(0,side*1700,3700,340,2,road,false,-2);box(side*1580,0,72,3100,2,grass,false,0);box(0,side*1580,3100,72,2,grass,false,0);}
- // Original rooftop exhibition sculptures, on existing fictional buildings.
- const sculptureGlass=mat(0x789ba9,null,{metalness:.43,roughness:.21,side:T.DoubleSide}),sculptureFrame=mat(0x85959c,null,{metalness:.55,roughness:.36});
- const hall=auroraBlocks[9],hx=hall[0]/40,hz=-hall[1]/40,hy=(hall[4]+9)/40;
- const cap=new T.Mesh(new T.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2),sculptureGlass);cap.scale.set(2.6,1.25,2.9);cap.position.set(hx,hy,hz);scene.add(cap);
- const ribs=new T.Mesh(new T.SphereGeometry(1.008,12,6,0,Math.PI*2,0,Math.PI/2),new T.MeshBasicMaterial({color:0xb3c3c9,wireframe:true,transparent:true,opacity:.65}));ribs.scale.copy(cap.scale);ribs.position.copy(cap.position);scene.add(ribs);
- const pavilion=auroraBlocks[11],px=pavilion[0]/40,pz=-pavilion[1]/40,py=(pavilion[4]+9)/40;
- const canopy=new T.Mesh(new T.CylinderGeometry(1,1,1,32,1,true,0,Math.PI*.85),sculptureFrame);canopy.rotation.z=Math.PI/2;canopy.rotation.x=Math.PI/2;canopy.scale.set(2.3,1,1.8);canopy.position.set(px,py+1.25,pz);scene.add(canopy);
- // Revision 21: original exhibition district visual massing outside playable bounds.
- const annexGlass=mat(0x94b5c5,glass,{roughness:.29,metalness:.32}),annexBronze=mat(0xb79a65,null,{roughness:.42,metalness:.48});
- for(const [x,y,w,d,h] of [[-1910,-900,360,520,210],[1910,180,420,380,280],[-700,1940,540,300,185],[650,-1940,480,320,240]]){
- box(x,y,w,d,h,annexGlass,false);
- box(x,y,w+24,d+24,12,dark,false,h);
- box(x,y,w*.72,d*.7,24,roof,false,h+12);
- for(let z=36;z<h;z+=38){box(x,y,w+3,d+3,3,annexBronze,false,z);}
- for(const side of [-1,1])for(let j=-2;j<=2;j++){box(x+j*w/6,y+side*d/2,4,4,h,annexBronze,false);box(x+side*w/2,y+j*d/6,4,4,h,annexBronze,false);}
- }
- // Revision 22: decorative diagrid and projecting roof details for fictional annexes.
- const diagridSegments=[];
- for(const [x,y,w,d,h] of [[-1910,-900,360,520,210],[1910,180,420,380,280],[-700,1940,540,300,185],[650,-1940,480,320,240]]){
- for(const side of [-1,1])for(const axis of [0,1]){
- const span=axis?d:w, count=Math.ceil(span/85), step=span/count;
- const point=(u,v)=>new T.Vector3((x+(axis?side*(w/2+4):u))/40,v/40,-(y+(axis?u:side*(d/2+4)))/40);
- for(let j=0;j<count;j++)for(let k=0;k<3;k++){
- const u=-span/2+j*step,v=12+k*(h-24)/3,top=12+(k+1)*(h-24)/3;
- diagridSegments.push([point(u,v),point(u+step,top)],[point(u+step,v),point(u,top)]);
+ // All exhibition architecture is now within the invented district, with roof forms on their own buildings.
+ const sculptureGlass=mat(0x789ba9,null,{metalness:.43,roughness:.21,side:T.DoubleSide});
+ const sculptureFrame=mat(0xb4b9ba,null,{metalness:.55,roughness:.36});
+ for(const i of [23,24]){
+ const [x,y,w,d,h]=auroraBlocks[i],rx=w*.46/40,rz=d*.46/40,hh=(i===23?55:42)/40;
+ const dome=new T.Mesh(new T.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),sculptureGlass);
+ dome.scale.set(rx,hh,rz);dome.position.set(x/40,(h+14)/40,-y/40);scene.add(dome);
+ for(let j=0;j<8;j++){
+ const a=j*Math.PI/8,points=[];
+ for(let k=0;k<=24;k++){const t=k*Math.PI/24;points.push(new T.Vector3(rx*Math.cos(t)*Math.cos(a),hh*Math.sin(t),rz*Math.cos(t)*Math.sin(a)));}
+ const rib=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),24,.035,5,false),sculptureFrame);rib.position.copy(dome.position);scene.add(rib);
  }
  }
- for(let j=-3;j<=3;j++)box(x+j*w/8,y,4,d+42,4,dark,false,h+12);
+ // Four curved roof canopies integrated into the low-rise architecture.
+ for(const i of [15,17,19,22]){
+ const [x,y,w,d,h]=auroraBlocks[i],span=w*.84,depth=d*.82,base=h+15;
+ const verts=[],indices=[],n=18;
+ for(let k=0;k<=n;k++){const t=k/n,xx=(t-.5)*span/40,yy=(base+25*Math.sin(t*Math.PI))/40;verts.push(xx,yy,-depth/80,xx,yy,depth/80);if(k<n){const j=k*2;indices.push(j,j+1,j+2,j+1,j+3,j+2);}}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const shell=new T.Mesh(geo,sculptureGlass);shell.position.set(x/40,0,-y/40);scene.add(shell);
+ for(let k=0;k<=8;k++){const t=k/8;box(x+(t-.5)*span,y,2,depth+3,2,sculptureFrame,false,base+25*Math.sin(t*Math.PI));}
+ for(const side of [-1,1])for(const end of [-1,1])box(x+side*span/2,y+end*depth*.43,4,4,9,sculptureFrame,false,h+6);
  }
- const diagrid=new T.InstancedMesh(new T.BoxGeometry(1,1,1),annexBronze,diagridSegments.length);
- const dgMatrix=new T.Matrix4(),dgQuat=new T.Quaternion(),dgUp=new T.Vector3(0,1,0);
- diagridSegments.forEach(([a,b],i)=>{const delta=b.clone().sub(a),length=delta.length();dgQuat.setFromUnitVectors(dgUp,delta.normalize());dgMatrix.compose(a.clone().add(b).multiplyScalar(.5),dgQuat,new T.Vector3(.065,length,.065));diagrid.setMatrixAt(i,dgMatrix);});
- diagrid.instanceMatrix.needsUpdate=true;diagrid.computeBoundingSphere();scene.add(diagrid);
- // Revision 23: sculptural exhibition pavilions in the fictional background district.
- const pavilionGlass=mat(0x779cac,glass,{metalness:.45,roughness:.24}),pavilionFrame=mat(0xb4b9ba,null,{metalness:.6,roughness:.35});
- for(const [px,py,rx,rz,hh] of [[-1930,850,155,110,105],[1930,-850,125,165,90]]){
- const domeGeometry=new T.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2);
- const dome=new T.Mesh(domeGeometry,pavilionGlass);dome.position.set(px/40,8/40,-py/40);dome.scale.set(rx/40,hh/40,rz/40);scene.add(dome);
- // Revision 26: solid curved ribs and horizontal glazing bands.
- const origin=dome.position;
- function canopyRib(points,radius){const curve=new T.CatmullRomCurve3(points);const rib=new T.Mesh(new T.TubeGeometry(curve,24,radius,5,false),pavilionFrame);rib.position.copy(origin);scene.add(rib);}
- for(let j=0;j<8;j++){const angle=j*Math.PI/8,points=[];for(let k=0;k<=24;k++){const t=k*Math.PI/24;points.push(new T.Vector3(rx/40*Math.cos(t)*Math.cos(angle),hh/40*Math.sin(t),rz/40*Math.cos(t)*Math.sin(angle)));}canopyRib(points,.035);}
- for(const elevation of [.22,.52,.76]){const points=[],scale=Math.sqrt(1-elevation*elevation);for(let k=0;k<=32;k++){const t=k*Math.PI*2/32;points.push(new T.Vector3(rx/40*scale*Math.cos(t),hh/40*elevation,rz/40*scale*Math.sin(t)));}canopyRib(points,.022);}
- const plinth=new T.Mesh(new T.CylinderGeometry(1,1,1,32),annexBronze);plinth.position.set(px/40,4/40,-py/40);plinth.scale.set((rx+8)/40,8/40,(rz+8)/40);scene.add(plinth);
- }
- // Revision 27: original decorative outdoor exhibition amphitheatre beyond arena bounds.
- const terraceStone=mat(0xd4c8b2,concrete,{roughness:.78}),terraceEdge=mat(0x938775,null,{roughness:.68});
- const plazaX=0,plazaY=1850;
- for(let tier=0;tier<5;tier++){
- const radius=95+tier*23;
- const stepMesh=new T.Mesh(new T.CylinderGeometry(radius/40,radius/40,8/40,48,1,false,Math.PI*.12,Math.PI*1.35),terraceStone);
- stepMesh.position.set(plazaX/40,(5-tier)*8/40,-plazaY/40);scene.add(stepMesh);
- const rim=new T.Mesh(new T.TorusGeometry(radius/40,.035,5,48,Math.PI*1.35),terraceEdge);
- rim.rotation.x=-Math.PI/2;rim.rotation.z=Math.PI*.38;rim.position.set(plazaX/40,((5-tier)*8+4)/40,-plazaY/40);scene.add(rim);
- }
- box(plazaX,plazaY,420,360,2,stone,false);
- // Revision 31D: unified decorative exhibition grounds outside the arena.
- const districtPaving=mat(0xe0d5c0,pavement,{roughness:.8}),districtTrim=mat(0x9b8d76,null,{roughness:.7});
- for(const [x,y,w,d] of [[-1910,-900,360,520],[1910,180,420,380],[-700,1940,540,300],[650,-1940,480,320]]){
- box(x,y,w+110,d+110,2,districtPaving,false,-1);
- for(const sign of [-1,1]){
- box(x,y+sign*(d/2+43),w+96,5,2,districtTrim,false,1);
- box(x+sign*(w/2+43),y,5,d+96,2,districtTrim,false,1);
- }
- }
- // Revision 34: additional fictional exhibition architecture, decorative skyline only.
- const exhibitionWall=mat(0x9caaa9,glass,{roughness:.42,metalness:.22});
- const exhibitionStone=mat(0xc3b69e,concrete,{roughness:.75});
- const exhibitionRoof=mat(0x465b68,null,{roughness:.6});
- const exhibitionMasterplan=[];
- for(const {mass:[x,y,w,d,h]} of exhibitionMasterplan){
- box(x,y,w,d,h,h>150?exhibitionWall:exhibitionStone,false);
- box(x,y,w+12,d+12,8,exhibitionRoof,false,h);
- for(let level=32;level<h;level+=36)box(x,y,w+3,d+3,3,annexBronze,false,level);
- }
- // Fictional architectural district: integrated decorative podium architecture.
- const podiumStone=mat(0xd2c4aa,concrete,{roughness:.65});
- const podiumGlass=mat(0x526e80,glass,{roughness:.25,metalness:.35});
- for(const [x,y,w,d,h] of [[-528,-352,350,350,24],[464,400,350,350,24],[-464,432,350,350,24],[528,-400,350,350,24]]){
- box(x,y,w,d,4,podiumStone,false);
- box(x,y,w-8,d-8,3,podiumGlass,false,h);
- }
- // Revision 35: varied silhouettes for fictional background exhibition buildings.
- for(const {mass:[x,y,w,d,h]} of exhibitionMasterplan.filter(b=>b.type==='mid-rise')){
- box(x,y,w*.72,d*.78,36,exhibitionWall,false,h+8);
- box(x,y,w*.75,d*.81,7,exhibitionRoof,false,h+44);
- box(x,y,w*.40,d*.48,22,exhibitionStone,false,h+51);
- }
- for(const {mass:[x,y,w,d,h]} of exhibitionMasterplan.slice(4,6)){
- const curvedRoof=new T.Mesh(new T.SphereGeometry(1,24,10,0,Math.PI*2,0,Math.PI/2),exhibitionRoof);
- curvedRoof.position.set(x/40,(h+8)/40,-y/40);curvedRoof.scale.set(w*.48/40,38/40,d*.48/40);scene.add(curvedRoof);
- }
- // Revision 36: freestanding sculptural canopies in the fictional decorative district.
- const canopyMetal36=mat(0x9ba9af,null,{metalness:.48,roughness:.36});
- const canopyGlass36=mat(0x7194a6,null,{metalness:.35,roughness:.26,side:T.DoubleSide});
- for(const [cx,cy,w,d,h] of [[-2400,-1950,240,150,65],[2400,1950,280,160,72],[-2200,2300,210,180,58],[2200,-2300,260,145,68]]){
- const verts=[],indices=[],n=16;
- for(let i=0;i<=n;i++){const t=i/n;const xx=(t-.5)*w/40,yy=(h+32*Math.sin(t*Math.PI))/40;verts.push(xx,yy,-d/80,xx,yy,d/80);if(i<n){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}}
- const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));geometry.setIndex(indices);geometry.computeVertexNormals();
- const shell=new T.Mesh(geometry,canopyGlass36);shell.position.set(cx/40,0,-cy/40);scene.add(shell);
- for(const side of [-1,1])for(const end of [-1,1])box(cx+side*w/2,cy+end*d*.42,5,5,h,canopyMetal36,false);
- for(let i=0;i<=8;i++){const t=i/8;box(cx+(t-.5)*w,cy,3,d+4,3,canopyMetal36,false,h+32*Math.sin(t*Math.PI));}
- }
- // Approved concept phase 1: coordinated architectural finishes for fictional exhibition volumes.
- exhibitionWall.color.setHex(0xb4c5ce);
- exhibitionWall.roughness=.32;
- exhibitionRoof.color.setHex(0x354f65);
- exhibitionRoof.metalness=.35;
- annexBronze.color.setHex(0xc5a15c);
- annexGlass.color.setHex(0x9db8c8);
- // Invented distant skyline, outside the playable environment.
- const distantStone=mat(0xb9b8ad),distantGlass=mat(0x8299a7,glass,{roughness:.6}),distantRoof=mat(0x92999c);
- // Removed disconnected generic skyline masses from the architectural scene.
  // Decorative street furniture on existing planter surfaces and outside playable bounds.
  const furnitureMetal=mat(0x535b60,null,{metalness:.4,roughness:.42}),seatWood=mat(0x98734c,null,{roughness:.65}),lampLens=mat(0xfff3d8,null,{emissive:0xffe3ad,emissiveIntensity:.35});
- for(let i=5;i<9;i++){const [x,y,w,d,h]=auroraBlocks[i];
+ for(let i=7;i<9;i++){const [x,y,w,d,h]=auroraBlocks[i];
  for(const sign of [-1,1]){const yy=y+sign*(d/2-10);box(x,yy,w*.62,12,4,stone,false,h);for(let k=-2;k<=2;k++)box(x,yy+k*2,w*.62,1.6,1.1,seatWood,false,h+4);}
  }
  for(const side of [-1,1])for(let p=-850;p<=850;p+=340){
