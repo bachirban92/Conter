@@ -215,9 +215,11 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(const [px,py,rx,rz,hh] of [[-1930,850,155,110,105],[1930,-850,125,165,90]]){
  const domeGeometry=new T.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2);
  const dome=new T.Mesh(domeGeometry,pavilionGlass);dome.position.set(px/40,8/40,-py/40);dome.scale.set(rx/40,hh/40,rz/40);scene.add(dome);
- const frame=new T.Mesh(new T.WireframeGeometry(domeGeometry),pavilionFrame);
- const ribs=new T.LineSegments(frame.geometry,new T.LineBasicMaterial({color:0xb4b9ba,transparent:true,opacity:.75}));
- ribs.position.copy(dome.position);ribs.scale.copy(dome.scale);scene.add(ribs);
+ // Revision 26: solid curved ribs and horizontal glazing bands.
+ const origin=dome.position;
+ function canopyRib(points,radius){const curve=new T.CatmullRomCurve3(points);const rib=new T.Mesh(new T.TubeGeometry(curve,24,radius,5,false),pavilionFrame);rib.position.copy(origin);scene.add(rib);}
+ for(let j=0;j<8;j++){const angle=j*Math.PI/8,points=[];for(let k=0;k<=24;k++){const t=k*Math.PI/24;points.push(new T.Vector3(rx/40*Math.cos(t)*Math.cos(angle),hh/40*Math.sin(t),rz/40*Math.cos(t)*Math.sin(angle)));}canopyRib(points,.035);}
+ for(const elevation of [.22,.52,.76]){const points=[],scale=Math.sqrt(1-elevation*elevation);for(let k=0;k<=32;k++){const t=k*Math.PI*2/32;points.push(new T.Vector3(rx/40*scale*Math.cos(t),hh/40*elevation,rz/40*scale*Math.sin(t)));}canopyRib(points,.022);}
  const plinth=new T.Mesh(new T.CylinderGeometry(1,1,1,32),annexBronze);plinth.position.set(px/40,4/40,-py/40);plinth.scale.set((rx+8)/40,8/40,(rz+8)/40);scene.add(plinth);
  }
  // Invented distant skyline, outside the playable environment.
