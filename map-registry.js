@@ -74,7 +74,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const litGold=[],litGlass=[],bronze=gold,roofMat=roof,cream=stone;
  function tower(x,z,w,d,h,angle){
  const group=new T.Group();group.position.set(x,0,z);group.rotation.y=angle;scene.add(group);
- function part(g,mat){let m=new T.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
+ function part(g,mat){let m=new T.Mesh(g,mat);m.castShadow=false;m.receiveShadow=true;group.add(m);return m}
  function panel(v,uv,idx,mat){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return part(g,mat)}
  const goldFace=gold.clone();goldFace.side=T.DoubleSide;const glassFace=curtainGlass.clone();glassFace.side=T.DoubleSide;litGlass.push(glassFace);litGold.push(goldFace);
  // Continuous recessed, tapered glass arch surrounded by the golden shell.
@@ -134,7 +134,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(let i=0;i<8;i++){let t=-900+i*255;palm(t,1140,150);palm(-1150,t,155);}
  function plantBatch(geo,mat,items){const mesh=new T.InstancedMesh(geo,mat,items.length),matrix=new T.Matrix4(),quaternion=new T.Quaternion(),axis=new T.Vector3(0,1,0),p=new T.Vector3(),scale=new T.Vector3();for(let i=0;i<items.length;i++){const [x,y,z,w,h,d,ang=0]=items[i];quaternion.setFromAxisAngle(axis,ang);matrix.compose(p.set(x,y,z),quaternion,scale.set(w,h,d));mesh.setMatrixAt(i,matrix)}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.castShadow=false;scene.add(mesh)}
  plantBatch(trunkGeo,bark,palms);plantBatch(trunkGeo,dark,bands);plantBatch(leafGeo,leaf,fronds.filter((_,i)=>i%3!==0));plantBatch(leafGeo,leafLight,fronds.filter((_,i)=>i%3===0));
- const shrubGeo=new T.IcosahedronGeometry(1,1),grassGeo=new T.ConeGeometry(1,1,5);
+ const shrubGeo=new T.IcosahedronGeometry(1,0),grassGeo=new T.ConeGeometry(1,1,5);
  plantBatch(shrubGeo,leaf,shrubs);plantBatch(shrubGeo,leafLight,shrubs.filter((_,i)=>i%2===0).map(([x,y,z,w,h,d])=>[x+.12,y+.1,z,w*.7,h*.8,d*.7]));
  plantBatch(grassGeo,leafLight,grasses);plantBatch(shrubGeo,bark,crowns);
  // Road and garden context remain outside the world boundary; lower edge band is the existing solid boundary.
@@ -146,8 +146,8 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const fountain=new T.InstancedMesh(jetGeo,jetMat,jets.length),fm=new T.Matrix4();
  const rippleMat=new T.MeshBasicMaterial({color:0xc0e7ee,transparent:true,opacity:.24,depthWrite:false});
  const ripples=[];for(let i=0;i<3;i++){const ring=new T.Mesh(new T.TorusGeometry(1,.012,5,48),rippleMat.clone());ring.rotation.x=-Math.PI/2;ring.position.y=72/40+.045;scene.add(ring);ripples.push(ring);}
- fountain.frustumCulled=false;scene.add(fountain);
- scene.userData.cityWaterTick=(t)=>{for(let i=0;i<jets.length;i++){const [x,y,z,w,h,d]=jets[i],height=h*(1+.18*Math.sin(t*2.5+i*.7));fm.makeScale(w,height,d);fm.setPosition(x,72/40+height/2,z);fountain.setMatrixAt(i,fm)}fountain.instanceMatrix.needsUpdate=true;for(let i=0;i<ripples.length;i++){const p=(t*.35+i/3)%1; ripples[i].scale.setScalar(.25+p*1.35);ripples[i].material.opacity=.24*(1-p);}};
+ fountain.frustumCulled=false;scene.add(fountain);let lastWater=-1;
+ scene.userData.cityWaterTick=(t)=>{if(t>=lastWater&&t-lastWater<1/24)return;lastWater=t;for(let i=0;i<jets.length;i++){const [x,y,z,w,h,d]=jets[i],height=h*(1+.18*Math.sin(t*2.5+i*.7));fm.makeScale(w,height,d);fm.setPosition(x,72/40+height/2,z);fountain.setMatrixAt(i,fm)}fountain.instanceMatrix.needsUpdate=true;for(let i=0;i<ripples.length;i++){const p=(t*.35+i/3)%1; ripples[i].scale.setScalar(.25+p*1.35);ripples[i].material.opacity=.24*(1-p);}};
  scene.userData.cityWaterTick(0);
  const road=mat(0x515c62),grass=mat(0x6a8050);
  for(let side of [-1,1]){box(side*1220,0,340,2800,2,road,false,-2);box(0,side*1220,2800,340,2,road,false,-2);box(side*1110,0,72,2100,2,grass,false,0);box(0,side*1110,2100,72,2,grass,false,0);}
