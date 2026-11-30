@@ -61,18 +61,35 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(const side of [-1,1]){box(side*970,0,8,1940,.4,teal,false,.04);box(0,side*970,1940,8,.4,teal,false,.04);}
  // Original architectural language: shallow convex ribbon glazing, bronze surrounds and vertical fins.
  // The thin skin stays within the existing player clearance; no changes to navigable footprints.
- function curtain(x,y,w,d,h,side,axis){
- const span=(axis===0?w:d)*.72,base=12,top=h-15,steps=24;
- const pos=[],uv=[],idx=[];
- for(let j=0;j<=steps;j++){const t=j/steps,u=(t-.5)*span,bulge=1.1+5*Math.sin(Math.PI*t);
- for(let k=0;k<2;k++){let z=k?top:base;let px=axis===0?x+u:x+side*(w/2+bulge),py=axis===0?y+side*(d/2+bulge):y+u;pos.push(px/40,z/40,-py/40);uv.push(t,k);}
- if(j<steps){const i=j*2;idx.push(i,i+2,i+1,i+1,i+2,i+3);}}
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();const mesh=new T.Mesh(geo,curtainGlass);mesh.receiveShadow=true;scene.add(mesh);
- }
+ const litGold=[],litGlass=[],bronze=gold,roofMat=roof,cream=stone;
+ function tower(x,z,w,d,h,angle){
+ const group=new T.Group();group.position.set(x,0,z);group.rotation.y=angle;scene.add(group);
+ function part(g,mat){let m=new T.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
+ function panel(v,uv,idx,mat){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return part(g,mat)}
+ const goldFace=gold.clone();goldFace.side=T.DoubleSide;const glassFace=glass.clone();glassFace.side=T.DoubleSide;glassFace.emissive=glass.emissive;litGlass.push(glassFace);litGold.push(goldFace);
+ // Continuous recessed, tapered glass arch surrounded by the golden shell.
+ const rows=40,edge=t=>w*.46*Math.pow(Math.max(0,Math.cos(t*Math.PI/2)),.72),recess=(u,t)=>d/2-.18-2.1*Math.sin(Math.PI*(u+1)/2)*Math.pow(1-t,.65);
+ const vv=[],uv=[],ii=[],cols=16;
+ for(let i=0;i<=rows;i++){let t=i/rows,span=edge(t);for(let j=0;j<=cols;j++){let u=j/cols*2-1;vv.push(span*u,t*h,recess(u,t));uv.push(j/cols,t);if(i<rows&&j<cols){let k=i*(cols+1)+j;ii.push(k,k+1,k+cols+1,k+1,k+cols+2,k+cols+1)}}}
+ panel(vv,uv,ii,glassFace);
+ for(let side of [-1,1]){let v=[],u=[],idx=[];for(let i=0;i<=rows;i++){let t=i/rows,e=edge(t)*side;v.push(side*w/2,t*h,d/2,e,t*h,d/2);u.push(side<0?0:1,t,(e+w/2)/w,t);if(i<rows){let k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}panel(v,u,idx,goldFace)}
+ let back=part(new T.BoxGeometry(w,h,.35),gold);back.position.set(0,h/2,-d/2);for(let side of [-1,1]){let m=part(new T.BoxGeometry(.35,h,d),gold);m.position.set(side*w/2,h/2,0)}
+ let top=part(new T.BoxGeometry(w+.28,.7,d+.28),bronze);top.position.y=h+.15;let roof=part(new T.BoxGeometry(w-1.2,.25,d-1.2),roofMat);roof.position.y=h+.57;
+ for(let j=0;j<4;j++){let m=part(new T.BoxGeometry(w*.12,.8,d*.15),dark);m.position.set(-w*.3+j*w*.2,h+1,-d*.19)}
+ let plinth=part(new T.BoxGeometry(w+.12,.35,d+.12),cream);plinth.position.y=.175;
+ 
+ // Add depth at the glass edge, slim mullions and articulated roof trim.
+ const mullionMat=new T.MeshStandardMaterial({color:0x52606a,roughness:.42,metalness:.42});
+ for(let side of [-1,1]){const points=[];for(let i=0;i<=rows;i++){const t=i/rows;points.push(new T.Vector3(side*edge(t),t*h,d/2+.045))}part(new T.TubeGeometry(new T.CatmullRomCurve3(points),40,.085,5,false),bronze)}
+ for(let f=1;f<13;f++){const t=f/14,span=edge(t);const points=[];for(let j=0;j<=12;j++){const u=j/6-1;points.push(new T.Vector3(span*u,t*h,recess(u,t)+.025))}part(new T.TubeGeometry(new T.CatmullRomCurve3(points),12,.033,4,false),mullionMat)}
+ const roofBorder=part(new T.BoxGeometry(w+.5,.11,d+.5),bronze);roofBorder.position.y=h-.4;
+ const a=Math.abs(Math.cos(angle)),b=Math.abs(Math.sin(angle)),hw=(w*a+d*b)/2,hd=(w*b+d*a)/2;
+}
+
  // Distinct invented layout, with three high-rise masses on the pre-existing fictional arena footprint.
  for(let i=0;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];const isTower=i<3;const facade=isTower?gold:i===3?blue:i===4?stone:stone;
- box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true);
- if(isTower){for(let sign of [-1,1]){curtain(x,y,w,d,h,sign,0);curtain(x,y,w,d,h,sign,1);box(x,y+sign*d/2,w,.7,7,gold,false,h-7);box(x+sign*w/2,y,.7,d,7,gold,false,h-7);box(x,y+sign*d/2,w,.7,9,stone,false,0);box(x+sign*w/2,y,.7,d,9,stone,false,0);for(let j of [-1,1]){box(x+j*w*.39,y+sign*d/2,4,1.2,h-12,gold,false,8);box(x+sign*w/2,y+j*d*.39,1.2,4,h-12,gold,false,8)}}}
+ const collider=box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true);
+ if(isTower){collider.material=new T.MeshBasicMaterial({visible:false});tower(x/40,-y/40,w/40,d/40,h/40,i===1?Math.PI:0);}
  else if(i===4){box(x,y,w-.4,d-.4,1.2,water,false,h);for(let sign of [-1,1]){box(x,y+sign*(d/2-5),w,10,3,stone,false,h);box(x+sign*(w/2-5),y,10,d,3,stone,false,h)}}
  else {box(x,y,w-.5,d-.5,1.4,i>=5?soil:roof,false,h);for(let sign of [-1,1]){box(x,y+sign*d/2,w,.6,5,gold,false,h-5);box(x+sign*w/2,y,.6,d,5,gold,false,h-5);}}
  }
