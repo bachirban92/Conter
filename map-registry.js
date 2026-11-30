@@ -273,7 +273,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const exhibitionWall=mat(0x9caaa9,glass,{roughness:.42,metalness:.22});
  const exhibitionStone=mat(0xc3b69e,concrete,{roughness:.75});
  const exhibitionRoof=mat(0x465b68,null,{roughness:.6});
- const exhibitionMasterplan=[{"id":"exhibition-1","type":"mid-rise","mass":[-2700,-1050,510,320,235]},{"id":"exhibition-2","type":"mid-rise","mass":[2700,1050,470,360,260]},{"id":"exhibition-3","type":"mid-rise","mass":[-2600,1250,520,330,220]},{"id":"exhibition-4","type":"mid-rise","mass":[2600,-1250,430,340,245]},{"id":"exhibition-5","type":"low-rise","mass":[-1200,-2800,540,320,115]},{"id":"exhibition-6","type":"low-rise","mass":[1200,2800,480,360,105]},{"id":"exhibition-7","type":"low-rise","mass":[-2800,0,380,460,120]},{"id":"exhibition-8","type":"low-rise","mass":[2800,0,420,460,130]},{"id":"exhibition-9","type":"low-rise","mass":[-850,2800,450,320,95]}];
+ const exhibitionMasterplan=[];
  for(const {mass:[x,y,w,d,h]} of exhibitionMasterplan){
  box(x,y,w,d,h,h>150?exhibitionWall:exhibitionStone,false);
  box(x,y,w+12,d+12,8,exhibitionRoof,false,h);
