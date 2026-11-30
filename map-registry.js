@@ -151,7 +151,13 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  scene.userData.cityWaterTick(0);
  const road=mat(0x515c62),grass=mat(0x6a8050);
  for(let side of [-1,1]){box(side*1220,0,340,2800,2,road,false,-2);box(0,side*1220,2800,340,2,road,false,-2);box(side*1110,0,72,2100,2,grass,false,0);box(0,side*1110,2100,72,2,grass,false,0);}
- for(let i=0;i<5;i++){const x=-1100+i*540,h=480+(i%3)*160;box(x,1580,300,210,h,[facadeTower,facadeTower,roof,roof,blue,blue],false);box(x,1580,195,145,80,[blue,blue,roof,roof,blue,blue],false,h);}
+ // Invented distant skyline, outside the playable environment.
+ const distantStone=mat(0xb9b8ad),distantGlass=mat(0x8299a7,glass,{roughness:.6}),distantRoof=mat(0x92999c);
+ for(let side of [-1,1])for(let i=0;i<8;i++){const p=-2400+i*690,h=350+Math.floor(rnd()*650),w=200+rnd()*170,d=190+rnd()*120;
+ const x=side*2200,y=p;box(x,y,w,d,h,[distantGlass,distantGlass,distantRoof,distantRoof,distantStone,distantStone],false);
+ box(x,y,w*.68,d*.72,60,distantStone,false,h);
+ box(p,side*2600,d,w,h*.76,[distantStone,distantStone,distantRoof,distantRoof,distantGlass,distantGlass],false);
+ }
  // Decorative street furniture on existing planter surfaces and outside playable bounds.
  const furnitureMetal=mat(0x535b60,null,{metalness:.4,roughness:.42}),seatWood=mat(0x98734c,null,{roughness:.65}),lampLens=mat(0xfff3d8,null,{emissive:0xffe3ad,emissiveIntensity:.35});
  for(let i=5;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];
