@@ -100,6 +100,17 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const trim=part(new T.BoxGeometry(.09,.28,d+.08),cream);trim.position.set(side*w/2,.35,0);
  }
  const crown=part(new T.BoxGeometry(w*.78,.22,d*.72),roofMat);crown.position.y=h+.78;
+ // Layered architectural trim, recessed decorative panels and roof parapets.
+ const trimMat=new T.MeshStandardMaterial({color:0xc6a66a,metalness:.42,roughness:.34});
+ const baseMat=new T.MeshStandardMaterial({color:0xd2c7b1,roughness:.72});
+ for(const sign of [-1,1]){
+ const column=part(new T.BoxGeometry(.16,h*.88,.16),trimMat);column.position.set(sign*(w/2-.08),h*.46,d/2-.08);
+ const sill=part(new T.BoxGeometry(w,.12,.09),baseMat);sill.position.set(0,.38,sign*(d/2-.045));
+ const parapet=part(new T.BoxGeometry(w,.22,.12),trimMat);parapet.position.set(0,h+.55,sign*(d/2-.06));
+ const sideParapet=part(new T.BoxGeometry(.12,.22,d),trimMat);sideParapet.position.set(sign*(w/2-.06),h+.55,0);
+ for(let k=1;k<5;k++){const band=part(new T.BoxGeometry(.055,.045,d),trimMat);band.position.set(sign*w/2,h*k/5,0);}
+ }
+ const header=part(new T.BoxGeometry(w*.62,.15,.16),trimMat);header.position.set(0,h*.91,d/2-.08);
  const roofBorder=part(new T.BoxGeometry(w+.5,.11,d+.5),bronze);roofBorder.position.y=h-.4;
  const a=Math.abs(Math.cos(angle)),b=Math.abs(Math.sin(angle)),hw=(w*a+d*b)/2,hd=(w*b+d*a)/2;
 }
