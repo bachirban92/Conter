@@ -129,8 +129,15 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  // Road and garden context remain outside the world boundary; lower edge band is the existing solid boundary.
  for(const side of [-1,1]){box(side*1040,0,32,2112,230,stone,true);box(0,side*1040,2112,32,230,stone,true);box(side*1040,0,32.7,2112,8,gold,false,222);box(0,side*1040,2112,32.7,8,gold,false,222);}
  // A compact sculptural fountain on the pre-existing central solid; fine streams remain cosmetic.
- const jetMat=mat(0xa6dceb,null,{transparent:true,opacity:.72,roughness:.2,emissive:0x325c71,emissiveIntensity:.25}),jetGeo=new T.CylinderGeometry(.012,.018,1,5),jets=[];
- for(let i=0;i<11;i++){let ang=i*Math.PI*2/11,height=.55+(i%3)*.18;jets.push([Math.cos(ang)*1.25,72/40+height/2,Math.sin(ang)*1.25,1,height,1]);}plantBatch(jetGeo,jetMat,jets);
+ const jetMat=mat(0xc5edff,null,{transparent:true,opacity:.64,roughness:.18,emissive:0x325c71,emissiveIntensity:.25}),jetGeo=new T.CylinderGeometry(.012,.023,1,8),jets=[];
+ water.roughness=.12;water.metalness=.35;water.envMapIntensity=1.2;
+ for(let i=0;i<16;i++){let ang=i*Math.PI*2/16,height=.55+(i%3)*.18;jets.push([Math.cos(ang)*1.25,72/40+height/2,Math.sin(ang)*1.25,1,height,1]);}
+ const fountain=new T.InstancedMesh(jetGeo,jetMat,jets.length),fm=new T.Matrix4();
+ const rippleMat=new T.MeshBasicMaterial({color:0xc0e7ee,transparent:true,opacity:.24,depthWrite:false});
+ const ripples=[];for(let i=0;i<3;i++){const ring=new T.Mesh(new T.TorusGeometry(1,.012,5,48),rippleMat.clone());ring.rotation.x=-Math.PI/2;ring.position.y=72/40+.045;scene.add(ring);ripples.push(ring);}
+ fountain.frustumCulled=false;scene.add(fountain);
+ scene.userData.cityWaterTick=(t)=>{for(let i=0;i<jets.length;i++){const [x,y,z,w,h,d]=jets[i],height=h*(1+.18*Math.sin(t*2.5+i*.7));fm.makeScale(w,height,d);fm.setPosition(x,72/40+height/2,z);fountain.setMatrixAt(i,fm)}fountain.instanceMatrix.needsUpdate=true;for(let i=0;i<ripples.length;i++){const p=(t*.35+i/3)%1; ripples[i].scale.setScalar(.25+p*1.35);ripples[i].material.opacity=.24*(1-p);}};
+ scene.userData.cityWaterTick(0);
  const road=mat(0x515c62),grass=mat(0x6a8050);
  for(let side of [-1,1]){box(side*1220,0,340,2800,2,road,false,-2);box(0,side*1220,2800,340,2,road,false,-2);box(side*1110,0,72,2100,2,grass,false,0);box(0,side*1110,2100,72,2,grass,false,0);}
  for(let i=0;i<5;i++){const x=-1100+i*540,h=480+(i%3)*160;box(x,1580,300,210,h,[facadeTower,facadeTower,roof,roof,blue,blue],false);box(x,1580,195,145,80,[blue,blue,roof,roof,blue,blue],false,h);}
