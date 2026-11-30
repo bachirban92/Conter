@@ -168,6 +168,15 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const ribs=new T.Mesh(new T.SphereGeometry(1.008,12,6,0,Math.PI*2,0,Math.PI/2),new T.MeshBasicMaterial({color:0xb3c3c9,wireframe:true,transparent:true,opacity:.65}));ribs.scale.copy(cap.scale);ribs.position.copy(cap.position);scene.add(ribs);
  const pavilion=auroraBlocks[11],px=pavilion[0]/40,pz=-pavilion[1]/40,py=(pavilion[4]+9)/40;
  const canopy=new T.Mesh(new T.CylinderGeometry(1,1,1,32,1,true,0,Math.PI*.85),sculptureFrame);canopy.rotation.z=Math.PI/2;canopy.rotation.x=Math.PI/2;canopy.scale.set(2.3,1,1.8);canopy.position.set(px,py+1.25,pz);scene.add(canopy);
+ // Revision 21: original exhibition district visual massing outside playable bounds.
+ const annexGlass=mat(0x94b5c5,glass,{roughness:.29,metalness:.32}),annexBronze=mat(0xb79a65,null,{roughness:.42,metalness:.48});
+ for(const [x,y,w,d,h] of [[-1910,-900,360,520,210],[1910,180,420,380,280],[-700,1940,540,300,185],[650,-1940,480,320,240]]){
+ box(x,y,w,d,h,annexGlass,false);
+ box(x,y,w+24,d+24,12,dark,false,h);
+ box(x,y,w*.72,d*.7,24,roof,false,h+12);
+ for(let z=36;z<h;z+=38){box(x,y,w+3,d+3,3,annexBronze,false,z);}
+ for(const side of [-1,1])for(let j=-2;j<=2;j++){box(x+j*w/6,y+side*d/2,4,4,h,annexBronze,false);box(x+side*w/2,y+j*d/6,4,4,h,annexBronze,false);}
+ }
  // Invented distant skyline, outside the playable environment.
  const distantStone=mat(0xb9b8ad),distantGlass=mat(0x8299a7,glass,{roughness:.6}),distantRoof=mat(0x92999c);
  for(let side of [-1,1])for(let i=0;i<8;i++){const p=-2400+i*690,h=350+Math.floor(rnd()*650),w=200+rnd()*170,d=190+rnd()*120;
