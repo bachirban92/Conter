@@ -227,7 +227,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  // Distinct invented layout, with four identical towers at the existing fictional arena centers.
  for(let i=0;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];const isTower=i<4;const facade=isTower?gold:i>=9&&i<15?curtainGlass:stone;
  const collider=box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true);
- if(isTower){collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;tower(x/40,-y/40,w/40,d/40,h/40,x<740?Math.PI/2:-Math.PI/2);}
+ if(isTower){collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;tower(x/40,-y/40,w/40,d/40,h/40,i===0?Math.PI/2:i===1?-Math.PI/2:i===2?0:Math.PI);}
  else if(i===4){
  // Existing obstacle remains reserved; the physical decorative bowl is below plaza level.
  collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;collider.receiveShadow=false;
