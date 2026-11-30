@@ -309,11 +309,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  annexGlass.color.setHex(0x9db8c8);
  // Invented distant skyline, outside the playable environment.
  const distantStone=mat(0xb9b8ad),distantGlass=mat(0x8299a7,glass,{roughness:.6}),distantRoof=mat(0x92999c);
- for(let side of [-1,1])for(let i=0;i<8;i++){const p=-2400+i*690,h=350+Math.floor(rnd()*650),w=200+rnd()*170,d=190+rnd()*120;
- const x=side*2200,y=p;box(x,y,w,d,h,[distantGlass,distantGlass,distantRoof,distantRoof,distantStone,distantStone],false);
- box(x,y,w*.68,d*.72,60,distantStone,false,h);
- box(p,side*2600,d,w,h*.76,[distantStone,distantStone,distantRoof,distantRoof,distantGlass,distantGlass],false);
- }
+ // Removed disconnected generic skyline masses from the architectural scene.
  // Decorative street furniture on existing planter surfaces and outside playable bounds.
  const furnitureMetal=mat(0x535b60,null,{metalness:.4,roughness:.42}),seatWood=mat(0x98734c,null,{roughness:.65}),lampLens=mat(0xfff3d8,null,{emissive:0xffe3ad,emissiveIntensity:.35});
  for(let i=5;i<9;i++){const [x,y,w,d,h]=auroraBlocks[i];
