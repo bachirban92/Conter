@@ -33,7 +33,7 @@ const auroraSpawns=[[-864,-864,36],[-432,-864,36],[0,-864,36],[432,-864,36],[864
 const aurora={id:'aurora',name:'Aurora',label:'AURORA',type:'procedural',online:true,mapView:{width:2240,height:2240,cx:0,cy:0},spawns:auroraSpawns,rescue:[0,864,36],extract:[0,-864,36],teamSide:(p,team)=>team==='CT'?p[1]<-600:p[1]>600,free:auroraFree,navigation:auroraNav,
  assets(){const mapcells=[];for(let x=-960;x<=960;x+=64)for(let y=-960;y<=960;y+=64)if(auroraFree([x,y,36]))mapcells.push([x,y,false]);return {start:auroraSpawns[0],textures:[],groups:[],atlases:[],ladders:[],brushes:[],crouchBrushes:[],planes:'',clips:'',head:-1,crouchHead:-1,mapcells}},
  build(T,scene){
- const walls=[];let seed=9174;const rnd=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
+ const walls=[],decorations=new Map();let seed=9174;const rnd=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
  function tex(paint,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=512;paint(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t}
  const pavement=tex(g=>{g.fillStyle='#b4ae9e';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=64)for(let x=0;x<512;x+=128){let v=155+Math.floor(rnd()*28);g.fillStyle='rgb('+(v+11)+','+(v+7)+','+v+')';g.fillRect(x+1,y+1,126,62)}for(let i=0;i<14000;i++){g.fillStyle=rnd()>.5?'#ffffff16':'#423a3016';g.fillRect(rnd()*512,rnd()*512,1,1)}},10,10);
  const cladding=tex(g=>{g.fillStyle='#987c48';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=48)for(let x=0;x<512;x+=48){let a=x+(y%96?24:0);g.beginPath();g.moveTo(a-24,y+48);g.lineTo(a,y);g.lineTo(a+24,y+48);g.closePath();g.fillStyle=['#c1a56b','#b39860','#9f834f','#d8ba79'][Math.floor(rnd()*4)];g.fill();g.strokeStyle='#74603e';g.lineWidth=1.5;g.stroke()}},3,4);
@@ -42,7 +42,18 @@ const aurora={id:'aurora',name:'Aurora',label:'AURORA',type:'procedural',online:
  const concrete=tex(g=>{g.fillStyle='#c0b6a5';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=256){g.fillStyle=y%256?'#b8ae9e':'#c4bbad';g.fillRect(x+1,y+1,254,126)}for(let i=0;i<10000;i++){g.fillStyle=rnd()>.5?'#ffffff16':'#423a3014';g.fillRect(rnd()*512,rnd()*512,1,1)}},2,2);
  const mat=(color,map=null,extra={})=>new T.MeshStandardMaterial({color,map,roughness:.8,metalness:.08,...extra});
  const floor=mat(0xffffff,pavement),gold=mat(0xffffff,cladding,{roughness:.43,metalness:.32,bumpMap:relief,bumpScale:.045}),blue=mat(0xffffff,glass,{roughness:.24,metalness:.35,envMapIntensity:.65}),stone=mat(0xffffff,concrete),dark=mat(0x384451),roof=mat(0x879297),teal=mat(0x327b85),line=mat(0xd2c1a1),light=mat(0xd9f1eb,null,{emissive:0x91d0cf,emissiveIntensity:.55});
- function box(x,y,w,d,h,m,solid=false,base=0){const o=new T.Mesh(new T.BoxGeometry(w/40,h/40,d/40),m);o.position.set(x/40,(base+h/2)/40,-y/40);o.receiveShadow=true;o.castShadow=solid;scene.add(o);if(solid)walls.push(o);return o}
+ function box(x,y,w,d,h,m,solid=false,base=0){
+ // Batch repeated decorative boxes by material. Solid meshes remain independent for raycasts.
+ if(!solid){let group=decorations.get(m);if(!group){group=[];decorations.set(m,group)}group.push([x/40,(base+h/2)/40,-y/40,w/40,h/40,d/40]);return null}
+ const o=new T.Mesh(new T.BoxGeometry(w/40,h/40,d/40),m);o.position.set(x/40,(base+h/2)/40,-y/40);o.receiveShadow=true;o.castShadow=true;scene.add(o);walls.push(o);return o
+ }
+ function flushDecorations(){
+ const unit=new T.BoxGeometry(1,1,1),matrix=new T.Matrix4();
+ // Use a stable key for multi-material arrays too; preserve UVs and face material assignments.
+ const batches=new Map();for(const [material,items] of decorations){const key=Array.isArray(material)?material.map(m=>m.uuid).join(':'):material.uuid;let batch=batches.get(key);if(!batch){batch={material,items:[]};batches.set(key,batch)}batch.items.push(...items)}
+ for(const {material,items} of batches.values()){const mesh=new T.InstancedMesh(unit,material,items.length);for(let i=0;i<items.length;i++){const [x,y,z,w,h,d]=items[i];matrix.makeScale(w,h,d);matrix.setPosition(x,y,z);mesh.setMatrixAt(i,matrix)}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.castShadow=false;scene.add(mesh)}
+ scene.userData.auroraBatches=batches.size;
+ }
  box(0,0,2112,2112,8,floor,true,-8);
  // Low-profile inlaid pavement strips; decorative only.
  for(const side of [-1,1]){box(side*970,0,8,1940,.4,teal,false,.04);box(0,side*970,1940,8,.4,teal,false,.04);}
@@ -61,7 +72,7 @@ const aurora={id:'aurora',name:'Aurora',label:'AURORA',type:'procedural',online:
  for(let side of [-1,1])for(let j=-768;j<=768;j+=256){box(side*1038,j,20,9,5,light,false,205);box(j,side*1038,9,20,5,light,false,205);}
  // Sculptural light columns along the exterior silhouette, never in the playable space.
  for(let i=0;i<5;i++){let x=-800+i*400;box(x,1190,30,30,270,stone,false);box(x,1190,34,34,14,light,false,270);}
- return walls;}
+ flushDecorations();return walls;}
 };
 
 export function selectMap(url){const p=new URL(url).searchParams;return p.get('map')==='prism'?prism:p.get('map')==='aurora'?aurora:assault}
