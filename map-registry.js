@@ -273,18 +273,19 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const exhibitionWall=mat(0x9caaa9,glass,{roughness:.42,metalness:.22});
  const exhibitionStone=mat(0xc3b69e,concrete,{roughness:.75});
  const exhibitionRoof=mat(0x465b68,null,{roughness:.6});
- for(const [x,y,w,d,h] of [[-2700,-1050,510,320,235],[2700,1050,470,360,260],[-2600,1250,520,330,220],[2600,-1250,430,340,245],[-1200,-2800,540,320,115],[1200,2800,480,360,105],[-2800,0,380,460,120],[2800,0,420,460,130],[-850,2800,450,320,95]]){
+ const exhibitionMasterplan=[{"id":"exhibition-1","type":"mid-rise","mass":[-2700,-1050,510,320,235]},{"id":"exhibition-2","type":"mid-rise","mass":[2700,1050,470,360,260]},{"id":"exhibition-3","type":"mid-rise","mass":[-2600,1250,520,330,220]},{"id":"exhibition-4","type":"mid-rise","mass":[2600,-1250,430,340,245]},{"id":"exhibition-5","type":"low-rise","mass":[-1200,-2800,540,320,115]},{"id":"exhibition-6","type":"low-rise","mass":[1200,2800,480,360,105]},{"id":"exhibition-7","type":"low-rise","mass":[-2800,0,380,460,120]},{"id":"exhibition-8","type":"low-rise","mass":[2800,0,420,460,130]},{"id":"exhibition-9","type":"low-rise","mass":[-850,2800,450,320,95]}];
+ for(const {mass:[x,y,w,d,h]} of exhibitionMasterplan){
  box(x,y,w,d,h,h>150?exhibitionWall:exhibitionStone,false);
  box(x,y,w+12,d+12,8,exhibitionRoof,false,h);
  for(let level=32;level<h;level+=36)box(x,y,w+3,d+3,3,annexBronze,false,level);
  }
  // Revision 35: varied silhouettes for fictional background exhibition buildings.
- for(const [x,y,w,d,h] of [[-2700,-1050,510,320,235],[2700,1050,470,360,260],[-2600,1250,520,330,220],[2600,-1250,430,340,245]]){
+ for(const {mass:[x,y,w,d,h]} of exhibitionMasterplan.filter(b=>b.type==='mid-rise')){
  box(x,y,w*.72,d*.78,36,exhibitionWall,false,h+8);
  box(x,y,w*.75,d*.81,7,exhibitionRoof,false,h+44);
  box(x,y,w*.40,d*.48,22,exhibitionStone,false,h+51);
  }
- for(const [x,y,w,d,h] of [[-1200,-2800,540,320,115],[1200,2800,480,360,105]]){
+ for(const {mass:[x,y,w,d,h]} of exhibitionMasterplan.slice(4,6)){
  const curvedRoof=new T.Mesh(new T.SphereGeometry(1,24,10,0,Math.PI*2,0,Math.PI/2),exhibitionRoof);
  curvedRoof.position.set(x/40,(h+8)/40,-y/40);curvedRoof.scale.set(w*.48/40,38/40,d*.48/40);scene.add(curvedRoof);
  }
