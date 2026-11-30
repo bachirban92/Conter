@@ -107,5 +107,5 @@ try{
  window.conterLoadStage(cacheHits===files.length?"All assets loaded from this device · preparing arena…":"Preparing arena · "+cacheHits+" cached, "+cacheSaved+" newly saved…");
  console.info("Conter asset cache",{cacheHits,cacheSaved,total:files.length});
  const watch=setTimeout(()=>{if(!loading?.hidden)window.conterStartupFailed(new Error("3D initialization timed out. Retry loading."));},120000);
- try{await import("./game.js?v=map15");}finally{clearTimeout(watch);}
+ try{await import("./game.js?v=rc1");}finally{clearTimeout(watch);}
 }catch(e){window.conterStartupFailed(e);}
