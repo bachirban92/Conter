@@ -48,7 +48,7 @@ let cache;function navigation(){if(cache)return cache;let nodes=[],by=new Map(),
 const spawns=[[-960,-1040],[-90,-1056],[900,-1040],[-920,-560],[950,-560],[-900,0],[920,200],[-900,620],[930,610],[-800,1056],[70,1056],[900,1056]].map(([x,y])=>[x,y,ground(y)+36]).filter(p=>free(p)&&!free([p[0],p[1],p[2]-1]));
 function assets(){let mapcells=[];for(let x=-1088;x<=1088;x+=64)for(let y=-1088;y<=1088;y+=64)if(surfaces(x,y).length)mapcells.push([x,y,false]);return {start:spawns[0],textures:[],groups:[],atlases:[],ladders:[],brushes:[],crouchBrushes:[],planes:'',clips:'',head:-1,crouchHead:-1,mapcells}}
 function build(T,scene){
-const walls=[],M={},groups=new Map(),propFallbacks=[],unit=new T.BoxGeometry(1,1,1),matrix=new T.Matrix4(),rot=new T.Matrix4();let seed=1948;const r=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
+const walls=[],M={},groups=new Map(),propFallbacks=[],natureFallbacks={tree:[],rock:[]},unit=new T.BoxGeometry(1,1,1),matrix=new T.Matrix4(),rot=new T.Matrix4();let seed=1948;const r=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
 const rgb=(a,v=0)=>'rgb('+a.map(n=>Math.max(0,Math.min(255,Math.round(n+v)))).join(',')+')';
 function tex(base,kind){let c=document.createElement('canvas');c.width=c.height=512;let g=c.getContext('2d');g.fillStyle=rgb(base,-20);g.fillRect(0,0,512,512);
 if(kind==='stone'||kind==='tile'){let h=kind==='tile'?48:64;for(let y=0;y<512;y+=h){let x=-100;while(x<512){let w=kind==='tile'?32:80+r()*60;g.fillStyle=rgb(base,(r()-.5)*45);g.fillRect(x+2,y+2,w-4,h-4);let a=g.createLinearGradient(x,y,x,y+h);a.addColorStop(0,'#fff4cf65');a.addColorStop(.2,'#ffffff00');a.addColorStop(.75,'#00000000');a.addColorStop(1,'#30251d70');g.fillStyle=a;g.fillRect(x+2,y+2,w-4,h-4);x+=w}}}
@@ -113,7 +113,8 @@ for(let y=398;y<=586;y+=8){deco(-220,y,416,1,0.3,148.1,'fascia')}
 for(const s of [-1,1]){deco(-220+s*146,480,4,107,4,148,'fascia');deco(-220,480+s*57,290,4,4,148,'fascia')}
 for(const x of [-250,-232]){deco(x,536,2,2,23,148,'chrome');deco(x,530,2,12,2,170,'chrome')}
 for(let h=151;h<169;h+=6)deco(-241,536,20,2,2,h,'chrome');
-// Patio chair placeholders are replaced by optional imported mesh assets.
+// Patio chair placeholders remain until imported models are installed.
+for(const {q,o} of propFallbacks){o.material=M.fabric;}
 for(const x of [-393,-46]){deco(x,525,38,22,4,171,'soffit');for(const s of [-1,1])deco(x+s*14,525,3,16,22,149,'fascia')}
 // Garage and entry architecture with dark structural portal and timber service panels.
 for(const x of [555-101,555+101])deco(x,-932,6,8,96,0,'fascia');deco(555,-932,206,8,10,94,'fascia');
@@ -142,9 +143,15 @@ for(const s of [-1,1]){panel(.08,.15,width*.23,M.light,half,.63,s*width*.35);pan
 panel(.075,.17,width*.52,black,half,.47,0);for(let i=0;i<4;i++)panel(.09,.012,width*.49,M.chrome,half+.012,.405+i*.04,0);panel(.13,.11,width*1.06,black,half,.28,0);panel(.13,.11,width*1.06,black,-half,.28,0);panel(.025,.085,.27,M.trim,half+.075,.32,0);
 }
 {const p=rock.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.12*Math.sin(x*11+y*7+z*5)+.07*Math.sin(x*19-y*13+z*17);p.setXYZ(i,x*f,y*f,z*f)}rock.computeVertexNormals()}
-for(const q of S.filter(q=>q.k==='rock'))batch(rock,M.rock,q.x/40,(q.b+q.h*.43)/40,-q.y/40,q.w/76,q.h/44,q.d/76,r()*6.28);
-const trunk=new T.CylinderGeometry(.12,.21,1,10),canopy=new T.IcosahedronGeometry(1,2);
-for(const q of trees){let x=q.x/40,y=ground(q.y)/40,z=-q.y/40,h=q.h/40;batch(trunk,M.trunk,x,y+h*.43,z,1,h*.86,1);for(let i=0;i<6;i++){let f=1-i*.125,level=y+h*(.40+i*.102);for(let j=0;j<5;j++){let a=j*2.39996+i*.83,rr=h*.25*f*(.75+r()*.25);batch(canopy,M['leaf'+(i+j)%3],x+Math.cos(a)*rr,level+(r()-.5)*.18,z+Math.sin(a)*rr,h*.27*f,h*.10*f,h*.22*f,a)}}}
+
+// Each scenic model has a bounded fallback and a separate persistent collision hull.
+// Local fallback trees use textured needle sprays rather than solid geometric foliage.
+function foliageTexture(){const can=document.createElement('canvas');can.width=can.height=512;const g=can.getContext('2d');g.clearRect(0,0,512,512);let s=7549;const rnd=()=>((s=(1664525*s+1013904223)>>>0)/4294967296);for(let i=0;i<68;i++){let ang=(i/68)*Math.PI*2,rad=45+rnd()*177,x=256+Math.cos(ang)*rad,y=256+Math.sin(ang)*rad;g.strokeStyle='rgba(88,78,47,.9)';g.lineWidth=1.6;g.beginPath();g.moveTo(256,256);g.lineTo(x,y);g.stroke();for(let j=0;j<35;j++){let t=.15+rnd()*.85,px=256+(x-256)*t,py=256+(y-256)*t,side=rnd()<.5?-1:1,aa=ang+side*(.55+rnd()*.7),l=7+rnd()*19;g.strokeStyle=['#34472b','#4a6037','#5b7043','#6f8050','#283d28'][Math.floor(rnd()*5)];g.lineWidth=.8+rnd()*1.6;g.beginPath();g.moveTo(px,py);g.lineTo(px+Math.cos(aa)*l,py+Math.sin(aa)*l);g.stroke();}}const t=new T.CanvasTexture(can);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
+const needleMap=foliageTexture(),needleMat=new T.MeshStandardMaterial({map:needleMap,color:0xffffff,side:T.DoubleSide,alphaTest:.38,roughness:.96,depthWrite:true});const spray=new T.PlaneGeometry(1,1),trunk=new T.CylinderGeometry(.13,.23,1,10);
+for(const q of S.filter(q=>q.k==='rock')){const o=mesh(rock,M.rock,q.x/40,(q.b+q.h*.43)/40,-q.y/40,r()*6.28);o.scale.set(q.w/76,q.h/44,q.d/76);natureFallbacks.rock.push({x:q.x/40,y:q.b/40,z:-q.y/40,w:q.w/40,h:q.h/40,d:q.d/40,o});}
+for(const q of trees){let x=q.x/40,y=ground(q.y)/40,z=-q.y/40,h=q.h/40;const group=new T.Group();group.position.set(x,y,z);scene.add(group);let stem=new T.Mesh(trunk,M.trunk);stem.position.y=h*.43;stem.scale.set(1,h*.86,1);stem.castShadow=true;stem.receiveShadow=true;group.add(stem);
+const items=[],N=7;for(let i=0;i<N;i++){let f=1-i*.11,level=h*(.32+i*.083);for(let j=0;j<5;j++){let a=j*2.39996+i*.83,rr=h*.18*f;items.push({a,x:Math.cos(a)*rr,y:level,z:Math.sin(a)*rr,w:h*.55*f,h:h*.28*f,tilt:.46+(r()-.5)*.38})}}
+let inst=new T.InstancedMesh(spray,needleMat,items.length),qrot=new T.Quaternion(),euler=new T.Euler(),v=new T.Vector3(),scale=new T.Vector3(),mx=new T.Matrix4();for(let i=0;i<items.length;i++){const a=items[i];qrot.setFromEuler(euler.set(-Math.PI/2+a.tilt,a.a,0,'YXZ'));mx.compose(v.set(a.x,a.y,a.z),qrot,scale.set(a.w,a.h,1));inst.setMatrixAt(i,mx)}inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.castShadow=true;inst.receiveShadow=true;group.add(inst);natureFallbacks.tree.push({x,y,z,w:h*.72,h,d:h*.72,o:group})}
 for(const q of S.filter(q=>q.k==='planter'))for(let i=0;i<5;i++)batch(sphere,M['leaf'+i%3],(q.x+(r()-.5)*q.w*.7)/40,(q.b+q.h+12)/40,-(q.y+(r()-.5)*q.d*.7)/40,.35,.34,.35);
 
 // Continuous multi-layer mountain landscape; atmospheric perspective and smooth normals.
@@ -165,17 +172,31 @@ for(const a of merged.values()){const g=new T.BufferGeometry();g.setAttribute('p
 
 // Recessed warm lights inside the lodge. No per-light dynamic shadows on mobile.
 for(const [x,y,b,power] of [[-340,835,248,4],[-110,820,248,4],[-340,845,360,3],[-110,845,360,3]]){const light=new T.PointLight(0xffc58a,power,4.7,2);light.position.set(x/40,b/40,-y/40);scene.add(light)}
-// Real glTF props from Poly Haven. Asset failure cannot interrupt the game.
-const modelStatus={loaded:0,total:1};window.cedarModelReport=modelStatus;
-(async()=>{try{
- const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js');
- const loader=new GLTFLoader();loader.setCrossOrigin('anonymous');
- const id='modern_arm_chair_01',url='https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/'+id+'/'+id+'_1k.gltf';
- const data=await loader.loadAsync(url),root=data.scene;
- root.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(root),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());if(Math.min(size.x,size.y,size.z)<.001)throw Error('Invalid prop bounds');
- for(const {q,o} of propFallbacks){const model=root.clone(true);const wrapper=new T.Group();wrapper.add(model);model.position.sub(center);model.position.y+=size.y/2;wrapper.scale.set(q.w/40/size.x,q.h/40/size.y,q.d/40/size.z);wrapper.position.set(q.x/40,q.b/40,-q.y/40);wrapper.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});scene.add(wrapper);o.visible=false;}
- modelStatus.loaded=1;const status=document.getElementById('cedarModelStatus');if(status)status.textContent='Imported furniture 1/1';
-}catch(e){const status=document.getElementById('cedarModelStatus');if(status)status.textContent='Local furniture fallback';console.warn('Cedar glTF fallback',e.message)}})();
+
+// Real asset streaming with verified catalog IDs; independent failure, mobile triangle budget.
+// Use API-provided glTF file if available, then the conventional CDN path.
+const modelStatus={loaded:0,total:3,finished:0,placed:0,details:{}};window.cedarModelReport=modelStatus;
+const updateStatus=()=>{const el=document.getElementById('cedarModelStatus');if(el)el.textContent='Models '+modelStatus.loaded+'/'+modelStatus.total+' · '+modelStatus.placed+' props'+(modelStatus.finished===modelStatus.total?' · ready':' · loading')};
+async function modelURL(id){const fallback='https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/'+id+'/'+id+'_1k.gltf';try{const files=await(await cachedResponse('https://api.polyhaven.com/files/'+id)).json();const v=files?.gltf?.['1k']?.gltf?.url||files?.gltf?.['1k']?.glb?.url;return v||fallback}catch{return fallback}}
+function triangles(root){let n=0;root.traverse(o=>{if(o.isMesh)n+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3});return n}
+function buildInstances(root,slots,kind){
+ root.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(root),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());if(![size.x,size.y,size.z].every(v=>Number.isFinite(v)&&v>.0001))throw Error('Invalid asset bounds');
+ const count=triangles(root);if(!count)throw Error('Empty asset');
+ const max=kind==='tree'?150000:kind==='rock'?110000:70000;
+ const selected=slots.slice().sort((a,b)=>Math.hypot(a.x+5.5,a.z+14)-Math.hypot(b.x+5.5,b.z+14)).slice(0,Math.min(slots.length,Math.floor(max/count)));
+ if(!selected.length)throw Error('Model exceeds mobile triangle budget: '+count);
+ const entries=[];root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)entries.push(o)});if(!entries.length)throw Error('No static mesh');
+ const placement=new T.Matrix4(),translate=new T.Matrix4(),rotate=new T.Matrix4(),scale=new T.Matrix4(),adjust=new T.Matrix4().makeTranslation(-center.x,-bounds.min.y,-center.z),mx=new T.Matrix4();const objects=[];
+ for(const src of entries){const mat=src.material;for(const m of Array.isArray(mat)?mat:[mat]){if(m?.isMeshStandardMaterial&&m.transparent&&kind==='tree'){m.alphaTest=Math.max(m.alphaTest,.35);m.transparent=false;m.depthWrite=true}}
+ const inst=new T.InstancedMesh(src.geometry,mat,selected.length);for(let i=0;i<selected.length;i++){const q=selected[i],ang=kind==='chair'?(i%2?Math.PI/2:-Math.PI/2):i*2.39996;let sx,sy,sz;if(kind==='tree'){sy=q.h/size.y;sx=sz=sy;}else{sx=q.w/size.x;sy=q.h/size.y;sz=q.d/size.z;if(kind==='chair'){sx=q.d/size.x;sz=q.w/size.z;}}
+ placement.copy(translate.makeTranslation(q.x,q.y,q.z)).multiply(rotate.makeRotationY(ang)).multiply(scale.makeScale(sx,sy,sz)).multiply(adjust);mx.copy(placement).multiply(src.matrixWorld);inst.setMatrixAt(i,mx);}
+ inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.castShadow=kind!=='tree'||count<35000;inst.receiveShadow=true;objects.push(inst);}
+ for(const o of objects)scene.add(o);for(const q of selected)q.o.visible=false;return {placed:selected.length,triangles:count*selected.length}
+}
+(async()=>{const tasks=[['chair','modern_arm_chair_01',propFallbacks.map(({q,o})=>({x:q.x/40,y:q.b/40,z:-q.y/40,w:q.w/40,h:q.h/40,d:q.d/40,o}))],['rock','rock_07',natureFallbacks.rock],['tree','pine_tree_01',natureFallbacks.tree]];
+ let loader;try{const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js');loader=new GLTFLoader();loader.setCrossOrigin('anonymous')}catch(e){modelStatus.finished=3;modelStatus.details.loader=String(e);updateStatus();return;}
+ for(const [kind,id,slots] of tasks){try{let url=await modelURL(id),data;try{data=await loader.loadAsync(url)}catch(e){const fallback='https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/'+id+'/'+id+'_1k.gltf';if(url===fallback)throw e;data=await loader.loadAsync(fallback)}const info=buildInstances(data.scene,slots,kind);modelStatus.loaded++;modelStatus.placed+=info.placed;modelStatus.details[kind]=info;}catch(e){modelStatus.details[kind]={fallback:String(e.message||e)};console.warn('Cedar model fallback',kind,e.message)}finally{modelStatus.finished++;updateStatus()}}
+})();
 return walls}
 return {id:'cedar-ridge',name:'Cedar Ridge',label:'CEDAR RIDGE',type:'procedural',online:false,mapView:{width:2400,height:2400,cx:0,cy:0},spawns,rescue:spawns.find(p=>p[1]>1000),extract:spawns[1],teamSide:(p,t)=>t==='CT'?p[1]<-500:p[1]>500,free,navigation,assets,build,diagnostics(){let n=navigation();return {nodes:n.length,edges:n.reduce((a,x)=>a+x[4].length,0),spawns:spawns.length,villaGround:n.filter(p=>p[0]>-410&&p[0]<-30&&p[1]>710&&p[1]<950&&p[2]===196).length,villaUpper:n.filter(p=>p[0]>-410&&p[0]<-30&&p[1]>710&&p[1]<950&&p[2]===308).length,balcony:n.filter(p=>p[0]>-410&&p[0]<-30&&p[1]>625&&p[1]<680&&p[2]===308).length,westStairs:n.filter(p=>p[0]<-440&&p[0]>-740&&Math.abs(p[1]-830)<45&&p[2]>196&&p[2]<308).length,eastStairs:n.filter(p=>p[0]>0&&p[0]<320&&Math.abs(p[1]-654)<45&&p[2]>196&&p[2]<308).length,guest:n.filter(p=>Math.abs(p[0]+440)<100&&Math.abs(p[1]+840)<75&&p[2]===36).length,garage:n.filter(p=>Math.abs(p[0]-555)<130&&Math.abs(p[1]+820)<85&&p[2]===36).length,poolDeck:n.filter(p=>Math.abs(p[0]+220)<200&&Math.abs(p[1]-492)<90&&p[2]>=184).length,windows:W.length,solid:S.length}}};
 })();
