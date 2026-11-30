@@ -22,12 +22,12 @@ const prism={id:'prism',name:'Prism',label:'PRISM',type:'procedural',online:true
 // A wholly original science-fiction exhibition arena. Not a real district or office site.
 // Shared engine coordinates are 40 units per metre; collision and visible geometry share the same definitions.
 const auroraBlocks=[
- [-528,-352,224,224,710], [464,400,224,224,710],
- [-464,432,224,224,710], [528,-400,224,224,710],
+ [-528,-352,320,320,650], [464,400,320,320,650],
+ [-464,432,320,320,650], [528,-400,320,320,650],
  [0,0,176,176,72], [-176,-576,160,112,76], [176,576,160,112,76],
  [-784,128,112,208,104], [784,-128,112,208,104],
  // Original, asymmetrical exhibition halls, unrelated to the referenced site's arrangement.
- [-1180,-570,260,320,245], [1100,600,280,240,190], [-300,1190,480,220,165]
+ [-1180,-570,360,440,245], [1100,600,420,320,210], [-300,1190,560,300,185]
 ];
 function auroraFree(p,duck=false){const [x,y,z]=p;if(p.length!==3||!p.every(Number.isFinite)||z<36||z>480||Math.abs(x)>1488||Math.abs(y)>1488)return false;return !auroraBlocks.some(([cx,cy,w,d,h])=>Math.abs(x-cx)<w/2+16&&Math.abs(y-cy)<d/2+16&&z-36<h);}
 function auroraNav(){const nodes=[],by=new Map(),step=48;for(let x=-1440;x<=1440;x+=step)for(let y=-1440;y<=1440;y+=step){if(!auroraFree([x,y,36]))continue;by.set(x+':'+y,nodes.length);nodes.push([x,y,36,0,[]])}for(const n of nodes)for(const [dx,dy] of [[step,0],[-step,0],[0,step],[0,-step]]){const j=by.get((n[0]+dx)+':'+(n[1]+dy));if(j==null)continue;let ok=true;for(let k=1;k<=12;k++){if(!auroraFree([n[0]+dx*k/12,n[1]+dy*k/12,36])){ok=false;break}}if(ok)n[4].push([j,0]);}return nodes}
