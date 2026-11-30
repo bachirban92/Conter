@@ -1,4 +1,4 @@
-import {selectMap} from './map-registry.js?v=17';
+import {selectMap} from './map-registry.js?v=18';
 const mapConfig=selectMap(location.href);let mapWallMeshes=null;
 
 const $=id=>document.getElementById(id),data=JSON.parse($('assets').textContent);const stores=[{name:'DEPOT / 01',type:'Streetwear',p:[-1080,864,36],products:[['Workwear jacket',79],['Cargo trousers',54],['Canvas sneakers',68]]},{name:'SIGNAL / 02',type:'Electronics',p:[-792,1920,36],products:[['Studio headphones',89],['Mechanical keyboard',72],['Portable speaker',45]]},{name:'CRATE / 03',type:'Accessories',p:[360,1536,36],products:[['Utility backpack',55],['Canvas cap',18],['Everyday wallet',24]]},{name:'BREAK / 04',type:'Coffee & lifestyle',p:[360,2496,164],products:[['Coffee beans',14],['Cookie box',8],['Ceramic mug',16]]},{name:'ARCHIVE / 05',type:'Collectibles',p:[-312,2784,372],products:[['Display figure',38],['Art print',12],['Collector edition',29]]}];const fixtures=[{p:[-1080,964,36],a:0,w:3.0,d:1.15},{p:[-792,2020,36],a:0,w:3.0,d:1.15},{p:[360,1436,36],a:Math.PI,w:3.0,d:1.15},{p:[304,2496,164],a:Math.PI/2,w:1.35,d:.52},{p:[-368,2784,372],a:Math.PI/2,w:1.35,d:.52}];let selected=0,bag=[],pos=data.start.slice(),yaw=0,pitch=0,third=true,quality=1,move={x:0,y:0},keys=new Set(),T,scene,camera,renderer,player,worldReady=false,last=0,raf,markers=[],people=[],velocity=0;const start=data.start.slice();let crouched=false,duckToggle=false,jumpQueued=false,grounded=false,climbing=false,ladderLock=0,crouchBlend=0;let inside=-1,outsidePose=null,streetScene=null,roomScene=null,roomBlocks=[],roomTargets=[],roomProducts=[],roomFocus=-1;
@@ -17,7 +17,7 @@ const skyCache=new Map(),districtMaterials=[],districtShopLights=[];
 const atmosphereKey='universe.operationMarket.atmosphere.v1';
 function applyAtmosphere(index,sky){
  const a=atmosphereModes[index];if(!districtWorld||!districtAmbient||!districtSun)return;
- const bg=mapConfig.slug==='digital-city'?[0xaacde3,0xc6d8e4,0xc8a0a0,0x263950][index]:a.fog;districtWorld.background=sky||new T.Color(bg);districtWorld.fog.color.setHex(bg);
+ const bg=mapConfig.slug==='digital-city'?[0xaacde3,0xc6d8e4,0xc8a0a0,0x263950][index]:a.fog;districtWorld.background=mapConfig.slug==='digital-city'?cityReflection(index):sky||new T.Color(bg);districtWorld.fog.color.setHex(bg);
  districtAmbient.color.setHex(a.sky);districtAmbient.groundColor.setHex(a.ground);districtAmbient.intensity=mapConfig.slug==='digital-city'?a.ambient*.92:a.ambient;
  districtSun.color.setHex(a.sunColor);districtSun.intensity=mapConfig.slug==='digital-city'?a.sun*1.12:a.sun;
  districtShadowSurface.material.opacity=a.shadow;
@@ -101,7 +101,7 @@ function cityReflection(index){
  const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');
  const colors=[['#629fd4','#e6edf1','#9c927d'],['#91b9df','#fff0d4','#a69a83'],['#6e799e','#f8c59c','#75655d'],['#172942','#455a77','#29313a']][index];
  const grad=g.createLinearGradient(0,0,0,256);grad.addColorStop(0,colors[0]);grad.addColorStop(.49,colors[1]);grad.addColorStop(.56,colors[2]);grad.addColorStop(1,colors[2]);g.fillStyle=grad;g.fillRect(0,0,512,256);
- const sun=g.createRadialGradient(120,65,2,120,65,40);sun.addColorStop(0,index===3?'#b4c9e5':'#fff9e5');sun.addColorStop(1,'#ffffff00');g.fillStyle=sun;g.fillRect(80,25,80,80);
+ if(index!==3){for(let i=0;i<9;i++){const x=(i*83+31)%512,y=48+(i%4)*12;const cloud=g.createRadialGradient(x,y,1,x,y,32);cloud.addColorStop(0,'#ffffff24');cloud.addColorStop(1,'#ffffff00');g.save();g.translate(x,y);g.scale(1,.35);g.translate(-x,-y);g.fillStyle=cloud;g.fillRect(x-32,y-32,64,64);g.restore();}}const sun=g.createRadialGradient(120,65,2,120,65,40);sun.addColorStop(0,index===3?'#b4c9e5':'#fff9e5');sun.addColorStop(1,'#ffffff00');g.fillStyle=sun;g.fillRect(80,25,80,80);
  const t=new T.CanvasTexture(c);t.mapping=T.EquirectangularReflectionMapping;t.colorSpace=T.SRGBColorSpace;cityReflectionCache.set(index,t);return t;
 }
 function updateSkyReflections(sky){for(const {mat,strength} of reflectiveMapMaterials){mat.envMap=quality>0?sky||null:null;mat.combine=T.AddOperation;mat.reflectivity=strength;mat.needsUpdate=true;}if(districtWorld)districtWorld.environment=quality>0?(mapConfig.slug==='digital-city'?cityReflection(atmosphereIndex):sky||null):null;if(viewScene)viewScene.environment=quality>0?sky||null:null;}
