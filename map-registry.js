@@ -279,6 +279,13 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  box(x,y,w+12,d+12,8,exhibitionRoof,false,h);
  for(let level=32;level<h;level+=36)box(x,y,w+3,d+3,3,annexBronze,false,level);
  }
+ // Fictional architectural district: integrated decorative podium architecture.
+ const podiumStone=mat(0xd2c4aa,concrete,{roughness:.65});
+ const podiumGlass=mat(0x526e80,glass,{roughness:.25,metalness:.35});
+ for(const [x,y,w,d,h] of [[-528,-352,350,350,24],[464,400,350,350,24],[-464,432,350,350,24],[528,-400,350,350,24]]){
+ box(x,y,w,d,4,podiumStone,false);
+ box(x,y,w-8,d-8,3,podiumGlass,false,h);
+ }
  // Revision 35: varied silhouettes for fictional background exhibition buildings.
  for(const {mass:[x,y,w,d,h]} of exhibitionMasterplan.filter(b=>b.type==='mid-rise')){
  box(x,y,w*.72,d*.78,36,exhibitionWall,false,h+8);
