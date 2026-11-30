@@ -19,5 +19,39 @@ const prism={id:'prism',name:'Prism',label:'PRISM',type:'procedural',online:fals
  cube(-1040,0,32,2112,230,wallMat);cube(1040,0,32,2112,230,wallMat);cube(0,-1040,2112,32,230,wallMat);cube(0,1040,2112,32,230,wallMat);
  for(let i=-896;i<=896;i+=128){cube(i,0,2,2016,.7,trim,false,.05);cube(0,i,2016,2,.7,trim,false,.05)}return walls;}
 };
-export function selectMap(url){const p=new URL(url).searchParams;return p.get('room')?assault:p.get('map')==='prism'?prism:assault}
+// A wholly original science-fiction exhibition arena. Not a real district or office site.
+// Shared engine coordinates are 40 units per metre; collision and visible geometry share the same definitions.
+const auroraBlocks=[
+ [-528,-352,224,224,152], [464,400,288,160,152],
+ [-464,432,288,160,112], [528,-400,160,288,128],
+ [0,0,176,176,72], [-176,-576,160,112,76], [176,576,160,112,76],
+ [-784,128,112,208,104], [784,-128,112,208,104]
+];
+function auroraFree(p,duck=false){const [x,y,z]=p;if(!p.every(Number.isFinite)||z<36||z>480||Math.abs(x)>1008||Math.abs(y)>1008)return false;return !auroraBlocks.some(([cx,cy,w,d,h])=>Math.abs(x-cx)<w/2+16&&Math.abs(y-cy)<d/2+16&&z-36<h);}
+function auroraNav(){const nodes=[],by=new Map(),step=48;for(let x=-960;x<=960;x+=step)for(let y=-960;y<=960;y+=step){if(!auroraFree([x,y,36]))continue;by.set(x+':'+y,nodes.length);nodes.push([x,y,36,0,[]])}for(const n of nodes)for(const [dx,dy] of [[step,0],[-step,0],[0,step],[0,-step]]){const j=by.get((n[0]+dx)+':'+(n[1]+dy));if(j==null)continue;let ok=true;for(let k=1;k<=12;k++){if(!auroraFree([n[0]+dx*k/12,n[1]+dy*k/12,36])){ok=false;break}}if(ok)n[4].push([j,0]);}return nodes}
+const auroraSpawns=[[-864,-864,36],[-432,-864,36],[0,-864,36],[432,-864,36],[864,-864,36],[-864,864,36],[-432,864,36],[0,864,36],[432,864,36],[864,864,36],[-864,-480,36],[864,480,36]];
+const aurora={id:'aurora',name:'Aurora',label:'AURORA',type:'procedural',online:false,mapView:{width:2240,height:2240,cx:0,cy:0},spawns:auroraSpawns,rescue:[0,864,36],extract:[0,-864,36],teamSide:(p,team)=>team==='CT'?p[1]<-600:p[1]>600,free:auroraFree,navigation:auroraNav,
+ assets(){const mapcells=[];for(let x=-960;x<=960;x+=64)for(let y=-960;y<=960;y+=64)if(auroraFree([x,y,36]))mapcells.push([x,y,false]);return {start:auroraSpawns[0],textures:[],groups:[],atlases:[],ladders:[],brushes:[],crouchBrushes:[],planes:'',clips:'',head:-1,crouchHead:-1,mapcells}},
+ build(T,scene){
+ const walls=[];let seed=9174;const rnd=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
+ function tex(paint,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=512;paint(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t}
+ const pavement=tex(g=>{g.fillStyle='#b4ae9e';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=64)for(let x=0;x<512;x+=128){let v=155+Math.floor(rnd()*28);g.fillStyle='rgb('+(v+11)+','+(v+7)+','+v+')';g.fillRect(x+1,y+1,126,62)}for(let i=0;i<14000;i++){g.fillStyle=rnd()>.5?'#ffffff16':'#423a3016';g.fillRect(rnd()*512,rnd()*512,1,1)}},10,10);
+ const cladding=tex(g=>{g.fillStyle='#987c48';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=48)for(let x=0;x<512;x+=48){let a=x+(y%96?24:0);g.beginPath();g.moveTo(a-24,y+48);g.lineTo(a,y);g.lineTo(a+24,y+48);g.closePath();g.fillStyle=['#c1a56b','#b39860','#9f834f','#d8ba79'][Math.floor(rnd()*4)];g.fill();g.strokeStyle='#74603e';g.lineWidth=1.5;g.stroke()}},3,4);
+ const glass=tex(g=>{let gr=g.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#91b9cb');gr.addColorStop(.45,'#4e7794');gr.addColorStop(1,'#30475d');g.fillStyle=gr;g.fillRect(0,0,512,512);for(let y=0;y<512;y+=64)for(let x=0;x<512;x+=64){g.strokeStyle='#314752';g.lineWidth=3;g.strokeRect(x,y,64,64);g.fillStyle=rnd()>.82?'#d8e6da44':'#203a5418';g.fillRect(x+3,y+3,58,58)}},3,3);
+ const mat=(color,map=null,extra={})=>new T.MeshStandardMaterial({color,map,roughness:.8,metalness:.08,...extra});
+ const floor=mat(0xffffff,pavement),gold=mat(0xffffff,cladding,{roughness:.46,metalness:.32}),blue=mat(0xffffff,glass,{roughness:.28,metalness:.32}),stone=mat(0xb6ada0),dark=mat(0x384451),roof=mat(0x879297),teal=mat(0x327b85),line=mat(0xd2c1a1),light=mat(0xd9f1eb,null,{emissive:0x91d0cf,emissiveIntensity:.55});
+ function box(x,y,w,d,h,m,solid=false,base=0){const o=new T.Mesh(new T.BoxGeometry(w/40,h/40,d/40),m);o.position.set(x/40,(base+h/2)/40,-y/40);o.receiveShadow=true;o.castShadow=solid;scene.add(o);if(solid)walls.push(o);return o}
+ box(0,0,2112,2112,8,floor,true,-8);
+ for(let i=0;i<auroraBlocks.length;i++){let [x,y,w,d,h]=auroraBlocks[i],facade=i%3===0?gold:i%3===1?blue:stone;box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true);box(x,y,w,d,5,dark,false,h-5);box(x,y,w,d,4,line,false,0);}
+ for(const side of [-1,1]){box(side*1040,0,32,2112,230,dark,true);box(0,side*1040,2112,32,230,dark,true);box(side*1040,0,32,2112,9,gold,false,221);box(0,side*1040,2112,32,9,gold,false,221);}
+ // Original abstract skyline outside the playable boundary; purely decorative.
+ for(let i=0;i<7;i++){let x=-1230+i*410;let h=440+(i%3)*140;box(x,1530,260,210,h,[gold,gold,roof,roof,blue,blue],false);box(x,1530,260,210,12,dark,false,h-12);}
+ for(let side of [-1,1])for(let i=0;i<3;i++){let y=-720+i*720;let h=400+(i%2)*130;box(side*1450,y,220,300,h,[blue,blue,roof,roof,gold,gold],false);}
+ for(let x=-896;x<=896;x+=128){box(x,0,1.3,2016,.5,line,false,.02);box(0,x,2016,1.3,.5,line,false,.02);}
+ // Edge lights are visual-only, outside the player collision boundary.
+ for(let side of [-1,1])for(let j=-768;j<=768;j+=256){box(side*1038,j,20,9,5,light,false,205);box(j,side*1038,9,20,5,light,false,205);}
+ return walls;}
+};
+
+export function selectMap(url){const p=new URL(url).searchParams;return p.get('room')?assault:p.get('map')==='prism'?prism:p.get('map')==='aurora'?aurora:assault}
 export function validateMap(map){if(!map.spawns.length||!map.spawns.every(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)))throw Error('Invalid spawn configuration');if(map.type==='procedural'){const nav=map.navigation();if(!nav.length||!map.spawns.every(p=>map.free(p)))throw Error('Invalid procedural map');const seen=new Set([0]),q=[0];for(let k=0;k<q.length;k++)for(let [j] of nav[q[k]][4])if(!seen.has(j)){seen.add(j);q.push(j)}if(seen.size!==nav.length)throw Error('Disconnected procedural navigation');if(![map.rescue,map.extract].every(p=>map.free(p)))throw Error('Invalid objective positions');return {nodes:nav.length,edges:nav.reduce((a,n)=>a+n[4].length,0),reachable:seen.size};}return {spawns:map.spawns.length};}
