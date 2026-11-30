@@ -595,6 +595,8 @@ function botRouteFailed(b){
 }
 function botNavigate(b,goal,dt){
  if(!b.route)resetBotNav(b);if(!goal)return 0;let cfg=difficultyModes[difficulty];b.navState='auto';
+ // On procedural maps, do not repeatedly calculate a route after the destination is reached.
+ if(mapConfig.type==='procedural'&&!b.special&&navDistance(b.p,goal)<4){b.route=[];b.routeGoal=goal.slice();b.stuck=0;return 0;}
  if(b.special){let s=b.special,t=Math.min(1,s.t+dt/s.duration),p=s.a.map((v,i)=>v+(s.b[i]-v)*t);
   if(s.mode===3)p[2]+=46*4*t*(1-t);if(!free(p)){b.p=s.a.slice();botRouteFailed(b);return 0;}b.p=p;s.t=t;b.navState=s.mode===3?'jump':'auto';
   if(t===1){b.special=null;b.routeFrom=b.route.shift()[0];}return s.mode===2?1.5:cfg.pace/40;
