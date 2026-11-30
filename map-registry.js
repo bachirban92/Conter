@@ -260,6 +260,15 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  rim.rotation.x=-Math.PI/2;rim.rotation.z=Math.PI*.38;rim.position.set(plazaX/40,((5-tier)*8+4)/40,-plazaY/40);scene.add(rim);
  }
  box(plazaX,plazaY,420,360,2,stone,false);
+ // Revision 31D: unified decorative exhibition grounds outside the arena.
+ const districtPaving=mat(0xe0d5c0,pavement,{roughness:.8}),districtTrim=mat(0x9b8d76,null,{roughness:.7});
+ for(const [x,y,w,d] of [[-1910,-900,360,520],[1910,180,420,380],[-700,1940,540,300],[650,-1940,480,320]]){
+ box(x,y,w+110,d+110,2,districtPaving,false,-1);
+ for(const sign of [-1,1]){
+ box(x,y+sign*(d/2+43),w+96,5,2,districtTrim,false,1);
+ box(x+sign*(w/2+43),y,5,d+96,2,districtTrim,false,1);
+ }
+ }
  // Invented distant skyline, outside the playable environment.
  const distantStone=mat(0xb9b8ad),distantGlass=mat(0x8299a7,glass,{roughness:.6}),distantRoof=mat(0x92999c);
  for(let side of [-1,1])for(let i=0;i<8;i++){const p=-2400+i*690,h=350+Math.floor(rnd()*650),w=200+rnd()*170,d=190+rnd()*120;
