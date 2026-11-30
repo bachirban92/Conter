@@ -18,10 +18,10 @@ function releaseCheck(files){
  for(let f=0;f<2200;f++){combatTime+=.05;botNavigate(b,target,.05);steps++;if(!free(b.p))throw Error('Bot collision');if(navDistance(b.p,target)<4)break}
  if(navDistance(b.p,target)>=4)throw Error('Navigation destination not reached: '+mapConfig.id);total++;
  }}}return {routes:total,steps};`)();
- check(engine.includes('netModule.inviteLink(room,mapConfig.id)'),'Invite missing map');
+ check(engine.includes('netModule.inviteLink(room,mapConfig.slug||mapConfig.id)'),'Invite missing map');
  check(engine.includes('return {map:mapConfig.id,p:'),'Sync missing map');
  check(files['multiplayer.js'].includes('p_map:map'),'Join missing map');
- for(const id of ['assault','prism','aurora'])check(files['maps.html'].includes('map='+id),'Missing menu link');
+ for(const id of ['assault','digital-city'])check(files['maps.html'].includes('map='+id),'Missing menu link');check((files['maps.html'].match(/<article class="tile">/g)||[]).length===2,'Expected two map cards');
  return {registry,navigation,syntax:'passed',mapRouting:'passed',networkContract:'passed'};
 }
 const result=releaseCheck(files);assert.ok(result.navigation.routes>0);console.log(JSON.stringify(result,null,2));
