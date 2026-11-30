@@ -115,7 +115,13 @@ for(const s of [-1,1]){deco(-220+s*146,480,4,107,4,148,'fascia');deco(-220,480+s
 for(const x of [-250,-232]){deco(x,536,2,2,23,148,'chrome');deco(x,530,2,12,2,170,'chrome')}
 for(let h=151;h<169;h+=6)deco(-241,536,20,2,2,h,'chrome');
 // Patio chair placeholders remain until imported models are installed.
-for(const {q,o} of propFallbacks){o.material=M.fabric;}
+// Hand-modeled patio fallback: thin frame, contoured seat and back, separate arms.
+// Keep original collision mesh solely for raycasts, not rendering.
+for(const entry of propFallbacks){const {q,o}=entry;o.visible=false;const group=new T.Group();group.position.set(q.x/40,q.b/40,-q.y/40);scene.add(group);let w=q.w/40,d=q.d/40,h=q.h/40;
+ const piece=(a,b,c,m,x,y,z,rx=0)=>{let m0=new T.Mesh(new T.BoxGeometry(a,b,c),m);m0.position.set(x,y,z);m0.rotation.x=rx;m0.castShadow=true;m0.receiveShadow=true;group.add(m0);return m0};
+ const cushion=(a,b,c,x,y,z,rx=0)=>{let geo=new T.BoxGeometry(a,b,c,4,2,4),p=geo.attributes.position;let rad=.065;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),bx=Math.max(-a/2+rad,Math.min(a/2-rad,x)),by=Math.max(-b/2+rad,Math.min(b/2-rad,y)),bz=Math.max(-c/2+rad,Math.min(c/2-rad,z));let dx=x-bx,dy=y-by,dz=z-bz,l=Math.hypot(dx,dy,dz)||1;p.setXYZ(i,bx+dx/l*rad,by+dy/l*rad,bz+dz/l*rad)}geo.computeVertexNormals();let m=new T.Mesh(geo,M.fabric);m.position.set(x,y,z);m.rotation.x=rx;m.castShadow=true;m.receiveShadow=true;group.add(m)};
+ for(const s of [-1,1]){for(const t of [-1,1])piece(.045,h*.65,.045,M.fascia,s*w*.43,h*.32,t*d*.38);piece(.06,.05,d*.82,M.soffit,s*w*.43,h*.73,0);}
+ piece(w*.9,.045,d*.84,M.fascia,0,h*.38,0);cushion(w*.84,.15,d*.72,0,h*.50,0);cushion(w*.84,.16,h*.63,0,h*.72,-d*.34,-Math.PI/2+.15);entry.o=group;}
 for(const x of [-393,-46]){deco(x,525,38,22,4,171,'soffit');for(const s of [-1,1])deco(x+s*14,525,3,16,22,149,'fascia')}
 // Garage and entry architecture with dark structural portal and timber service panels.
 for(const x of [555-101,555+101])deco(x,-932,6,8,96,0,'fascia');deco(555,-932,206,8,10,94,'fascia');
