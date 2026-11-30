@@ -194,6 +194,16 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const dgMatrix=new T.Matrix4(),dgQuat=new T.Quaternion(),dgUp=new T.Vector3(0,1,0);
  diagridSegments.forEach(([a,b],i)=>{const delta=b.clone().sub(a),length=delta.length();dgQuat.setFromUnitVectors(dgUp,delta.normalize());dgMatrix.compose(a.clone().add(b).multiplyScalar(.5),dgQuat,new T.Vector3(.065,length,.065));diagrid.setMatrixAt(i,dgMatrix);});
  diagrid.instanceMatrix.needsUpdate=true;diagrid.computeBoundingSphere();scene.add(diagrid);
+ // Revision 23: sculptural exhibition pavilions in the fictional background district.
+ const pavilionGlass=mat(0x779cac,glass,{metalness:.45,roughness:.24}),pavilionFrame=mat(0xb4b9ba,null,{metalness:.6,roughness:.35});
+ for(const [px,py,rx,rz,hh] of [[-1930,850,155,110,105],[1930,-850,125,165,90]]){
+ const domeGeometry=new T.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2);
+ const dome=new T.Mesh(domeGeometry,pavilionGlass);dome.position.set(px/40,8/40,-py/40);dome.scale.set(rx/40,hh/40,rz/40);scene.add(dome);
+ const frame=new T.Mesh(new T.WireframeGeometry(domeGeometry),pavilionFrame);
+ const ribs=new T.LineSegments(frame.geometry,new T.LineBasicMaterial({color:0xb4b9ba,transparent:true,opacity:.75}));
+ ribs.position.copy(dome.position);ribs.scale.copy(dome.scale);scene.add(ribs);
+ const plinth=new T.Mesh(new T.CylinderGeometry(1,1,1,32),annexBronze);plinth.position.set(px/40,4/40,-py/40);plinth.scale.set((rx+8)/40,8/40,(rz+8)/40);scene.add(plinth);
+ }
  // Invented distant skyline, outside the playable environment.
  const distantStone=mat(0xb9b8ad),distantGlass=mat(0x8299a7,glass,{roughness:.6}),distantRoof=mat(0x92999c);
  for(let side of [-1,1])for(let i=0;i<8;i++){const p=-2400+i*690,h=350+Math.floor(rnd()*650),w=200+rnd()*170,d=190+rnd()*120;
