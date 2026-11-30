@@ -35,16 +35,16 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  build(T,scene){
  const walls=[],decorations=new Map();let seed=9174;const rnd=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
  function tex(paint,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=512;paint(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t}
- const pavement=tex(g=>{g.fillStyle='#a59b89';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=64)for(let x=-128;x<512;x+=128){const xx=x+(y%128?64:0),v=185+Math.floor(rnd()*18);g.fillStyle='rgb('+(v+15)+','+(v+9)+','+v+')';g.fillRect(xx+1,y+1,126,62);g.fillStyle='#ffffff45';g.fillRect(xx+2,y+2,124,1);g.fillStyle='#655b4425';g.fillRect(xx+2,y+61,124,1)}for(let i=0;i<26000;i++){g.fillStyle=rnd()>.5?'#ffffff20':'#665a4520';g.fillRect(rnd()*512,rnd()*512,1+rnd(),1)}},6,6);
+ const pavement=tex(g=>{g.fillStyle='#a49e91';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=64)for(let x=0;x<512;x+=64){let v=165+Math.floor(rnd()*15);g.fillStyle='rgb('+(v+8)+','+(v+5)+','+v+')';g.fillRect(x+1,y+1,62,62);}for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=128){g.fillStyle='#777f83';g.beginPath();g.moveTo(x+16,y+16);g.lineTo(x+112,y+64);g.lineTo(x+16,y+112);g.lineTo(x+42,y+64);g.closePath();g.fill();}for(let i=0;i<18000;i++){g.fillStyle=rnd()>.5?'#ffffff14':'#665a4518';g.fillRect(rnd()*512,rnd()*512,1,1)}},6,6);
  const asphaltTex=tex(g=>{g.fillStyle='#55595a';g.fillRect(0,0,512,512);for(let i=0;i<42000;i++){let v=65+Math.floor(rnd()*55);g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(rnd()*512,rnd()*512,1+rnd()*2,1+rnd())}},12,2);
- const cladding=tex(g=>{g.fillStyle='#987c48';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=48)for(let x=0;x<512;x+=48){let a=x+(y%96?24:0);g.beginPath();g.moveTo(a-24,y+48);g.lineTo(a,y);g.lineTo(a+24,y+48);g.closePath();g.fillStyle=['#e4c78a','#d4b678','#c3a263','#f0d49a'][Math.floor(rnd()*4)];g.fill();g.strokeStyle='#74603e';g.lineWidth=1.5;g.stroke()}},3,4);
- const glass=tex(g=>{let gr=g.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#91b9cb');gr.addColorStop(.45,'#4e7794');gr.addColorStop(1,'#30475d');g.fillStyle=gr;g.fillRect(0,0,512,512);for(let y=0;y<512;y+=64)for(let x=0;x<512;x+=64){g.strokeStyle='#314752';g.lineWidth=3;g.strokeRect(x,y,64,64);g.fillStyle=rnd()>.82?'#d8e6da44':'#203a5418';g.fillRect(x+3,y+3,58,58)}},3,3);
+ const cladding=tex(g=>{g.fillStyle='#987c48';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=48)for(let x=0;x<512;x+=48){let a=x+(y%96?24:0);g.beginPath();g.moveTo(a-24,y+48);g.lineTo(a,y);g.lineTo(a+24,y+48);g.closePath();g.fillStyle=['#bda77c','#ad966c','#c9b58e','#b7a17a'][Math.floor(rnd()*4)];g.fill();g.strokeStyle='#827355';g.lineWidth=.8;g.stroke()}},3,4);
+ const glass=tex(g=>{let gr=g.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#60849c');gr.addColorStop(.45,'#36556d');gr.addColorStop(1,'#243a4b');g.fillStyle=gr;g.fillRect(0,0,512,512);for(let y=0;y<512;y+=64)for(let x=0;x<512;x+=64){g.strokeStyle='#314752';g.lineWidth=3;g.strokeRect(x,y,64,64);g.fillStyle=rnd()>.82?'#d8e6da44':'#203a5418';g.fillRect(x+3,y+3,58,58)}},3,3);
  const relief=tex(g=>{g.fillStyle='#8d8d8d';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=48)for(let x=0;x<512;x+=48){let p=x+(y%96?24:0);g.beginPath();g.moveTo(p-24,y+48);g.lineTo(p,y);g.lineTo(p+24,y+48);g.closePath();g.fillStyle='#b3b3b3';g.fill();g.strokeStyle='#555555';g.lineWidth=2;g.stroke()}},3,4);relief.colorSpace=T.NoColorSpace;
  const concrete=tex(g=>{g.fillStyle='#c0b6a5';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=256){g.fillStyle=y%256?'#b8ae9e':'#c4bbad';g.fillRect(x+1,y+1,254,126)}for(let i=0;i<10000;i++){g.fillStyle=rnd()>.5?'#ffffff16':'#423a3014';g.fillRect(rnd()*512,rnd()*512,1,1)}},2,2);
  // Architectural curtain wall, distinct from any real building: broad blue glazing, angled bronze wings and repeated floor plates.
  const towerFace=tex(g=>{g.fillStyle='#bca16a';g.fillRect(0,0,512,512);let gr=g.createLinearGradient(0,0,512,0);gr.addColorStop(0,'#31576c');gr.addColorStop(.42,'#80adc1');gr.addColorStop(.62,'#527c91');gr.addColorStop(1,'#244658');g.fillStyle=gr;g.beginPath();g.moveTo(84,0);g.lineTo(405,0);g.lineTo(454,512);g.lineTo(52,512);g.closePath();g.fill();for(let y=0;y<512;y+=32){g.fillStyle='#344b56';g.fillRect(72,y,367,3);g.fillStyle='#b8d3df55';g.fillRect(76,y+4,359,2)}for(let x=90;x<440;x+=41){g.fillStyle='#364b56';g.fillRect(x,0,2,512)}for(let y=0;y<512;y+=16)for(let x=0;x<512;x+=16){if(x>64&&x<448)continue;g.fillStyle=rnd()>.5?'#e6cb8b55':'#785d3a55';g.fillRect(x,y,14,14)}},1,1);
  const mat=(color,map=null,extra={})=>new T.MeshStandardMaterial({color,map,roughness:.8,metalness:.08,...extra});
- const facadeTower=mat(0xffffff,towerFace,{roughness:.43,metalness:.22}),curtainGlass=mat(0xffffff,glass,{roughness:.24,metalness:.12,side:T.DoubleSide,emissive:0x315c80,emissiveIntensity:.32}),leaf=mat(0x557e42),leafLight=mat(0x809b51),bark=mat(0x967b58),soil=mat(0x746b4f),water=mat(0x4396ae,null,{roughness:.2,metalness:.25}),floor=mat(0xffffff,pavement),gold=mat(0xffffff,cladding,{roughness:.38,metalness:.18,bumpMap:relief,bumpScale:.012,emissive:0x8c632b,emissiveIntensity:.16}),blue=mat(0xffffff,glass,{roughness:.24,metalness:.35,envMapIntensity:.65}),stone=mat(0xffffff,concrete),dark=mat(0x384451),roof=mat(0x879297),teal=mat(0x327b85),line=mat(0xd2c1a1),light=mat(0xd9f1eb,null,{emissive:0x91d0cf,emissiveIntensity:.55});
+ const facadeTower=mat(0xffffff,towerFace,{roughness:.43,metalness:.22}),curtainGlass=mat(0xffffff,glass,{roughness:.24,metalness:.12,side:T.DoubleSide,emissive:0x315c80,emissiveIntensity:.32}),leaf=mat(0x557e42),leafLight=mat(0x809b51),bark=mat(0x967b58),soil=mat(0x746b4f),water=mat(0x4396ae,null,{roughness:.2,metalness:.25}),floor=mat(0xffffff,pavement),gold=mat(0xffffff,cladding,{roughness:.38,metalness:.18,bumpMap:relief,bumpScale:.005,emissive:0x8c632b,emissiveIntensity:.16}),blue=mat(0xffffff,glass,{roughness:.24,metalness:.35,envMapIntensity:.65}),stone=mat(0xffffff,concrete),dark=mat(0x384451),roof=mat(0x879297),teal=mat(0x327b85),line=mat(0xd2c1a1),light=mat(0xd9f1eb,null,{emissive:0x91d0cf,emissiveIntensity:.55});
  function box(x,y,w,d,h,m,solid=false,base=0){
  // Batch repeated decorative boxes by material. Solid meshes remain independent for raycasts.
  if(!solid){let group=decorations.get(m);if(!group){group=[];decorations.set(m,group)}group.push([x/40,(base+h/2)/40,-y/40,w/40,h/40,d/40]);return null}
@@ -83,7 +83,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(let i=0;i<=rows;i++){let t=i/rows,span=edge(t);for(let j=0;j<=cols;j++){let u=j/cols*2-1;vv.push(span*u,t*h,recess(u,t));uv.push(j/cols,t);if(i<rows&&j<cols){let k=i*(cols+1)+j;ii.push(k,k+1,k+cols+1,k+1,k+cols+2,k+cols+1)}}}
  panel(vv,uv,ii,glassFace);
  for(let side of [-1,1]){let v=[],u=[],idx=[];for(let i=0;i<=rows;i++){let t=i/rows,e=edge(t)*side;v.push(side*w/2,t*h,d/2,e,t*h,d/2);u.push(side<0?0:1,t,(e+w/2)/w,t);if(i<rows){let k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}panel(v,u,idx,goldFace)}
- let back=part(new T.BoxGeometry(w,h,.35),gold);back.position.set(0,h/2,-d/2);for(let side of [-1,1]){let m=part(new T.BoxGeometry(.35,h,d),gold);m.position.set(side*w/2,h/2,0)}
+ let back=part(new T.BoxGeometry(w,h,.35),gold);back.castShadow=true;back.position.set(0,h/2,-d/2);for(let side of [-1,1]){let m=part(new T.BoxGeometry(.35,h,d),gold);m.castShadow=true;m.position.set(side*w/2,h/2,0)}
  let top=part(new T.BoxGeometry(w+.28,.7,d+.28),bronze);top.position.y=h+.15;let roof=part(new T.BoxGeometry(w-1.2,.25,d-1.2),roofMat);roof.position.y=h+.57;
  for(let j=0;j<4;j++){let m=part(new T.BoxGeometry(w*.12,.8,d*.15),dark);m.position.set(-w*.3+j*w*.2,h+1,-d*.19)}
  let plinth=part(new T.BoxGeometry(w+.12,.35,d+.12),cream);plinth.position.y=.175;
@@ -116,10 +116,10 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
 }
 
  // Distinct invented layout, with four identical towers at the existing fictional arena centers.
- for(let i=0;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];const isTower=i<4;const facade=isTower?gold:i===3?blue:i===4?stone:stone;
+ for(let i=0;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];const isTower=i<4;const facade=isTower?gold:stone;
  const collider=box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true);
  if(isTower){collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;tower(x/40,-y/40,w/40,d/40,h/40,y<0?Math.PI:0);}
- else if(i===4){box(x,y,w-.4,d-.4,1.2,water,false,h);for(let sign of [-1,1]){box(x,y+sign*(d/2-5),w,10,3,stone,false,h);box(x+sign*(w/2-5),y,10,d,3,stone,false,h)}}
+ else if(i===4){box(x,y,w-.4,d-.4,1.2,stone,false,h);const basin=new T.Mesh(new T.CylinderGeometry(1.88,1.88,.035,48),water);basin.position.set(x/40,h/40+.035,-y/40);basin.receiveShadow=true;scene.add(basin);const rim=new T.Mesh(new T.TorusGeometry(1.9,.055,6,48),gold);rim.rotation.x=-Math.PI/2;rim.position.set(x/40,h/40+.065,-y/40);scene.add(rim);for(let sign of [-1,1]){box(x,y+sign*(d/2-5),w,10,3,stone,false,h);box(x+sign*(w/2-5),y,10,d,3,stone,false,h)}}
  else {box(x,y,w-.5,d-.5,1.4,i>=5?soil:roof,false,h);for(let sign of [-1,1]){box(x,y+sign*d/2,w,.6,5,gold,false,h-5);box(x+sign*w/2,y,.6,d,5,gold,false,h-5);}}
  }
  // Landscaped perimeter and generic plaza planting. Trees sit on the existing solid planters or beyond the playable boundary.
@@ -171,8 +171,8 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  // Night lighting is material-driven to avoid dozens of dynamic lights.
  const nightGold=new T.Color(0xc18b39),nightGlass=new T.Color(0x7cb8e8);
  scene.userData.cityNightMode=(index)=>{const level=[0,.05,.42,1][index]??0;
- for(const m of litGold){m.emissive.copy(nightGold);m.emissiveIntensity=.12+level*.48;}
- for(const m of litGlass){m.emissive.copy(nightGlass);m.emissiveIntensity=.22+level*.65;}
+ for(const m of litGold){m.emissive.copy(nightGold);m.emissiveIntensity=.035+level*.48;}
+ for(const m of litGlass){m.emissive.copy(nightGlass);m.emissiveIntensity=.06+level*.65;}
  lampLens.emissiveIntensity=.35+level*2.1;water.emissive.setHex(0x23657c);water.emissiveIntensity=.04+level*.48;jetMat.emissiveIntensity=.25+level*.55;
  };
  scene.userData.cityNightMode(0);
