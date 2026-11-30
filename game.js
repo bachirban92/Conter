@@ -956,7 +956,7 @@ function netSelf(self){
   if(!dead){dead=true;startFall(player,crouched);holdingFire=false;reloadUntil=0;netEvents=[];$('combatMessage').hidden=false;}
   hp=0;respawnAt=combatTime+Math.max(0,self.respawn_ms/1000);
  }else{
-  if(dead||self.deaths>prevDeaths){respawnPlayer(true);const choices=getSpawns();if(choices.length){pos=legalSpawn(stats.deaths+Math.floor(Math.random()*100),[...netPeers.values()].filter(p=>p.hp>0).map(p=>p.p),false);resetMotion();}}
+  if(dead||self.deaths>prevDeaths){respawnPlayer(true);const choices=getSpawns();if(choices.length){pos=legalSpawn(stats.deaths+Math.floor(Math.random()*100),[...netPeers.values()].filter(p=>p.hp>0&&isEnemy(p)).map(p=>p.p),false,matchMode==='ffa'?null:myTeam);resetMotion();}}
   hp=self.hp;
  }
  invulnerableUntil=combatTime+Math.max(0,self.shield_ms/1000);
