@@ -108,7 +108,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(const side of [-1,1]){box(side*1450,0,8,2900,.4,teal,false,.04);box(0,side*1450,2900,8,.4,teal,false,.04);}
  // Original architectural language: shallow convex ribbon glazing, bronze surrounds and vertical fins.
  // The thin skin stays within the existing player clearance; no changes to navigable footprints.
- const litGold=[],litGlass=[],bronze=gold,roofMat=roof,cream=stone;
+ const litGold=[],litGlass=[],litBands=[],bronze=gold,roofMat=roof,cream=stone;
  function tower(x,z,w,d,h,angle){
  const group=new T.Group();group.position.set(x,0,z);group.rotation.y=angle;scene.add(group);
  function part(g,mat){let m=new T.Mesh(g,mat);m.castShadow=false;m.receiveShadow=true;group.add(m);return m}
@@ -138,9 +138,9 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  }
  const crown=part(new T.BoxGeometry(w*.78,.22,d*.72),roofMat);crown.position.y=h+.78;
  // Revision 31C: layered horizontal facade bands and blue-grey roof panels.
- const bandMat=new T.MeshStandardMaterial({color:0xc7a467,metalness:.48,roughness:.4});
+ const bandMat=new T.MeshStandardMaterial({color:0xc7a467,metalness:.48,roughness:.4,emissive:0xe8ac52,emissiveIntensity:.035});litBands.push(bandMat);
  const roofPanelMat=new T.MeshStandardMaterial({color:0x537484,metalness:.35,roughness:.38});
- const bandCount=15,bandMesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),bandMat,bandCount*5);
+ const bandCount=22,bandMesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),bandMat,bandCount*5);
  const bm=new T.Matrix4();let bi=0;
  function band(x,y,z,sx,sy,sz){bm.makeScale(sx,sy,sz);bm.setPosition(x,y,z);bandMesh.setMatrixAt(bi++,bm);}
  for(let k=1;k<=bandCount;k++){const t=k/(bandCount+1),y=t*h,e=edge(t),wing=(w/2-e);
@@ -148,8 +148,8 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(const sign of [-1,1]){band(sign*(w/2+.045),y,0,.08,.045,d);band(sign*(e+wing/2),y,d/2+.045,wing,.045,.08);}
  }
  bandMesh.instanceMatrix.needsUpdate=true;group.add(bandMesh);
- const roofPanels=new T.InstancedMesh(new T.BoxGeometry(1,1,1),roofPanelMat,36);
- for(let i=0;i<36;i++){const xx=i%6,zz=Math.floor(i/6),pw=w*.72/6,pd=d*.66/6;bm.makeScale(pw*.96,.07,pd*.96);bm.setPosition((xx-2.5)*pw,h+.94,(zz-2.5)*pd);roofPanels.setMatrixAt(i,bm);}
+ const roofPanels=new T.InstancedMesh(new T.BoxGeometry(1,1,1),roofPanelMat,100);
+ for(let i=0;i<100;i++){const xx=i%10,zz=Math.floor(i/10),pw=w*.78/10,pd=d*.74/10;bm.makeScale(pw*.95,.07,pd*.95);bm.setPosition((xx-4.5)*pw,h+.94,(zz-4.5)*pd);roofPanels.setMatrixAt(i,bm);}
  roofPanels.instanceMatrix.needsUpdate=true;group.add(roofPanels);
 
  // Layered architectural trim, recessed decorative panels and roof parapets.
@@ -172,10 +172,10 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  if(i<rows){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}}
  panel(v,uvs,indices,goldFace);
  }
- const screenMat=new T.MeshStandardMaterial({color:0x927b50,metalness:.55,roughness:.38});
+ const screenMat=new T.MeshStandardMaterial({color:0x514d44,metalness:.55,roughness:.38});
  for(const sign of [-1,1]){
- const rail=part(new T.BoxGeometry(w,.055,.055),screenMat);rail.position.set(0,h+1.05,sign*(d/2-.12));
- const sideRail=part(new T.BoxGeometry(.055,.055,d),screenMat);sideRail.position.set(sign*(w/2-.12),h+1.05,0);
+ const rail=part(new T.BoxGeometry(w,.20,.18),screenMat);rail.position.set(0,h+1.04,sign*(d/2-.12));
+ const sideRail=part(new T.BoxGeometry(.18,.20,d),screenMat);sideRail.position.set(sign*(w/2-.12),h+1.04,0);
  }
  const a=Math.abs(Math.cos(angle)),b=Math.abs(Math.sin(angle)),hw=(w*a+d*b)/2,hd=(w*b+d*a)/2;
 }
@@ -197,6 +197,8 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const anodized=mat(0xa9a091,null,{roughness:.38,metalness:.55});
  const warmTrim=mat(0xb99b69,null,{roughness:.42,metalness:.55});
  const roofMembrane=mat(0x586970,null,{roughness:.86});
+ const roofSolar=mat(0x455e76,null,{roughness:.34,metalness:.34});
+ const roofEdge=mat(0x40494f,null,{roughness:.7});
  const litWindow=mat(0xffe2b0,null,{roughness:.55,emissive:0xe3b575,emissiveIntensity:.12});
  const facadeBeams=[];
  function decorativeBeam(a,b,m,width){facadeBeams.push({a,b,m,width});}
@@ -210,7 +212,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  // Distinct invented layout, with four identical towers at the existing fictional arena centers.
  for(let i=0;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];const isTower=i<4;const facade=isTower?gold:i>=9&&i<15?curtainGlass:stone;
  const collider=box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true);
- if(isTower){collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;tower(x/40,-y/40,w/40,d/40,h/40,x<0?Math.PI/2:-Math.PI/2);}
+ if(isTower){collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;tower(x/40,-y/40,w/40,d/40,h/40*1.20,x<0?Math.PI/2:-Math.PI/2);}
  else if(i===4){box(x,y,w-.4,d-.4,1.2,stone,false,h);const basin=new T.Mesh(new T.CylinderGeometry(1.88,1.88,.035,48),water);basin.position.set(x/40,h/40+.035,-y/40);basin.receiveShadow=true;scene.add(basin);const rim=new T.Mesh(new T.TorusGeometry(1.9,.075,8,64),tileMat);rim.rotation.x=-Math.PI/2;rim.position.set(x/40,h/40+.065,-y/40);scene.add(rim);const lightRing=new T.Mesh(new T.TorusGeometry(1.80,.017,5,64),basinGlow);lightRing.rotation.x=-Math.PI/2;lightRing.position.set(x/40,h/40+.058,-y/40);scene.add(lightRing);for(let sign of [-1,1]){box(x,y+sign*(d/2-5),w,10,3,stone,false,h);box(x+sign*(w/2-5),y,10,d,3,stone,false,h)}}
  else if(i>=9){
  const mid=i<15,pavilion=i>=23,style=(i-9)%3;
@@ -224,7 +226,13 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const upper=mid?(style===0?30:style===1?17:23):8;
  box(x,y,w*setback,d*.66,upper,finish,false,h+7);
  box(x,y,w*setback+3,d*.66+3,3,trim,false,h+7+upper);
- box(x,y,w*.24,d*.24,6,dark,false,h+10+upper);
+ // Setback roofs with proportionate dark framing and a gridded blue roof field.
+ const rw=w*setback,rd=d*.66,rz=h+10+upper;
+ box(x,y,rw*.89,rd*.88,2,roofEdge,false,rz);
+ const nx=Math.max(4,Math.floor(rw/22)),ny=Math.max(3,Math.floor(rd/22)),pw=rw*.82/nx,pd=rd*.81/ny;
+ for(let u=0;u<nx;u++)for(let v=0;v<ny;v++)box(x+(u-(nx-1)/2)*pw,y+(v-(ny-1)/2)*pd,pw*.93,pd*.93,.9,roofSolar,false,rz+2);
+ for(const s of [-1,1]){box(x,y+s*rd*.48,rw,2.5,3,roofEdge,false,rz);box(x+s*rw*.48,y,2.5,rd,3,roofEdge,false,rz);}
+
  const step=mid?32:25,windowHeight=mid?23:15;
  for(let level=mid?16:12;level+windowHeight<h-5;level+=step){
  for(const sign of [-1,1]){
@@ -351,26 +359,29 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  // All exhibition architecture is now within the invented district, with roof forms on their own buildings.
  const sculptureGlass=mat(0x789ba9,null,{metalness:.43,roughness:.21,side:T.DoubleSide});
  const sculptureFrame=mat(0xb4b9ba,null,{metalness:.55,roughness:.36});
- for(const i of [23,24]){
- const [x,y,w,d,h]=auroraBlocks[i],rx=w*.46/40,rz=d*.46/40,hh=(i===23?55:42)/40;
- const dome=new T.Mesh(new T.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),sculptureGlass);
+ const domeGold=mat(0xb88d49,null,{metalness:.42,roughness:.32,side:T.DoubleSide,emissive:0xb78339,emissiveIntensity:.06});
+ const domeFrame=mat(0xd3b577,null,{metalness:.60,roughness:.33,emissive:0xc99a49,emissiveIntensity:.05});
+ for(const i of [23]){
+ const [x,y,w,d,h]=auroraBlocks[i],rx=w*.46/40,rz=d*.46/40,hh=85/40;
+ const dome=new T.Mesh(new T.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),domeGold);
  dome.scale.set(rx,hh,rz);dome.position.set(x/40,(h+14)/40,-y/40);scene.add(dome);
- for(let j=0;j<8;j++){
- const a=j*Math.PI/8,points=[];
+ for(let j=0;j<12;j++){
+ const a=j*Math.PI/12,points=[];
  for(let k=0;k<=24;k++){const t=k*Math.PI/24;points.push(new T.Vector3(rx*Math.cos(t)*Math.cos(a),hh*Math.sin(t),rz*Math.cos(t)*Math.sin(a)));}
- const rib=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),24,.035,5,false),sculptureFrame);rib.position.copy(dome.position);scene.add(rib);
+ const rib=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),24,.035,5,false),domeFrame);rib.position.copy(dome.position);scene.add(rib);
  }
  for(const elevation of [.23,.48,.72]){
  const points=[],rad=Math.sqrt(1-elevation*elevation);
  for(let k=0;k<=48;k++){const a=k*Math.PI*2/48;points.push(new T.Vector3(rx*rad*Math.cos(a),hh*elevation,rz*rad*Math.sin(a)));}
- const ring=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),48,.022,5,false),sculptureFrame);ring.position.copy(dome.position);scene.add(ring);
+ const ring=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),48,.022,5,false),domeFrame);ring.position.copy(dome.position);scene.add(ring);
  }
  }
- // Four curved roof canopies integrated into the low-rise architecture.
- for(const i of [15,17,19,22]){
- const [x,y,w,d,h]=auroraBlocks[i],span=w*.84,depth=d*.82,base=h+15;
+ // Four integrated canopies and a distinct barrel-roof exhibition hall.
+ for(const i of [15,17,19,22,24]){
+ const [x,y,w,d,h]=auroraBlocks[i],span=w*.88,depth=d*.88,base=h+15;
+ const rise=i===24?54:36;
  const verts=[],indices=[],n=24,m=6;
- const canopyHeight=(t,u)=>base+(25+8*Math.sin(u*Math.PI))*Math.sin(t*Math.PI);
+ const canopyHeight=(t,u)=>base+(rise+8*Math.sin(u*Math.PI))*Math.sin(t*Math.PI);
  for(let k=0;k<=n;k++)for(let j=0;j<=m;j++){const t=k/n,u=j/m;verts.push((t-.5)*span/40,canopyHeight(t,u)/40,(u-.5)*depth/40);if(k<n&&j<m){const a=k*(m+1)+j,b=a+m+1;indices.push(a,a+1,b,a+1,b+1,b);}}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
  const shell=new T.Mesh(geo,sculptureGlass);shell.position.set(x/40,0,-y/40);scene.add(shell);
@@ -432,6 +443,8 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  }
  scene.userData.cityNightMode=(index)=>{const level=[0,.05,.42,1][index]??0;
  for(let i=0;i<litGold.length;i++){const m=litGold[i];m.emissive.copy(nightGold);if(index===3)m.emissive.setHex(nightPalette[i%nightPalette.length]);m.emissiveMap=cladding;m.emissiveIntensity=.035+level*1.15;}
+ for(const m of litBands)m.emissiveIntensity=.035+level*.92;
+ domeGold.emissiveIntensity=.06+level*.55;domeFrame.emissiveIntensity=.05+level*1.25;
  for(const m of litGlass){m.emissive.copy(nightGlass);m.emissiveIntensity=.06+level*.65;}sculptureGlass.emissive.setHex(0x6084bf);sculptureGlass.emissiveIntensity=level*.35;
  officeGlass.emissiveIntensity=.06+level*.48;warmGlass.emissiveIntensity=.05+level*.36;litWindow.emissiveIntensity=.12+level*.9;
  landscapeLight.emissiveIntensity=.07+level*2.4;pathLight.emissiveIntensity=.05+level*1.6;
