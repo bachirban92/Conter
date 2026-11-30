@@ -43,8 +43,19 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const concrete=tex(g=>{g.fillStyle='#c0b6a5';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=256){g.fillStyle=y%256?'#b8ae9e':'#c4bbad';g.fillRect(x+1,y+1,254,126)}for(let i=0;i<10000;i++){g.fillStyle=rnd()>.5?'#ffffff16':'#423a3014';g.fillRect(rnd()*512,rnd()*512,1,1)}},2,2);
  // Architectural curtain wall, distinct from any real building: broad blue glazing, angled bronze wings and repeated floor plates.
  const towerFace=tex(g=>{g.fillStyle='#bca16a';g.fillRect(0,0,512,512);let gr=g.createLinearGradient(0,0,512,0);gr.addColorStop(0,'#31576c');gr.addColorStop(.42,'#80adc1');gr.addColorStop(.62,'#527c91');gr.addColorStop(1,'#244658');g.fillStyle=gr;g.beginPath();g.moveTo(84,0);g.lineTo(405,0);g.lineTo(454,512);g.lineTo(52,512);g.closePath();g.fill();for(let y=0;y<512;y+=32){g.fillStyle='#344b56';g.fillRect(72,y,367,3);g.fillStyle='#b8d3df55';g.fillRect(76,y+4,359,2)}for(let x=90;x<440;x+=41){g.fillStyle='#364b56';g.fillRect(x,0,2,512)}for(let y=0;y<512;y+=16)for(let x=0;x<512;x+=16){if(x>64&&x<448)continue;g.fillStyle=rnd()>.5?'#e6cb8b55':'#785d3a55';g.fillRect(x,y,14,14)}},1,1);
+ // Shared lightweight procedural reflection environment; no live reflection capture or external asset.
+ const reflectionCanvas=document.createElement('canvas');reflectionCanvas.width=1024;reflectionCanvas.height=512;
+ const rg=reflectionCanvas.getContext('2d'),skyGrad=rg.createLinearGradient(0,0,0,512);
+ skyGrad.addColorStop(0,'#527da5');skyGrad.addColorStop(.30,'#93b5cb');skyGrad.addColorStop(.48,'#d9e0dc');skyGrad.addColorStop(.53,'#a6a298');skyGrad.addColorStop(.73,'#6e7068');skyGrad.addColorStop(1,'#80796c');
+ rg.fillStyle=skyGrad;rg.fillRect(0,0,1024,512);
+ for(const [x,y,w,h] of [[90,100,150,30],[430,162,230,23],[770,82,150,37]]){const glow=rg.createRadialGradient(x+w/2,y+h/2,2,x+w/2,y+h/2,w*.62);glow.addColorStop(0,'#fff9e4aa');glow.addColorStop(1,'#fff9e400');rg.fillStyle=glow;rg.fillRect(x-w,y-w,w*3,w*2);}
+ const reflection=new T.CanvasTexture(reflectionCanvas);reflection.mapping=T.EquirectangularReflectionMapping;reflection.colorSpace=T.SRGBColorSpace;
+ // Fine surface relief maps share their corresponding color texture UV repeat.
+ const stoneRelief=tex(g=>{g.fillStyle='#888888';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=256){g.fillStyle='#aaaaaa';g.fillRect(x+2,y+2,252,124);}let s=71;for(let i=0;i<14000;i++){s=(1664525*s+1013904223)>>>0;const x=s%512;s=(1664525*s+1013904223)>>>0;const y=(s>>>12)%512;g.fillStyle=i%2?'#69696955':'#d0d0d055';g.fillRect(x,y,1,2);}},2,2);
+ stoneRelief.colorSpace=T.NoColorSpace;
+ const paverRelief=tex(g=>{g.fillStyle='#646464';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=32)for(let x=0;x<512;x+=64){g.fillStyle='#b1b1b1';g.fillRect(x+1,y+1,62,30);}},18,12);paverRelief.colorSpace=T.NoColorSpace;
  const mat=(color,map=null,extra={})=>new T.MeshStandardMaterial({color,map,roughness:.8,metalness:.08,...extra});
- const facadeTower=mat(0xffffff,towerFace,{roughness:.43,metalness:.22}),curtainGlass=mat(0xffffff,glass,{roughness:.24,metalness:.12,side:T.DoubleSide,emissive:0x315c80,emissiveIntensity:.32}),leaf=mat(0x3e633e),leafLight=mat(0x708c4b),bark=mat(0x967b58),soil=mat(0x536642),water=mat(0x4396ae,null,{roughness:.2,metalness:.25}),floor=mat(0xe6e0d5,pavement,{roughness:.65}),gold=mat(0xffffff,cladding,{roughness:.42,metalness:.38,bumpMap:panelRelief,bumpScale:.018,emissive:0x8c632b,emissiveIntensity:.09}),blue=mat(0xffffff,glass,{roughness:.24,metalness:.35,envMapIntensity:.65}),stone=mat(0xffffff,concrete),dark=mat(0x384451),roof=mat(0x879297),teal=mat(0x327b85),line=mat(0xd2c1a1),light=mat(0xd9f1eb,null,{emissive:0x91d0cf,emissiveIntensity:.55});
+ const facadeTower=mat(0xffffff,towerFace,{roughness:.43,metalness:.22}),curtainGlass=mat(0xffffff,glass,{roughness:.19,metalness:.32,envMap:reflection,envMapIntensity:.75,side:T.DoubleSide,emissive:0x315c80,emissiveIntensity:.10}),leaf=mat(0x3e633e),leafLight=mat(0x708c4b),bark=mat(0x967b58),soil=mat(0x536642),water=mat(0x4396ae,null,{roughness:.2,metalness:.25}),floor=mat(0xffffff,pavement,{roughness:.83,bumpMap:paverRelief,bumpScale:.012}),gold=mat(0xffffff,cladding,{roughness:.34,metalness:.62,envMap:reflection,envMapIntensity:.85,bumpMap:panelRelief,bumpScale:.022,emissive:0x8c632b,emissiveIntensity:.06}),blue=mat(0xffffff,glass,{roughness:.22,metalness:.36,envMap:reflection,envMapIntensity:.65}),stone=mat(0xffffff,concrete,{roughness:.87,bumpMap:stoneRelief,bumpScale:.018}),dark=mat(0x384451),roof=mat(0x879297),teal=mat(0x327b85),line=mat(0xd2c1a1),light=mat(0xd9f1eb,null,{emissive:0x91d0cf,emissiveIntensity:.55});
  function box(x,y,w,d,h,m,solid=false,base=0){
  // Batch repeated decorative boxes by material. Solid meshes remain independent for raycasts.
  if(!solid){let group=decorations.get(m);if(!group){group=[];decorations.set(m,group)}group.push([x/40,(base+h/2)/40,-y/40,w/40,h/40,d/40]);return null}
@@ -185,7 +196,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  }
  const crown=part(new T.BoxGeometry(w*.78,.22,d*.72),roofMat);crown.position.y=h+.78;
  // Revision 31C: layered horizontal facade bands and blue-grey roof panels.
- const bandMat=new T.MeshStandardMaterial({color:0xc7a467,metalness:.48,roughness:.4,emissive:0xe8ac52,emissiveIntensity:.035});litBands.push(bandMat);
+ const bandMat=new T.MeshStandardMaterial({color:0xc7a467,metalness:.55,roughness:.35,envMap:reflection,envMapIntensity:.65,emissive:0xe8ac52,emissiveIntensity:.035});litBands.push(bandMat);
  const roofPanelMat=new T.MeshStandardMaterial({color:0x537484,metalness:.35,roughness:.38});
  const bandCount=22,bandMesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),bandMat,bandCount*5);
  const bm=new T.Matrix4();let bi=0;
@@ -237,10 +248,10 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(let x=0;x<512;x+=64){g.fillStyle='#263d4d';g.fillRect(x,0,3,512);g.fillStyle='#c7d6dc66';g.fillRect(x+4,0,2,512);}
  for(let y=0;y<512;y+=128){g.fillStyle='#263d4d';g.fillRect(0,y,512,6);for(let x=0;x<512;x+=64){g.fillStyle=rnd()>.76?'#d7c6a74c':'#193a5024';g.fillRect(x+7,y+9,50,114);}}
  },2,1);
- const officeGlass=mat(0xffffff,officeWindowTexture,{roughness:.26,metalness:.28,emissive:0x345e7c,emissiveIntensity:.06});
- const warmGlass=mat(0xded0bb,officeWindowTexture,{roughness:.34,metalness:.2,emissive:0x826945,emissiveIntensity:.05});
- const paleStone=mat(0xddd3c3,concrete,{roughness:.68});
- const charcoalStone=mat(0x5b656c,concrete,{roughness:.73});
+ const officeGlass=mat(0xffffff,officeWindowTexture,{roughness:.22,metalness:.30,envMap:reflection,envMapIntensity:.60,emissive:0x345e7c,emissiveIntensity:.06});
+ const warmGlass=mat(0xded0bb,officeWindowTexture,{roughness:.29,metalness:.24,envMap:reflection,envMapIntensity:.45,emissive:0x826945,emissiveIntensity:.05});
+ const paleStone=mat(0xddd3c3,concrete,{roughness:.83,bumpMap:stoneRelief,bumpScale:.012});
+ const charcoalStone=mat(0x5b656c,concrete,{roughness:.86,bumpMap:stoneRelief,bumpScale:.012});
  const anodized=mat(0xa9a091,null,{roughness:.38,metalness:.55});
  const warmTrim=mat(0xb99b69,null,{roughness:.42,metalness:.55});
  const roofMembrane=mat(0x586970,null,{roughness:.86});
@@ -410,7 +421,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(const side of [-1,1]){box(side*2544,0,32,3072,56,stone,true);box(0,side*1520,5120,32,56,stone,true);box(side*2544,0,32.7,3072,4,gold,false,52);box(0,side*1520,5120,32.7,4,gold,false,52);}
  // A compact sculptural fountain on the pre-existing central solid; fine streams remain cosmetic.
  const jetMat=mat(0xc5edff,null,{transparent:true,opacity:.64,roughness:.18,emissive:0x325c71,emissiveIntensity:.25}),jetGeo=new T.CylinderGeometry(.012,.023,1,8),jets=[];
- water.roughness=.075;water.metalness=.48;water.envMapIntensity=1.45;
+ water.roughness=.13;water.metalness=.32;water.envMap=reflection;water.envMapIntensity=.80;
  for(let i=0;i<20;i++){let ang=i*Math.PI*2/20,height=.78+(i%4)*.26;jets.push([Math.cos(ang)*1.25,72/40+height/2,Math.sin(ang)*1.25,1,height,1]);}jets.push([0,72/40+1,0,1.5,2,1.5]);
  const fountain=new T.InstancedMesh(jetGeo,jetMat,jets.length),fm=new T.Matrix4();
  const [fountainX,fountainY]=auroraBlocks[4];fountain.position.set(fountainX/40,0,-fountainY/40);
@@ -482,9 +493,9 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  box(0,side*1580,4680,48,.10,grass,false,.12);
  }
   // Signature architectural structures, using the established fictional building envelopes.
- const sculptureGlass=mat(0x4c83b3,null,{metalness:.25,roughness:.23,side:T.DoubleSide,emissive:0x6084bf,emissiveIntensity:.03});
+ const sculptureGlass=mat(0x4c83b3,null,{metalness:.35,roughness:.20,envMap:reflection,envMapIntensity:.60,side:T.DoubleSide,emissive:0x6084bf,emissiveIntensity:.03});
  const sculptureFrame=mat(0xe1d8c6,null,{metalness:.48,roughness:.33,emissive:0xa2a6a4,emissiveIntensity:.025});
- const domeGold=mat(0xcda258,null,{metalness:.40,roughness:.27,side:T.DoubleSide,emissive:0xb78339,emissiveIntensity:.06});
+ const domeGold=mat(0xcda258,null,{metalness:.58,roughness:.30,envMap:reflection,envMapIntensity:.85,side:T.DoubleSide,emissive:0xb78339,emissiveIntensity:.06});
  const domeFrame=mat(0xe6c98e,null,{metalness:.56,roughness:.29,emissive:0xc99a49,emissiveIntensity:.05});
  // Batch curved structures' framing into three instanced beam groups.
  const signatureBeams=new Map();
