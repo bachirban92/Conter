@@ -1,3 +1,4 @@
+import {verifiedTexture} from './cedar-assets.js?v=78';
 // CONTER Cedar Ridge — original fictional mountain estate.
 export const cedarRidge=(()=>{
 const S=[],W=[],stairs=[],trees=[],R=14;
@@ -70,7 +71,7 @@ function pickFile(entry){for(const res of ['1k','2k'])for(const fmt of ['jpg','p
 // Shared asset jobs avoid duplicate downloads of wood/concrete textures.
 const textureJobs=new Map();
 function direct(id,map){return 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/'+id+'/'+id+'_'+map+'_1k.jpg'}
-function shared(url,linear){if(!textureJobs.has(url))textureJobs.set(url,photoTexture(url,linear));return textureJobs.get(url)}
+function shared(url,linear){if(!textureJobs.has(url)){const match=url.match(/\/([^/]+)\/\1_(diff|nor_gl|rough)_1k\.jpg$/);textureJobs.set(url,match?(async()=>{const {bytes}=await verifiedTexture(match[1],match[2]);const object=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));try{const t=await imageLoader.loadAsync(object);t.colorSpace=linear?T.NoColorSpace:T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t}finally{URL.revokeObjectURL(object)}})():Promise.reject(Error('Undeclared material URL')));}return textureJobs.get(url)}
 async function upgrade(k,id){try{let m=M[k],t=await shared(direct(id,'diff'),false);m.map=t;m.bumpMap=null;m.color.setHex(0xffffff);m.needsUpdate=true;assetReport.loaded++;if(k==='old'){M.rock.map=t;M.rock.bumpMap=null;M.rock.needsUpdate=true}
 for(const [name,slot] of [['nor_gl','normalMap'],['rough','roughnessMap']])shared(direct(id,name),true).then(t=>{m[slot]=t;if(slot==='normalMap')m.normalScale.set(.65,.65);else m.roughness=1;m.needsUpdate=true}).catch(()=>{});
 }catch(e){console.warn('Cedar photograph fallback',k,e.message)}}
