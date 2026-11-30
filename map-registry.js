@@ -22,8 +22,8 @@ const prism={id:'prism',name:'Prism',label:'PRISM',type:'procedural',online:true
 // A wholly original science-fiction exhibition arena. Not a real district or office site.
 // Shared engine coordinates are 40 units per metre; collision and visible geometry share the same definitions.
 const auroraBlocks=[
- [-528,-352,224,224,710], [464,400,288,160,560],
- [-464,432,288,160,360], [528,-400,160,288,215],
+ [-528,-352,224,224,710], [464,400,224,224,710],
+ [-464,432,224,224,710], [528,-400,224,224,710],
  [0,0,176,176,72], [-176,-576,160,112,76], [176,576,160,112,76],
  [-784,128,112,208,104], [784,-128,112,208,104]
 ];
@@ -115,10 +115,10 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const a=Math.abs(Math.cos(angle)),b=Math.abs(Math.sin(angle)),hw=(w*a+d*b)/2,hd=(w*b+d*a)/2;
 }
 
- // Distinct invented layout, with three high-rise masses on the pre-existing fictional arena footprint.
- for(let i=0;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];const isTower=i<3;const facade=isTower?gold:i===3?blue:i===4?stone:stone;
+ // Distinct invented layout, with four identical towers at the existing fictional arena centers.
+ for(let i=0;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];const isTower=i<4;const facade=isTower?gold:i===3?blue:i===4?stone:stone;
  const collider=box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true);
- if(isTower){collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;tower(x/40,-y/40,w/40,d/40,h/40,i===1?Math.PI:0);}
+ if(isTower){collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;tower(x/40,-y/40,w/40,d/40,h/40,y<0?Math.PI:0);}
  else if(i===4){box(x,y,w-.4,d-.4,1.2,water,false,h);for(let sign of [-1,1]){box(x,y+sign*(d/2-5),w,10,3,stone,false,h);box(x+sign*(w/2-5),y,10,d,3,stone,false,h)}}
  else {box(x,y,w-.5,d-.5,1.4,i>=5?soil:roof,false,h);for(let sign of [-1,1]){box(x,y+sign*d/2,w,.6,5,gold,false,h-5);box(x+sign*w/2,y,.6,d,5,gold,false,h-5);}}
  }
