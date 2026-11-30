@@ -10,37 +10,61 @@
       "key": "van",
       "slug": "delivery-van",
       "lod": 1,
-      "budget": 18000
+      "budget": 18000,
+      "candidates": [
+        "delivery-van",
+        "high-roof-delivery-van"
+      ]
     },
     {
       "key": "trees",
       "slug": "norway-spruce",
       "lod": 2,
-      "budget": 160000
+      "budget": 160000,
+      "candidates": [
+        "norway-spruce"
+      ]
     },
     {
       "key": "mountains",
       "slug": "mountain-backdrop",
       "lod": 0,
-      "budget": 6000
+      "budget": 6000,
+      "candidates": [
+        "mountain-backdrop",
+        "mountain-horizon-ring"
+      ]
     },
     {
       "key": "cars",
       "slug": "classic-coupe",
       "lod": 1,
-      "budget": 35000
+      "budget": 35000,
+      "candidates": [
+        "classic-coupe",
+        "off-road-4x4"
+      ]
     },
     {
       "key": "shrubs",
       "slug": "juniper-shrub",
       "lod": 2,
-      "budget": 65000
+      "budget": 65000,
+      "candidates": [
+        "juniper-shrub",
+        "common-juniper"
+      ]
     },
     {
       "key": "rocks",
       "slug": "mossy-rocks",
       "lod": 1,
-      "budget": 30000
+      "budget": 30000,
+      "candidates": [
+        "mossy-rocks",
+        "mossy-granite-rocks",
+        "split-granite-boulder"
+      ]
     }
   ],
   "materials": {
