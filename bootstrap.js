@@ -1,3 +1,5 @@
+import {selectMap,validateMap} from './map-registry.js?v=1';
+const selectedMap=selectMap(location.href);
 // Conter hosted startup: sequential asset downloads with byte progress and retry.
 const files = [
  ["navAssets",332329,"7af177cfceb43d5ccb2b0592613c28b716812962"],
@@ -6,7 +8,7 @@ const files = [
  ["assets",9473976,"15971b7e51256f84f9ff249c85947b97a570161f"],
  ["mdlAssets",9069058,"c50d26f761aadbd14b200dc6a014e9f73e339657"],
  ["viewAssets",6914392,"383ade9b117ae3d98666069d788e527b7a148caf"]
-];
+].filter(([id])=>selectedMap.type==="bsp"||!["navAssets","assets"].includes(id));
 const loading=document.getElementById("loading"), label=loading?.querySelector("p");
 const total=files.reduce((s,f)=>s+f[1],0);
 let failed=false, completed=0, done=0, cacheHits=0, cacheSaved=0;
@@ -72,6 +74,8 @@ async function verified(bytes,size,sha){
  return value;
 }
 try{
+ validateMap(selectedMap);
+ if(selectedMap.type==='procedural'){for(const [id,value] of [['assets',selectedMap.assets()],['navAssets',selectedMap.navigation()]]){const block=document.createElement('script');block.id=id;block.type='application/json';block.textContent=JSON.stringify(value);document.body.appendChild(block);}}
  const cache=await assetCache();
  for(const [id,size,sha] of files){
   const local=new URL("./"+id+".json",import.meta.url);
@@ -103,5 +107,5 @@ try{
  window.conterLoadStage(cacheHits===files.length?"All assets loaded from this device · preparing arena…":"Preparing arena · "+cacheHits+" cached, "+cacheSaved+" newly saved…");
  console.info("Conter asset cache",{cacheHits,cacheSaved,total:files.length});
  const watch=setTimeout(()=>{if(!loading?.hidden)window.conterStartupFailed(new Error("3D initialization timed out. Retry loading."));},120000);
- try{await import("./game.js?v=ai17");}finally{clearTimeout(watch);}
+ try{await import("./game.js?v=map7");}finally{clearTimeout(watch);}
 }catch(e){window.conterStartupFailed(e);}
