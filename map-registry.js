@@ -222,6 +222,17 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(const elevation of [.22,.52,.76]){const points=[],scale=Math.sqrt(1-elevation*elevation);for(let k=0;k<=32;k++){const t=k*Math.PI*2/32;points.push(new T.Vector3(rx/40*scale*Math.cos(t),hh/40*elevation,rz/40*scale*Math.sin(t)));}canopyRib(points,.022);}
  const plinth=new T.Mesh(new T.CylinderGeometry(1,1,1,32),annexBronze);plinth.position.set(px/40,4/40,-py/40);plinth.scale.set((rx+8)/40,8/40,(rz+8)/40);scene.add(plinth);
  }
+ // Revision 27: original decorative outdoor exhibition amphitheatre beyond arena bounds.
+ const terraceStone=mat(0xd4c8b2,concrete,{roughness:.78}),terraceEdge=mat(0x938775,null,{roughness:.68});
+ const plazaX=0,plazaY=1850;
+ for(let tier=0;tier<5;tier++){
+ const radius=95+tier*23;
+ const stepMesh=new T.Mesh(new T.CylinderGeometry(radius/40,radius/40,8/40,48,1,false,Math.PI*.12,Math.PI*1.35),terraceStone);
+ stepMesh.position.set(plazaX/40,(5-tier)*8/40,-plazaY/40);scene.add(stepMesh);
+ const rim=new T.Mesh(new T.TorusGeometry(radius/40,.035,5,48,Math.PI*1.35),terraceEdge);
+ rim.rotation.x=-Math.PI/2;rim.rotation.z=Math.PI*.38;rim.position.set(plazaX/40,((5-tier)*8+4)/40,-plazaY/40);scene.add(rim);
+ }
+ box(plazaX,plazaY,420,360,2,stone,false);
  // Invented distant skyline, outside the playable environment.
  const distantStone=mat(0xb9b8ad),distantGlass=mat(0x8299a7,glass,{roughness:.6}),distantRoof=mat(0x92999c);
  for(let side of [-1,1])for(let i=0;i<8;i++){const p=-2400+i*690,h=350+Math.floor(rnd()*650),w=200+rnd()*170,d=190+rnd()*120;
