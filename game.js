@@ -553,6 +553,7 @@ function roamNav(start,b){
  }return best;
 }
 function patrolGoal(b){
+ if(b.patrol==null&&combatTime<b.patrolAt)return null;
  if(b.patrol==null||combatTime>b.patrolAt||navDistance(b.p,navNodes[b.patrol])<50){
   let start=nearestNav(b.p,true);if(start<0){b.patrolAt=combatTime+1;return null;}
   b.patrol=roamNav(start,b);b.patrolAt=combatTime+22;b.visited.push(b.patrol);if(b.visited.length>8)b.visited.shift();
@@ -560,6 +561,7 @@ function patrolGoal(b){
 }
 function localCarrierBot(){return !netRoom&&typeof matchCarrier==='string'&&matchCarrier.startsWith('bot:')?bots.find(b=>'bot:'+b.name===matchCarrier&&b.hp>0):null;}
 function botIdleGoal(b){
+ if(matchMode==='classic'&&localCarrierBot()===b)return extractPoint;
  if(b.lastSeen&&combatTime-b.seenAt<(difficulty===0?3:8)){
   if(navDistance(b.p,b.lastSeen)>65)return b.lastSeen;b.lastSeen=null;
  }
@@ -615,6 +617,7 @@ function botCombatMove(b,goal,dt,cfg){
  let dx=goal[0]-b.p[0],dy=goal[1]-b.p[1],d=Math.hypot(dx,dy),gun=guns[b.weapon];
  let desired=gun.melee?32:b.weapon===2?180:b.weapon===5?480:300;
  if(b.special||d>desired*1.35||Math.abs(goal[2]-b.p[2])>85)return botNavigate(b,goal,dt);
+ if(matchMode==='classic'&&localCarrierBot()===b)return botNavigate(b,extractPoint,dt);
  if(gun.melee||d<1)return 0;
  if(combatTime>=b.strafeAt){b.strafeSide=Math.random()<.5?-1:1;b.strafeAt=combatTime+1+Math.random()*1.4;}
  let v=(b.reloadUntil||b.hp<30||d<desired*.55)?-.65:d>desired?.30:0,side=difficulty===0?.25:.75;
