@@ -22,7 +22,7 @@ const prism={id:'prism',name:'Prism',label:'PRISM',type:'procedural',online:true
 // A wholly original science-fiction exhibition arena. Not a real district or office site.
 // Shared engine coordinates are 40 units per metre; collision and visible geometry share the same definitions.
 // Original invented district composition; not a surveyed or real-world facility layout.
-const auroraBlocks=[[300,-365,536,536,780],[1180,405,536,536,780],[300,405,536,536,780],[1180,-365,536,536,780],[740,20,176,176,72],[-130,-850,200,120,76],[780,1010,200,120,76],[-250,140,140,240,104],[1650,40,140,240,104],[-1820,-650,540,380,245],[-1700,620,704,548,210],[-650,1130,780,480,185],[-2100,100,432,388,210],[-850,-1150,768,416,180],[-1000,570,572,444,205],[-2000,-1190,624,324,100],[-1850,1190,624,364,95],[1990,-550,596,476,110],[2050,550,632,448,85],[1700,1160,624,364,100],[380,1220,496,276,85],[420,-1220,624,392,115],[1780,-1200,624,364,95],[-1220,-470,556,468,78],[2250,25,404,452,82]];
+const auroraBlocks=[[300,-365,480,480,780],[1180,405,480,480,780],[300,405,480,480,780],[1180,-365,480,480,780],[740,20,176,176,72],[-130,-850,200,120,76],[780,1010,200,120,76],[-250,140,140,240,104],[1650,40,140,240,104],[-1820,-650,540,380,245],[-1700,620,704,548,210],[-650,1130,780,480,185],[-2100,100,432,388,210],[-850,-1150,768,416,180],[-1000,570,572,444,205],[-2000,-1190,624,324,100],[-1850,1190,624,364,95],[1990,-550,596,476,110],[2050,550,632,448,85],[1700,1160,624,364,100],[380,1220,496,276,85],[420,-1220,624,392,115],[1780,-1200,624,364,95],[-1220,-470,556,468,78],[2250,25,404,452,82]];
 function auroraFree(p,duck=false){const [x,y,z]=p;if(p.length!==3||!p.every(Number.isFinite)||z<36||z>480||Math.abs(x)>2512||Math.abs(y)>1488)return false;return !auroraBlocks.some(([cx,cy,w,d,h])=>Math.abs(x-cx)<w/2+16&&Math.abs(y-cy)<d/2+16&&z-36<h);}
 function auroraNav(){const nodes=[],by=new Map(),step=48;for(let x=-2496;x<=2496;x+=step)for(let y=-1440;y<=1440;y+=step){if(!auroraFree([x,y,36]))continue;by.set(x+':'+y,nodes.length);nodes.push([x,y,36,0,[]])}for(const n of nodes)for(const [dx,dy] of [[step,0],[-step,0],[0,step],[0,-step]]){const j=by.get((n[0]+dx)+':'+(n[1]+dy));if(j==null)continue;let ok=true;for(let k=1;k<=12;k++){if(!auroraFree([n[0]+dx*k/12,n[1]+dy*k/12,36])){ok=false;break}}if(ok)n[4].push([j,0]);}return nodes}
 const auroraSpawns=[[-864,-864,36],[-432,-864,36],[0,-864,36],[432,-864,36],[864,-864,36],[-864,864,36],[-432,864,36],[0,864,36],[432,864,36],[864,864,36],[-864,-480,36],[864,480,36]];
@@ -183,37 +183,40 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  function panel(v,uv,idx,mat){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return part(g,mat)}
  const goldFace=gold.clone();goldFace.side=T.DoubleSide;const glassFace=curtainGlass.clone();glassFace.side=T.DoubleSide;litGlass.push(glassFace);litGold.push(goldFace);
  // Continuous recessed, tapered glass arch surrounded by the golden shell.
- const rows=40,edge=t=>w*.46*Math.pow(Math.max(0,Math.cos(t*Math.PI/2)),.48),recess=(u,t)=>d/2-.08-Math.min(d*.23,2.1)*Math.sin(Math.PI*(u+1)/2)*Math.pow(1-t,.65);
+ const rows=40,edge=t=>w*.43*Math.pow(Math.max(0,Math.cos(t*Math.PI/2)),.65),recess=(u,t)=>d/2-.08-Math.min(d*.20,1.7)*Math.sin(Math.PI*(u+1)/2)*Math.pow(1-t,.65);
+ const frontStart=group.children.length;
  const vv=[],uv=[],ii=[],cols=16;
  for(let i=0;i<=rows;i++){let t=i/rows,span=edge(t);for(let j=0;j<=cols;j++){let u=j/cols*2-1;vv.push(span*u,t*h,recess(u,t));uv.push(j/cols,t);if(i<rows&&j<cols){let k=i*(cols+1)+j;ii.push(k,k+1,k+cols+1,k+1,k+cols+2,k+cols+1)}}}
  panel(vv,uv,ii,glassFace);
  for(let side of [-1,1]){let v=[],u=[],idx=[];for(let i=0;i<=rows;i++){let t=i/rows,e=edge(t)*side;v.push(side*w/2,t*h,d/2,e,t*h,d/2);u.push(side<0?0:1,t,(e+w/2)/w,t);if(i<rows){let k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}panel(v,u,idx,goldFace)}
- const shellMat=gold.clone();litShells.push(shellMat);let back=part(new T.BoxGeometry(w,h,.35),shellMat);back.castShadow=true;back.position.set(0,h/2,-d/2);for(let side of [-1,1]){let m=part(new T.BoxGeometry(.35,h,d),shellMat);m.castShadow=true;m.position.set(side*w/2,h/2,0)}
+ const oppositeFaceParts=group.children.slice(frontStart);
+ const shellMat=gold.clone();litShells.push(shellMat);for(let side of [-1,1]){let m=part(new T.BoxGeometry(.35,h,d),shellMat);m.castShadow=true;m.position.set(side*w/2,h/2,0)}
  let top=part(new T.BoxGeometry(w+.28,.7,d+.28),bronze);top.position.y=h+.15;let roof=part(new T.BoxGeometry(w-1.2,.25,d-1.2),roofMat);roof.position.y=h+.57;
  for(let j=0;j<4;j++){let m=part(new T.BoxGeometry(w*.12,.8,d*.15),dark);m.position.set(-w*.3+j*w*.2,h+1,-d*.19)}
  let plinth=part(new T.BoxGeometry(w+.12,.35,d+.12),cream);plinth.position.y=.175;
  
  // Add depth at the glass edge, slim mullions and articulated roof trim.
  const mullionMat=new T.MeshStandardMaterial({color:0x52606a,roughness:.42,metalness:.42});
+ const frontTrimStart=group.children.length;
  for(let side of [-1,1]){const points=[];for(let i=0;i<=rows;i++){const t=i/rows;points.push(new T.Vector3(side*edge(t),t*h,d/2+.045))}part(new T.TubeGeometry(new T.CatmullRomCurve3(points),40,.085,5,false),bronze)}
  for(let f=1;f<13;f++){const t=f/14,span=edge(t);const points=[];for(let j=0;j<=12;j++){const u=j/6-1;points.push(new T.Vector3(span*u,t*h,recess(u,t)+.025))}part(new T.TubeGeometry(new T.CatmullRomCurve3(points),12,.033,4,false),mullionMat)}
  // Articulated curtain-wall vertical divisions and layered side elevations.
  for(let j=1;j<8;j++){const u=j/4-1,points=[];for(let k=0;k<=32;k++){const t=k/32;points.push(new T.Vector3(edge(t)*u,t*h,recess(u,t)+.035))}part(new T.TubeGeometry(new T.CatmullRomCurve3(points),32,.022,4,false),mullionMat)}
+ oppositeFaceParts.push(...group.children.slice(frontTrimStart));
  for(const side of [-1,1]){
  for(let j=1;j<5;j++){const z=(j/5-.5)*d;const fin=part(new T.BoxGeometry(.065,h-.45,.095),bronze);fin.position.set(side*(w/2+.035),h/2,z)}
- for(let j=1;j<5;j++){const xx=(j/5-.5)*w;const fin=part(new T.BoxGeometry(.095,h-.45,.065),bronze);fin.position.set(xx,h/2,-d/2-.035)}
+ 
  const trim=part(new T.BoxGeometry(.09,.28,d+.08),cream);trim.position.set(side*w/2,.35,0);
  }
  const crown=part(new T.BoxGeometry(w*.78,.22,d*.72),roofMat);crown.position.y=h+.78;
  // Revision 31C: layered horizontal facade bands and blue-grey roof panels.
  const bandMat=new T.MeshStandardMaterial({color:0xc7a467,metalness:.55,roughness:.35,envMap:reflection,envMapIntensity:.65,emissive:0xe8ac52,emissiveIntensity:.035});litBands.push(bandMat);
  const roofPanelMat=new T.MeshStandardMaterial({color:0x537484,metalness:.35,roughness:.38});
- const bandCount=22,bandMesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),bandMat,bandCount*5);
+ const bandCount=22,bandMesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),bandMat,bandCount*6);
  const bm=new T.Matrix4();let bi=0;
  function band(x,y,z,sx,sy,sz){bm.makeScale(sx,sy,sz);bm.setPosition(x,y,z);bandMesh.setMatrixAt(bi++,bm);}
  for(let k=1;k<=bandCount;k++){const t=k/(bandCount+1),y=t*h,e=edge(t),wing=(w/2-e);
- band(0,y,-d/2-.045,w,.045,.08);
- for(const sign of [-1,1]){band(sign*(w/2+.045),y,0,.08,.045,d);band(sign*(e+wing/2),y,d/2+.045,wing,.045,.08);}
+ for(const sign of [-1,1]){band(sign*(w/2+.045),y,0,.08,.045,d);band(sign*(e+wing/2),y,d/2+.045,wing,.045,.08);band(sign*(e+wing/2),y,-d/2-.045,wing,.045,.08);}
  }
  bandMesh.instanceMatrix.needsUpdate=true;group.add(bandMesh);
  const roofPanels=new T.InstancedMesh(new T.BoxGeometry(1,1,1),roofPanelMat,100);
@@ -233,6 +236,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const header=part(new T.BoxGeometry(w*.62,.15,.16),trimMat);header.position.set(0,h*.91,d/2-.08);
  const roofBorder=part(new T.BoxGeometry(w+.5,.11,d+.5),bronze);roofBorder.position.y=h-.4;
  // Revision 24: deepen the original tower's sculptural envelope with layered edge returns.
+ const frontReturnsStart=group.children.length;
  for(const sign of [-1,1]){
  const v=[],uvs=[],indices=[];
  for(let i=0;i<=rows;i++){const t=i/rows,e=sign*edge(t),inner=e-sign*Math.min(.16,edge(t)*.12);
@@ -240,6 +244,9 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  if(i<rows){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}}
  panel(v,uvs,indices,goldFace);
  }
+ oppositeFaceParts.push(...group.children.slice(frontReturnsStart));
+ // Opposite elevation uses the same original sculptural design, mirrored by a half-turn.
+ const opposite=new T.Group();opposite.rotation.y=Math.PI;for(const mesh of oppositeFaceParts)opposite.add(mesh.clone());group.add(opposite);
  const screenMat=new T.MeshStandardMaterial({color:0x514d44,metalness:.55,roughness:.38});
  for(const sign of [-1,1]){
  const rail=part(new T.BoxGeometry(w,.20,.18),screenMat);rail.position.set(0,h+1.04,sign*(d/2-.12));
