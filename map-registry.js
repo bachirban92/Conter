@@ -38,18 +38,29 @@ const aurora={id:'aurora',name:'Aurora',label:'AURORA',type:'procedural',online:
  const pavement=tex(g=>{g.fillStyle='#b4ae9e';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=64)for(let x=0;x<512;x+=128){let v=155+Math.floor(rnd()*28);g.fillStyle='rgb('+(v+11)+','+(v+7)+','+v+')';g.fillRect(x+1,y+1,126,62)}for(let i=0;i<14000;i++){g.fillStyle=rnd()>.5?'#ffffff16':'#423a3016';g.fillRect(rnd()*512,rnd()*512,1,1)}},10,10);
  const cladding=tex(g=>{g.fillStyle='#987c48';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=48)for(let x=0;x<512;x+=48){let a=x+(y%96?24:0);g.beginPath();g.moveTo(a-24,y+48);g.lineTo(a,y);g.lineTo(a+24,y+48);g.closePath();g.fillStyle=['#c1a56b','#b39860','#9f834f','#d8ba79'][Math.floor(rnd()*4)];g.fill();g.strokeStyle='#74603e';g.lineWidth=1.5;g.stroke()}},3,4);
  const glass=tex(g=>{let gr=g.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#91b9cb');gr.addColorStop(.45,'#4e7794');gr.addColorStop(1,'#30475d');g.fillStyle=gr;g.fillRect(0,0,512,512);for(let y=0;y<512;y+=64)for(let x=0;x<512;x+=64){g.strokeStyle='#314752';g.lineWidth=3;g.strokeRect(x,y,64,64);g.fillStyle=rnd()>.82?'#d8e6da44':'#203a5418';g.fillRect(x+3,y+3,58,58)}},3,3);
+ const relief=tex(g=>{g.fillStyle='#8d8d8d';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=48)for(let x=0;x<512;x+=48){let p=x+(y%96?24:0);g.beginPath();g.moveTo(p-24,y+48);g.lineTo(p,y);g.lineTo(p+24,y+48);g.closePath();g.fillStyle='#b3b3b3';g.fill();g.strokeStyle='#555555';g.lineWidth=2;g.stroke()}},3,4);relief.colorSpace=T.NoColorSpace;
+ const concrete=tex(g=>{g.fillStyle='#c0b6a5';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=256){g.fillStyle=y%256?'#b8ae9e':'#c4bbad';g.fillRect(x+1,y+1,254,126)}for(let i=0;i<10000;i++){g.fillStyle=rnd()>.5?'#ffffff16':'#423a3014';g.fillRect(rnd()*512,rnd()*512,1,1)}},2,2);
  const mat=(color,map=null,extra={})=>new T.MeshStandardMaterial({color,map,roughness:.8,metalness:.08,...extra});
- const floor=mat(0xffffff,pavement),gold=mat(0xffffff,cladding,{roughness:.46,metalness:.32}),blue=mat(0xffffff,glass,{roughness:.28,metalness:.32}),stone=mat(0xb6ada0),dark=mat(0x384451),roof=mat(0x879297),teal=mat(0x327b85),line=mat(0xd2c1a1),light=mat(0xd9f1eb,null,{emissive:0x91d0cf,emissiveIntensity:.55});
+ const floor=mat(0xffffff,pavement),gold=mat(0xffffff,cladding,{roughness:.43,metalness:.32,bumpMap:relief,bumpScale:.045}),blue=mat(0xffffff,glass,{roughness:.24,metalness:.35,envMapIntensity:.65}),stone=mat(0xffffff,concrete),dark=mat(0x384451),roof=mat(0x879297),teal=mat(0x327b85),line=mat(0xd2c1a1),light=mat(0xd9f1eb,null,{emissive:0x91d0cf,emissiveIntensity:.55});
  function box(x,y,w,d,h,m,solid=false,base=0){const o=new T.Mesh(new T.BoxGeometry(w/40,h/40,d/40),m);o.position.set(x/40,(base+h/2)/40,-y/40);o.receiveShadow=true;o.castShadow=solid;scene.add(o);if(solid)walls.push(o);return o}
  box(0,0,2112,2112,8,floor,true,-8);
+ // Low-profile inlaid pavement strips; decorative only.
+ for(const side of [-1,1]){box(side*970,0,8,1940,.4,teal,false,.04);box(0,side*970,1940,8,.4,teal,false,.04);}
  for(let i=0;i<auroraBlocks.length;i++){let [x,y,w,d,h]=auroraBlocks[i],facade=i%3===0?gold:i%3===1?blue:stone;const core=box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true);/* Surface-only decorative detail avoids overlapping coplanar solid geometry. */ for(let sign of [-1,1]){box(x,y+sign*d/2,w,.6,5,dark,false,h-5);box(x+sign*w/2,y,.6,d,5,dark,false,h-5);box(x,y+sign*d/2,w,.6,4,line,false,0);box(x+sign*w/2,y,.6,d,4,line,false,0);}}
  for(const side of [-1,1]){box(side*1040,0,32,2112,230,dark,true);box(0,side*1040,2112,32,230,dark,true);box(side*1040,0,32.7,2112,9,gold,false,221);box(0,side*1040,2112,32.7,9,gold,false,221);}
  // Original abstract skyline outside the playable boundary; purely decorative.
- for(let i=0;i<7;i++){let x=-1230+i*410;let h=440+(i%3)*140;box(x,1530,260,210,h,[gold,gold,roof,roof,blue,blue],false);box(x,1530,260.7,210.7,12,dark,false,h-12);}
- for(let side of [-1,1])for(let i=0;i<3;i++){let y=-720+i*720;let h=400+(i%2)*130;box(side*1450,y,220,300,h,[blue,blue,roof,roof,gold,gold],false);}
+ for(let i=0;i<7;i++){let x=-1230+i*410;let h=440+(i%3)*140;box(x,1530,260,210,h,[gold,gold,roof,roof,blue,blue],false);box(x,1530,260.7,210.7,12,dark,false,h-12);
+ // Abstract terraced skyline: alternating setbacks and glass crowns.
+ const crown=70+(i%3)*28;box(x+(i%2?22:-22),1530,176,144,crown,[blue,blue,roof,roof,blue,blue],false,h);
+ box(x+(i%2?22:-22),1530,177,145,7,gold,false,h+crown-7);
+ for(let side of [-1,1]){box(x+side*110,1424,8,1.6,h-20,gold,false,8);}
+ }
+ for(let side of [-1,1])for(let i=0;i<3;i++){let y=-720+i*720;let h=400+(i%2)*130;box(side*1450,y,220,300,h,[blue,blue,roof,roof,gold,gold],false);box(side*1450,y,152,216,64,[gold,gold,roof,roof,blue,blue],false,h);}
  for(let x=-896;x<=896;x+=128){box(x,0,1.3,2016,.5,line,false,.02);box(0,x,2016,1.3,.5,line,false,.02);}
  // Edge lights are visual-only, outside the player collision boundary.
  for(let side of [-1,1])for(let j=-768;j<=768;j+=256){box(side*1038,j,20,9,5,light,false,205);box(j,side*1038,9,20,5,light,false,205);}
+ // Sculptural light columns along the exterior silhouette, never in the playable space.
+ for(let i=0;i<5;i++){let x=-800+i*400;box(x,1190,30,30,270,stone,false);box(x,1190,34,34,14,light,false,270);}
  return walls;}
 };
 
