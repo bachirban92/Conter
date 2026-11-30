@@ -25,13 +25,15 @@ const auroraBlocks=[
  [-528,-352,224,224,710], [464,400,224,224,710],
  [-464,432,224,224,710], [528,-400,224,224,710],
  [0,0,176,176,72], [-176,-576,160,112,76], [176,576,160,112,76],
- [-784,128,112,208,104], [784,-128,112,208,104]
+ [-784,128,112,208,104], [784,-128,112,208,104],
+ // Original, asymmetrical exhibition halls, unrelated to the referenced site's arrangement.
+ [-1180,-570,260,320,245], [1100,600,280,240,190], [-300,1190,480,220,165]
 ];
-function auroraFree(p,duck=false){const [x,y,z]=p;if(p.length!==3||!p.every(Number.isFinite)||z<36||z>480||Math.abs(x)>1008||Math.abs(y)>1008)return false;return !auroraBlocks.some(([cx,cy,w,d,h])=>Math.abs(x-cx)<w/2+16&&Math.abs(y-cy)<d/2+16&&z-36<h);}
-function auroraNav(){const nodes=[],by=new Map(),step=48;for(let x=-960;x<=960;x+=step)for(let y=-960;y<=960;y+=step){if(!auroraFree([x,y,36]))continue;by.set(x+':'+y,nodes.length);nodes.push([x,y,36,0,[]])}for(const n of nodes)for(const [dx,dy] of [[step,0],[-step,0],[0,step],[0,-step]]){const j=by.get((n[0]+dx)+':'+(n[1]+dy));if(j==null)continue;let ok=true;for(let k=1;k<=12;k++){if(!auroraFree([n[0]+dx*k/12,n[1]+dy*k/12,36])){ok=false;break}}if(ok)n[4].push([j,0]);}return nodes}
+function auroraFree(p,duck=false){const [x,y,z]=p;if(p.length!==3||!p.every(Number.isFinite)||z<36||z>480||Math.abs(x)>1488||Math.abs(y)>1488)return false;return !auroraBlocks.some(([cx,cy,w,d,h])=>Math.abs(x-cx)<w/2+16&&Math.abs(y-cy)<d/2+16&&z-36<h);}
+function auroraNav(){const nodes=[],by=new Map(),step=48;for(let x=-1440;x<=1440;x+=step)for(let y=-1440;y<=1440;y+=step){if(!auroraFree([x,y,36]))continue;by.set(x+':'+y,nodes.length);nodes.push([x,y,36,0,[]])}for(const n of nodes)for(const [dx,dy] of [[step,0],[-step,0],[0,step],[0,-step]]){const j=by.get((n[0]+dx)+':'+(n[1]+dy));if(j==null)continue;let ok=true;for(let k=1;k<=12;k++){if(!auroraFree([n[0]+dx*k/12,n[1]+dy*k/12,36])){ok=false;break}}if(ok)n[4].push([j,0]);}return nodes}
 const auroraSpawns=[[-864,-864,36],[-432,-864,36],[0,-864,36],[432,-864,36],[864,-864,36],[-864,864,36],[-432,864,36],[0,864,36],[432,864,36],[864,864,36],[-864,-480,36],[864,480,36]];
-const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',slug:'digital-city',type:'procedural',online:true,mapView:{width:2240,height:2240,cx:0,cy:0},spawns:auroraSpawns,rescue:[0,864,36],extract:[0,-864,36],teamSide:(p,team)=>team==='CT'?p[1]<-600:p[1]>600,free:auroraFree,navigation:auroraNav,
- assets(){const mapcells=[];for(let x=-960;x<=960;x+=64)for(let y=-960;y<=960;y+=64)if(auroraFree([x,y,36]))mapcells.push([x,y,false]);return {start:auroraSpawns[0],textures:[],groups:[],atlases:[],ladders:[],brushes:[],crouchBrushes:[],planes:'',clips:'',head:-1,crouchHead:-1,mapcells}},
+const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',slug:'digital-city',type:'procedural',online:true,mapView:{width:3200,height:3200,cx:0,cy:0},spawns:auroraSpawns,rescue:[0,864,36],extract:[0,-864,36],teamSide:(p,team)=>team==='CT'?p[1]<-600:p[1]>600,free:auroraFree,navigation:auroraNav,
+ assets(){const mapcells=[];for(let x=-1440;x<=1440;x+=64)for(let y=-1440;y<=1440;y+=64)if(auroraFree([x,y,36]))mapcells.push([x,y,false]);return {start:auroraSpawns[0],textures:[],groups:[],atlases:[],ladders:[],brushes:[],crouchBrushes:[],planes:'',clips:'',head:-1,crouchHead:-1,mapcells}},
  build(T,scene){
  const walls=[],decorations=new Map();let seed=9174;const rnd=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
  function tex(paint,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=512;paint(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t}
@@ -57,18 +59,18 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(const {material,items} of batches.values()){const mesh=new T.InstancedMesh(unit,material,items.length);for(let i=0;i<items.length;i++){const [x,y,z,w,h,d]=items[i];matrix.makeScale(w,h,d);matrix.setPosition(x,y,z);mesh.setMatrixAt(i,matrix)}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.castShadow=false;scene.add(mesh)}
  scene.userData.auroraBatches=batches.size;
  }
- box(0,0,2112,2112,8,floor,true,-8);
+ box(0,0,3072,3072,8,floor,true,-8);
  const asphaltMat=mat(0xffffff,asphaltTex,{roughness:.97}),kerbMat=mat(0xd8cfbd),jointMat=mat(0x9b9384);
  // Flush perimeter paving bands; no changes to collision or navigation.
  for(const side of [-1,1]){
- box(side*1000,0,96,2112,.12,asphaltMat,false,.02);
- box(0,side*1000,1920,96,.12,asphaltMat,false,.02);
- box(side*950,0,5,1900,.15,kerbMat,false,.15);
- box(0,side*950,1900,5,.15,kerbMat,false,.15);
- for(let p=-900;p<=900;p+=80){box(side*950,p,5,.8,.17,jointMat,false,.16);box(p,side*950,.8,5,.17,jointMat,false,.16);}
+ box(side*1480,0,96,3072,.12,asphaltMat,false,.02);
+ box(0,side*1480,2880,96,.12,asphaltMat,false,.02);
+ box(side*1430,0,5,2860,.15,kerbMat,false,.15);
+ box(0,side*1430,2860,5,.15,kerbMat,false,.15);
+ for(let p=-900;p<=900;p+=80){box(side*1430,p,5,.8,.17,jointMat,false,.16);box(p,side*1430,.8,5,.17,jointMat,false,.16);}
  }
  // Low-profile inlaid pavement strips; decorative only.
- for(const side of [-1,1]){box(side*970,0,8,1940,.4,teal,false,.04);box(0,side*970,1940,8,.4,teal,false,.04);}
+ for(const side of [-1,1]){box(side*1450,0,8,2900,.4,teal,false,.04);box(0,side*1450,2900,8,.4,teal,false,.04);}
  // Original architectural language: shallow convex ribbon glazing, bronze surrounds and vertical fins.
  // The thin skin stays within the existing player clearance; no changes to navigable footprints.
  const litGold=[],litGlass=[],bronze=gold,roofMat=roof,cream=stone;
@@ -116,11 +118,11 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
 }
 
  // Distinct invented layout, with four identical towers at the existing fictional arena centers.
- for(let i=0;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];const isTower=i<4;const facade=isTower?gold:stone;
+ for(let i=0;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];const isTower=i<4;const facade=isTower?gold:i>=9?curtainGlass:stone;
  const collider=box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true);
  if(isTower){collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;tower(x/40,-y/40,w/40,d/40,h/40,y<0?Math.PI:0);}
  else if(i===4){box(x,y,w-.4,d-.4,1.2,stone,false,h);const basin=new T.Mesh(new T.CylinderGeometry(1.88,1.88,.035,48),water);basin.position.set(x/40,h/40+.035,-y/40);basin.receiveShadow=true;scene.add(basin);const rim=new T.Mesh(new T.TorusGeometry(1.9,.055,6,48),gold);rim.rotation.x=-Math.PI/2;rim.position.set(x/40,h/40+.065,-y/40);scene.add(rim);for(let sign of [-1,1]){box(x,y+sign*(d/2-5),w,10,3,stone,false,h);box(x+sign*(w/2-5),y,10,d,3,stone,false,h)}}
- else {box(x,y,w-.5,d-.5,1.4,i>=5?soil:roof,false,h);for(let sign of [-1,1]){box(x,y+sign*d/2,w,.6,5,gold,false,h-5);box(x+sign*w/2,y,.6,d,5,gold,false,h-5);}}
+ else if(i>=9){box(x,y,w+4,d+4,9,gold,false,h);box(x,y,w*.68,d*.70,24,roof,false,h+9);for(let sign of [-1,1])for(let k=-2;k<=2;k++){box(x+k*w/6,y+sign*d/2,3,3,h,stone,false);box(x+sign*w/2,y+k*d/6,3,3,h,stone,false);}} else {box(x,y,w-.5,d-.5,1.4,i>=5?soil:roof,false,h);for(let sign of [-1,1]){box(x,y+sign*d/2,w,.6,5,gold,false,h-5);box(x+sign*w/2,y,.6,d,5,gold,false,h-5);}}
  }
  // Landscaped perimeter and generic plaza planting. Trees sit on the existing solid planters or beyond the playable boundary.
  const trunkGeo=new T.CylinderGeometry(.65,1,1,8),palms=[],fronds=[],bands=[],crowns=[],shrubs=[],grasses=[];
@@ -130,15 +132,15 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(let k=0;k<15;k++){let t=k/15,n=(k+1)/15;const height=v=>.36*Math.sin(v*Math.PI)-.40*v*v;let wa=.12*Math.sin(Math.PI*t)+.015,wb=.12*Math.sin(Math.PI*n)+.002;leafTriangle([t,height(t),-wa],[n,height(n),-wb],[t,height(t),wa]);leafTriangle([t,height(t),wa],[n,height(n),-wb],[n,height(n),wb]);for(let sign of [-1,1]){let width=.24*Math.sin(Math.PI*(t+.03));leafTriangle([t,height(t),0],[Math.min(1,t+.13),height(n)-.035,sign*width],[n,height(n),0]);}}
  const leafGeo=new T.BufferGeometry();leafGeo.setAttribute('position',new T.Float32BufferAttribute(frondPositions,3));leafGeo.computeVertexNormals();leaf.side=T.DoubleSide;leafLight.side=T.DoubleSide;
  function palm(x,y,h,base=0){palms.push([x/40,(base+h/2)/40,-y/40,5/40,h/40,5/40]);for(let k=9;k<h;k+=10)bands.push([x/40,(base+k)/40,-y/40,.14,.028,.14]);crowns.push([x/40,(base+h)/40,-y/40,.24,.32,.24]);for(let i=0;i<22;i++){let ang=i*Math.PI*2/11+(i>=11?.25:0),scale=1.05+rnd()*.45;fronds.push([x/40,(base+h)/40+.03+(i>=11?.12:0),-y/40,scale,scale*(i>=11?1.5:.7),scale,-ang]);}}
- for(let i=5;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];palm(x,y,125,h);for(let k=0;k<8;k++){let a=k*Math.PI/4;shrubs.push([(x+Math.cos(a)*w*.30)/40,h/40+.19,-(y+Math.sin(a)*d*.30)/40,.29,.24,.29]);}for(let k=0;k<20;k++){let xx=x+(rnd()-.5)*w*.75,yy=y+(rnd()-.5)*d*.75;grasses.push([xx/40,h/40+.08,-yy/40,.13,.18+rnd()*.15,.13,rnd()*6.28]);}}
- for(let i=0;i<8;i++){let t=-900+i*255;palm(t,1140,150);palm(-1150,t,155);}
+ for(let i=5;i<9;i++){const [x,y,w,d,h]=auroraBlocks[i];palm(x,y,125,h);for(let k=0;k<8;k++){let a=k*Math.PI/4;shrubs.push([(x+Math.cos(a)*w*.30)/40,h/40+.19,-(y+Math.sin(a)*d*.30)/40,.29,.24,.29]);}for(let k=0;k<20;k++){let xx=x+(rnd()-.5)*w*.75,yy=y+(rnd()-.5)*d*.75;grasses.push([xx/40,h/40+.08,-yy/40,.13,.18+rnd()*.15,.13,rnd()*6.28]);}}
+ for(let i=0;i<8;i++){let t=-900+i*255;palm(t,1580,150);palm(-1580,t,155);}
  function plantBatch(geo,mat,items){const mesh=new T.InstancedMesh(geo,mat,items.length),matrix=new T.Matrix4(),quaternion=new T.Quaternion(),axis=new T.Vector3(0,1,0),p=new T.Vector3(),scale=new T.Vector3();for(let i=0;i<items.length;i++){const [x,y,z,w,h,d,ang=0]=items[i];quaternion.setFromAxisAngle(axis,ang);matrix.compose(p.set(x,y,z),quaternion,scale.set(w,h,d));mesh.setMatrixAt(i,matrix)}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.castShadow=false;scene.add(mesh)}
  plantBatch(trunkGeo,bark,palms);plantBatch(trunkGeo,dark,bands);plantBatch(leafGeo,leaf,fronds.filter((_,i)=>i%3!==0));plantBatch(leafGeo,leafLight,fronds.filter((_,i)=>i%3===0));
  const shrubGeo=new T.IcosahedronGeometry(1,0),grassGeo=new T.ConeGeometry(1,1,5);
  plantBatch(shrubGeo,leaf,shrubs);plantBatch(shrubGeo,leafLight,shrubs.filter((_,i)=>i%2===0).map(([x,y,z,w,h,d])=>[x+.12,y+.1,z,w*.7,h*.8,d*.7]));
  plantBatch(grassGeo,leafLight,grasses);plantBatch(shrubGeo,bark,crowns);
  // Road and garden context remain outside the world boundary; lower edge band is the existing solid boundary.
- for(const side of [-1,1]){box(side*1040,0,32,2112,230,stone,true);box(0,side*1040,2112,32,230,stone,true);box(side*1040,0,32.7,2112,8,gold,false,222);box(0,side*1040,2112,32.7,8,gold,false,222);}
+ for(const side of [-1,1]){box(side*1520,0,32,3072,230,stone,true);box(0,side*1520,3072,32,230,stone,true);box(side*1520,0,32.7,3072,8,gold,false,222);box(0,side*1520,3072,32.7,8,gold,false,222);}
  // A compact sculptural fountain on the pre-existing central solid; fine streams remain cosmetic.
  const jetMat=mat(0xc5edff,null,{transparent:true,opacity:.64,roughness:.18,emissive:0x325c71,emissiveIntensity:.25}),jetGeo=new T.CylinderGeometry(.012,.023,1,8),jets=[];
  water.roughness=.12;water.metalness=.35;water.envMapIntensity=1.2;
@@ -150,7 +152,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  scene.userData.cityWaterTick=(t)=>{if(t>=lastWater&&t-lastWater<1/24)return;lastWater=t;for(let i=0;i<jets.length;i++){const [x,y,z,w,h,d]=jets[i],height=h*(1+.18*Math.sin(t*2.5+i*.7));fm.makeScale(w,height,d);fm.setPosition(x,72/40+height/2,z);fountain.setMatrixAt(i,fm)}fountain.instanceMatrix.needsUpdate=true;for(let i=0;i<ripples.length;i++){const p=(t*.35+i/3)%1; ripples[i].scale.setScalar(.25+p*1.35);ripples[i].material.opacity=.24*(1-p);}};
  scene.userData.cityWaterTick(0);
  const road=mat(0x515c62),grass=mat(0x6a8050);
- for(let side of [-1,1]){box(side*1220,0,340,2800,2,road,false,-2);box(0,side*1220,2800,340,2,road,false,-2);box(side*1110,0,72,2100,2,grass,false,0);box(0,side*1110,2100,72,2,grass,false,0);}
+ for(let side of [-1,1]){box(side*1700,0,340,3700,2,road,false,-2);box(0,side*1700,3700,340,2,road,false,-2);box(side*1580,0,72,3100,2,grass,false,0);box(0,side*1580,3100,72,2,grass,false,0);}
  // Invented distant skyline, outside the playable environment.
  const distantStone=mat(0xb9b8ad),distantGlass=mat(0x8299a7,glass,{roughness:.6}),distantRoof=mat(0x92999c);
  for(let side of [-1,1])for(let i=0;i<8;i++){const p=-2400+i*690,h=350+Math.floor(rnd()*650),w=200+rnd()*170,d=190+rnd()*120;
@@ -160,11 +162,11 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  }
  // Decorative street furniture on existing planter surfaces and outside playable bounds.
  const furnitureMetal=mat(0x535b60,null,{metalness:.4,roughness:.42}),seatWood=mat(0x98734c,null,{roughness:.65}),lampLens=mat(0xfff3d8,null,{emissive:0xffe3ad,emissiveIntensity:.35});
- for(let i=5;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];
+ for(let i=5;i<9;i++){const [x,y,w,d,h]=auroraBlocks[i];
  for(const sign of [-1,1]){const yy=y+sign*(d/2-10);box(x,yy,w*.62,12,4,stone,false,h);for(let k=-2;k<=2;k++)box(x,yy+k*2,w*.62,1.6,1.1,seatWood,false,h+4);}
  }
  for(const side of [-1,1])for(let p=-850;p<=850;p+=340){
- const x=side*1100,y=p;box(x,y,5,5,150,furnitureMetal,false);box(x,y,26,7,4,furnitureMetal,false,146);box(x,y,22,5,1.5,lampLens,false,145);
+ const x=side*1580,y=p;box(x,y,5,5,150,furnitureMetal,false);box(x,y,26,7,4,furnitureMetal,false,146);box(x,y,22,5,1.5,lampLens,false,145);
  box(x+side*12,y+42,12,12,28,furnitureMetal,false);box(x+side*12,y+42,13,13,2,stone,false,28);
  }
  // Keep the skyline open to the sky; no inherited photographic city background.
