@@ -15,7 +15,7 @@ function beirutNav(){const nodes=[],by=new Map(),step=48;for(let x=-1104;x<=1104
 export const beirut={id:'old-beirut',name:'Old Beirut',label:'OLD BEIRUT',type:'procedural',online:true,mapView:{width:2400,height:2400,cx:0,cy:0},spawns:beirutSpawns,rescue:[0,864,36],extract:[0,-864,36],teamSide:(p,t)=>t==='CT'?p[1]<-600:p[1]>600,free:beirutFree,navigation:beirutNav,
  assets(){const mapcells=[];for(let x=-1088;x<=1088;x+=64)for(let y=-1088;y<=1088;y+=64)if(beirutFree([x,y,36]))mapcells.push([x,y,false]);return {start:beirutSpawns[0],textures:[],groups:[],atlases:[],ladders:[],brushes:[],crouchBrushes:[],planes:'',clips:'',head:-1,crouchHead:-1,mapcells};},
  build(T,scene){
- const walls=[],batches=new Map();let seed=1963;const rnd=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
+ const walls=[],batches=new Map(),facadeBatches=new Map();let seed=1963;const rnd=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
  function tex(paint,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=256;paint(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t;}
  function masonry(base){return tex(g=>{g.fillStyle='#887a64';g.fillRect(0,0,256,256);for(let y=0;y<256;y+=24)for(let x=-40;x<256;x+=48){const k=(y/24)%2?24:0,v=Math.floor(rnd()*26)-13;g.fillStyle='rgb('+base.map(n=>Math.max(0,Math.min(255,n+v))).join(',')+')';g.fillRect(x+k+1,y+1,46,22);}for(let i=0;i<9000;i++){g.fillStyle=rnd()<.5?'#ffffff16':'#47372518';g.fillRect(rnd()*256,rnd()*256,1,1);}},3,3);}
  const streetTex=tex(g=>{g.fillStyle='#666664';g.fillRect(0,0,256,256);for(let i=0;i<14000;i++){const a=80+Math.floor(rnd()*60);g.fillStyle='rgb('+a+','+a+','+(a-2)+')';g.fillRect(rnd()*256,rnd()*256,1,1);}},12,12);
@@ -31,7 +31,8 @@ export const beirut={id:'old-beirut',name:'Old Beirut',label:'OLD BEIRUT',type:'
  for(let s of [-1,1]){box(s*1160,0,36,2320,156,stone[1],0,true);box(0,s*1160,2320,36,156,stone[1],0,true);}
  // Arched recessed-looking windows, carved surrounds, wooden shutters and iron balconies.
  const archShape=new T.Shape();archShape.moveTo(-.43,0);archShape.lineTo(.43,0);archShape.lineTo(.43,.75);archShape.absarc(0,.75,.43,0,Math.PI,false);archShape.lineTo(-.43,0);const archGeo=new T.ShapeGeometry(archShape);
- const outerArch=new T.Shape();outerArch.moveTo(-.50,0);outerArch.lineTo(.50,0);outerArch.lineTo(.50,.75);outerArch.absarc(0,.75,.50,0,Math.PI,false);outerArch.lineTo(-.50,0);const frameGeo=new T.ShapeGeometry(outerArch);
+ const outerArch=new T.Shape();outerArch.moveTo(-.50,0);outerArch.lineTo(.50,0);outerArch.lineTo(.50,.75);outerArch.absarc(0,.75,.50,0,Math.PI,false);outerArch.lineTo(-.50,0);const frameGeo=new T.ShapeGeometry(outerArch),shutterGeo=new T.BoxGeometry(.26,1.14,.06);
+ function facadePiece(geo,mat,x,y,z,ry){const key=geo.uuid+':'+mat.uuid;let b=facadeBatches.get(key);if(!b){b={geo,mat,items:[]};facadeBatches.set(key,b);}b.items.push([x,y,z,ry]);}
  for(let i=0;i<beirutBuildings.length;i++){
  const [x,y,w,d,h,v]=beirutBuildings[i],facade=stone[v],trim=cream;
  box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],0,true);
@@ -44,8 +45,8 @@ export const beirut={id:'old-beirut',name:'Old Beirut',label:'OLD BEIRUT',type:'
  const columns=Math.max(2,Math.floor(f.span/68));
  for(let floor=0;floor<Math.floor((h-24)/64);floor++)for(let j=0;j<columns;j++){
  const offset=(j-(columns-1)/2)*f.span/columns/40,xx=f.x/40+(alongX?offset:0),zz=-f.y/40+(alongX?0:offset),yy=(floor*64+14)/40;
- mesh(frameGeo,trim,xx+normalX*.016,yy,zz+normalZ*.016,f.rot);mesh(archGeo,windowMat,xx+normalX*.024,yy+.04,zz+normalZ*.024,f.rot);
- if(floor>0){for(const s of [-1,1]){const ox=alongX?s*.58:normalX*.04,oz=alongX?normalZ*.04:s*.58;const shutter=mesh(new T.BoxGeometry(.26,1.14,.06),shutters[v],xx+ox,yy+.57,zz+oz,f.rot);}}
+ facadePiece(frameGeo,trim,xx+normalX*.016,yy,zz+normalZ*.016,f.rot);facadePiece(archGeo,windowMat,xx+normalX*.024,yy+.04,zz+normalZ*.024,f.rot);
+ if(floor>0){for(const s of [-1,1]){const ox=alongX?s*.58:normalX*.04,oz=alongX?normalZ*.04:s*.58;facadePiece(shutterGeo,shutters[v],xx+ox,yy+.57,zz+oz,f.rot);}}
  }
  }
  // Traditional terracotta hipped roofs, with a visible overhanging stone cornice.
@@ -64,7 +65,7 @@ export const beirut={id:'old-beirut',name:'Old Beirut',label:'OLD BEIRUT',type:'
  for(const [x,y] of [[-170,-178],[170,178],[-170,178],[170,-178]]){mesh(new T.CylinderGeometry(.08,.15,1.7,8),wood,x/40,.85,-y/40);mesh(new T.SphereGeometry(.64,9,7),leaf,x/40,2.05,-y/40);mesh(new T.SphereGeometry(.5,9,7),leaf2,x/40+.28,2.35,-y/40-.14);}
  for(const [x,y] of [[-200,-200],[200,-200],[-200,200],[200,200],[-1060,-350],[1060,350]]){mesh(new T.CylinderGeometry(.045,.065,2.8,8),iron,x/40,1.4,-y/40);mesh(new T.SphereGeometry(.14,10,8),light,x/40,2.82,-y/40);}
  const signs=['CAFÉ','مقهى','BOULANGERIE','مخبز','LIBRAIRIE','دكان'];for(let i=0;i<beirutBuildings.length;i++){const [x,y,w,d]=beirutBuildings[i],side=y<0?1:-1,can=document.createElement('canvas');can.width=256;can.height=64;const g=can.getContext('2d');g.fillStyle=['#38594e','#8a4c36','#263e51'][i%3];g.fillRect(0,0,256,64);g.strokeStyle='#e2cba4';g.lineWidth=4;g.strokeRect(4,4,248,56);g.fillStyle='#fff0cf';g.font='bold 23px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(signs[i%signs.length],128,32);const t=new T.CanvasTexture(can);t.colorSpace=T.SRGBColorSpace;mesh(new T.PlaneGeometry(2.5,.62),new T.MeshBasicMaterial({map:t,side:T.DoubleSide}),x/40,1.98,-(y+side*(d/2+1))/40,side===1?Math.PI:0);}
- const matrix=new T.Matrix4();for(const [m,items] of batches){const inst=new T.InstancedMesh(unit,m,items.length);for(let i=0;i<items.length;i++){const [x,y,z,w,h,d]=items[i];matrix.makeScale(w,h,d);matrix.setPosition(x,y,z);inst.setMatrixAt(i,matrix);}inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.receiveShadow=true;scene.add(inst);}
+ const matrix=new T.Matrix4();for(const {geo,mat,items} of facadeBatches.values()){const inst=new T.InstancedMesh(geo,mat,items.length);for(let i=0;i<items.length;i++){const [x,y,z,a]=items[i];matrix.makeRotationY(a);matrix.setPosition(x,y,z);inst.setMatrixAt(i,matrix);}inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.receiveShadow=true;scene.add(inst);}for(const [m,items] of batches){const inst=new T.InstancedMesh(unit,m,items.length);for(let i=0;i<items.length;i++){const [x,y,z,w,h,d]=items[i];matrix.makeScale(w,h,d);matrix.setPosition(x,y,z);inst.setMatrixAt(i,matrix);}inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.receiveShadow=true;scene.add(inst);}
  return walls;
  }
 };
