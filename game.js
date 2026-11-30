@@ -1,4 +1,4 @@
-import {selectMap} from './map-registry.js?v=4';
+import {selectMap} from './map-registry.js?v=5';
 const mapConfig=selectMap(location.href);let mapWallMeshes=null;
 
 const $=id=>document.getElementById(id),data=JSON.parse($('assets').textContent);const stores=[{name:'DEPOT / 01',type:'Streetwear',p:[-1080,864,36],products:[['Workwear jacket',79],['Cargo trousers',54],['Canvas sneakers',68]]},{name:'SIGNAL / 02',type:'Electronics',p:[-792,1920,36],products:[['Studio headphones',89],['Mechanical keyboard',72],['Portable speaker',45]]},{name:'CRATE / 03',type:'Accessories',p:[360,1536,36],products:[['Utility backpack',55],['Canvas cap',18],['Everyday wallet',24]]},{name:'BREAK / 04',type:'Coffee & lifestyle',p:[360,2496,164],products:[['Coffee beans',14],['Cookie box',8],['Ceramic mug',16]]},{name:'ARCHIVE / 05',type:'Collectibles',p:[-312,2784,372],products:[['Display figure',38],['Art print',12],['Collector edition',29]]}];const fixtures=[{p:[-1080,964,36],a:0,w:3.0,d:1.15},{p:[-792,2020,36],a:0,w:3.0,d:1.15},{p:[360,1436,36],a:Math.PI,w:3.0,d:1.15},{p:[304,2496,164],a:Math.PI/2,w:1.35,d:.52},{p:[-368,2784,372],a:Math.PI/2,w:1.35,d:.52}];let selected=0,bag=[],pos=data.start.slice(),yaw=0,pitch=0,third=true,quality=1,move={x:0,y:0},keys=new Set(),T,scene,camera,renderer,player,worldReady=false,last=0,raf,markers=[],people=[],velocity=0;const start=data.start.slice();let crouched=false,duckToggle=false,jumpQueued=false,grounded=false,climbing=false,ladderLock=0,crouchBlend=0;let inside=-1,outsidePose=null,streetScene=null,roomScene=null,roomBlocks=[],roomTargets=[],roomProducts=[],roomFocus=-1;
@@ -940,7 +940,7 @@ function netRemove(peer){
  disposeAvatar(actor);
 }
 function netStatus(msg){$('netStatus').textContent=msg;}
-function netState(){return {p:pos.map(x=>Math.round(x*10)/10),yaw:Math.round(yaw*1000)/1000,duck:!!crouched,jump:!grounded&&!climbing,speed:Math.min(8,Math.max(0,movingSpeed||0)),outfit,face:profile.face,look:cleanLook(profile.look),weapon:weaponIndex,shot:netShot,reloading:!!reloadUntil,name:profile.name,round:matchRound,rescue:rescueRequested,events:netEvents.slice(0,8)};}
+function netState(){return {map:mapConfig.id,p:pos.map(x=>Math.round(x*10)/10),yaw:Math.round(yaw*1000)/1000,duck:!!crouched,jump:!grounded&&!climbing,speed:Math.min(8,Math.max(0,movingSpeed||0)),outfit,face:profile.face,look:cleanLook(profile.look),weapon:weaponIndex,shot:netShot,reloading:!!reloadUntil,name:profile.name,round:matchRound,rescue:rescueRequested,events:netEvents.slice(0,8)};}
 function netQueue(target){
  if(netRoom&&!dead){netEvents.push({seq:netShot,weapon:weaponIndex,target:target||null});if(netEvents.length>24)netEvents.splice(0,netEvents.length-24);}
 }
@@ -998,7 +998,7 @@ function netFrame(dt,now){
 function netExitLocal(){
  if(!netRoom)return;
  netRoom=null;netEvents=[];matchMode=localMode;matchWinner=null;matchWaiting=false;matchCarrier=null;netAccept([]);bots.push(...netPausedBots);netPausedBots=[];for(const b of bots){b.actor.visible=b.hp>0;resetBotNav(b);b.thinkAt=0;}
- $('engine').textContent='V0.17 · 6 AI OPPONENTS';$('netCount').textContent='Matches';$('netInvite').hidden=true;$('netLeave').hidden=true;
+ $('engine').textContent=mapConfig.label+' · 6 AI OPPONENTS';$('netCount').textContent='Matches';$('netInvite').hidden=true;$('netLeave').hidden=true;
  $('netCreate').disabled=false;$('netJoin').disabled=false;$('reset').disabled=false;$('matchSelect').disabled=false;$('localStart').disabled=false;$('matchSelect').value=localMode;$('matchSelect').onchange();startLocalMatch(localMode);
  const url=new URL(location.href);url.searchParams.delete('room');history.replaceState(null,'',url);
 }
@@ -1007,14 +1007,15 @@ async function netJoin(code){
  if(!worldReady){netStatus('Wait until the arena finishes loading.');return;}
  if(netBusy||netRoom)return;netBusy=true;$('netCreate').disabled=$('netJoin').disabled=true;
  try{
-  netStatus('Connecting to room…');netModule||=await import('./multiplayer.js?v=modes1');
+  netStatus('Connecting to room…');netModule||=await import('./multiplayer.js?v=maps1');
   netSession||=netModule.createSession(netAccept,msg=>{netStatus(msg);if(msg.startsWith('Disconnected'))netExitLocal();});
   const value=code?netModule.roomCode(code):null;if(code&&!value)throw Error('Paste a valid invite link or room code.');
-  const joined=await netSession.join(value,netState,$('matchSelect').value);if(!joined)throw Error('Connection cancelled.');const room=joined.room;
+  if(value&&code){let inviteMap;try{inviteMap=new URL(code).searchParams.get('map')||'assault'}catch{}if(inviteMap&&inviteMap!==mapConfig.id){if(!['assault','prism','aurora'].includes(inviteMap))throw Error('Unknown invitation map');const u=new URL(location.href);u.search='';u.searchParams.set('map',inviteMap);u.searchParams.set('room',value);location.assign(u.href);return;}}
+  const joined=await netSession.join(value,netState,$('matchSelect').value,mapConfig.id);if(!joined)throw Error('Connection cancelled.');const room=joined.room;
   netRoom=room;matchMode=joined.mode||'ffa';myTeam=joined.team||'CT';matchRound=joined.round||0;matchWaiting=matchMode==='classic';matchWinner=null;matchCarrier=null;matchScores={ct:0,t:0};rescueRequested=false;netPausedBots=bots.splice(0);for(const b of netPausedBots)b.actor.visible=false;
   stats={kills:0,deaths:0};feed=[];hotspots=[];netShot=0;netEvents=[];netLastHit=0;respawnPlayer(true);$('reset').disabled=true;
   const spawns=getSpawns();if(spawns.length){pos=matchMode==='ffa'?spawns[Math.floor(Math.random()*spawns.length)].slice():teamSpawn(myTeam,Math.floor(Math.random()*spawns.length));resetMotion();}
-  $('engine').textContent='ONLINE ROOM · '+matchName().toUpperCase();$('matchSelect').value=matchMode;$('matchSelect').disabled=true;$('localStart').disabled=true;$('netInvite').hidden=false;$('netLeave').hidden=false;$('netCode').value=netModule.inviteLink(room);
+  $('engine').textContent=mapConfig.label+' · ONLINE · '+matchName().toUpperCase();$('matchSelect').value=matchMode;$('matchSelect').disabled=true;$('localStart').disabled=true;$('netInvite').hidden=false;$('netLeave').hidden=false;$('netCode').value=netModule.inviteLink(room,mapConfig.id);
   $('netCount').textContent='Online · 1/8';$('netPlayers').textContent='In room: '+profile.name;
   netStatus('Room ready. Share the invite link.');$('netPanel').hidden=true;
  }catch(err){netStatus(err.message);if(netRoom){await netSession?.leave();netExitLocal();}else{$('netCreate').disabled=$('netJoin').disabled=false;}}
