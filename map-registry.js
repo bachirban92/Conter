@@ -22,7 +22,7 @@ const prism={id:'prism',name:'Prism',label:'PRISM',type:'procedural',online:true
 // A wholly original science-fiction exhibition arena. Not a real district or office site.
 // Shared engine coordinates are 40 units per metre; collision and visible geometry share the same definitions.
 // Original invented district composition; not a surveyed or real-world facility layout.
-const auroraBlocks=[[-392,-310,370,370,780],[380,350,370,370,780],[-380,360,370,370,780],[405,-300,370,370,780],[0,0,176,176,72],[-100,-610,200,120,76],[110,610,200,120,76],[-790,128,140,240,104],[790,-128,140,240,104],[-1879,-490,563,460,245],[1863,520,563,430,210],[-567,1190,755,360,185],[-1879,470,563,370,210],[1895,-600,512,300,180],[680,-1220,666,300,205],[-1928,-1180,384,280,100],[-907,-1250,358,220,95],[1733,-1190,435,290,110],[-1912,1110,435,280,85],[1831,1150,486,280,100],[680,1250,384,220,85],[1928,-40,448,220,115],[-1928,-10,435,220,95],[0,-1130,320,210,78],[0,350,224,160,82]];
+const auroraBlocks=[[300,-365,420,420,780],[1180,405,420,420,780],[300,405,420,420,780],[1180,-365,420,420,780],[740,20,176,176,72],[-130,-850,200,120,76],[780,1010,200,120,76],[-250,140,140,240,104],[1650,40,140,240,104],[-1820,-650,540,380,245],[-1700,620,540,420,210],[-650,1130,650,400,185],[-2100,100,400,360,210],[-850,-1150,590,320,180],[-1000,570,440,340,205],[-2000,-1190,480,250,100],[-1850,1190,480,280,95],[1990,-550,450,360,110],[2050,550,480,340,85],[1700,1160,480,280,100],[380,1220,450,250,85],[420,-1220,480,300,115],[1780,-1200,480,280,95],[-1220,-470,460,390,78],[2250,25,320,360,82]];
 function auroraFree(p,duck=false){const [x,y,z]=p;if(p.length!==3||!p.every(Number.isFinite)||z<36||z>480||Math.abs(x)>2512||Math.abs(y)>1488)return false;return !auroraBlocks.some(([cx,cy,w,d,h])=>Math.abs(x-cx)<w/2+16&&Math.abs(y-cy)<d/2+16&&z-36<h);}
 function auroraNav(){const nodes=[],by=new Map(),step=48;for(let x=-2496;x<=2496;x+=step)for(let y=-1440;y<=1440;y+=step){if(!auroraFree([x,y,36]))continue;by.set(x+':'+y,nodes.length);nodes.push([x,y,36,0,[]])}for(const n of nodes)for(const [dx,dy] of [[step,0],[-step,0],[0,step],[0,-step]]){const j=by.get((n[0]+dx)+':'+(n[1]+dy));if(j==null)continue;let ok=true;for(let k=1;k<=12;k++){if(!auroraFree([n[0]+dx*k/12,n[1]+dy*k/12,36])){ok=false;break}}if(ok)n[4].push([j,0]);}return nodes}
 const auroraSpawns=[[-864,-864,36],[-432,-864,36],[0,-864,36],[432,-864,36],[864,-864,36],[-864,864,36],[-432,864,36],[0,864,36],[432,864,36],[864,864,36],[-864,-480,36],[864,480,36]];
@@ -31,7 +31,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  build(T,scene){
  const walls=[],decorations=new Map();let seed=9174;const rnd=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
  function tex(paint,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=512;paint(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t}
- const pavement=tex(g=>{g.fillStyle='#a49e91';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=64)for(let x=0;x<512;x+=64){let v=165+Math.floor(rnd()*15);g.fillStyle='rgb('+(v+8)+','+(v+5)+','+v+')';g.fillRect(x+1,y+1,62,62);}for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=128){g.fillStyle='#92938c';g.beginPath();g.moveTo(x+16,y+16);g.lineTo(x+112,y+64);g.lineTo(x+16,y+112);g.lineTo(x+42,y+64);g.closePath();g.fill();}for(let i=0;i<18000;i++){g.fillStyle=rnd()>.5?'#ffffff14':'#665a4518';g.fillRect(rnd()*512,rnd()*512,1,1)}},6,6);
+ const pavement=tex(g=>{g.fillStyle='#a7a093';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=32)for(let x=0;x<512;x+=64){let v=175+Math.floor(rnd()*13);g.fillStyle='rgb('+(v+7)+','+(v+4)+','+v+')';g.fillRect(x+1,y+1,62,30);}for(let i=0;i<10000;i++){g.fillStyle=rnd()>.5?'#ffffff14':'#665a4518';g.fillRect(rnd()*512,rnd()*512,1,1)}},18,12);
  const asphaltTex=tex(g=>{g.fillStyle='#55595a';g.fillRect(0,0,512,512);for(let i=0;i<42000;i++){let v=65+Math.floor(rnd()*55);g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(rnd()*512,rnd()*512,1+rnd()*2,1+rnd())}},12,2);
  // Revision 25: matched metallic panel color and relief textures.
  const paintPanels=(g,bump=false)=>{g.fillStyle=bump?'#303030':'#53452f';g.fillRect(0,0,512,512);for(let y=-32;y<=544;y+=32)for(let x=-64;x<=576;x+=64){const cx=x+((y/32)%2?32:0),cy=y;g.beginPath();g.moveTo(cx,cy-29);g.lineTo(cx+29,cy);g.lineTo(cx,cy+29);g.lineTo(cx-29,cy);g.closePath();if(bump)g.fillStyle='#bcbcbc';else{const grad=g.createLinearGradient(cx-29,cy-29,cx+29,cy+29);grad.addColorStop(0,'#e1c17d');grad.addColorStop(.5,'#b89a60');grad.addColorStop(1,'#98763e');g.fillStyle=grad;}g.fill();g.strokeStyle=bump?'#ededed':'#f0d39a';g.lineWidth=1.4;g.stroke();g.save();g.clip();g.fillStyle=bump?'#555555':'#635035';for(let j=-28;j<=28;j+=4)for(let k=-28;k<=28;k+=4){g.beginPath();g.arc(cx+k,cy+j,0.85,0,Math.PI*2);g.fill();}g.restore();}};
@@ -60,7 +60,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  box(0,0,5120,3072,8,floor,true,-8);
  // Continuous ground composition, with three flush stone forecourts and promenade bands.
  const courtStone=mat(0xe5d9c4,pavement,{roughness:.75}),courtTrim=mat(0xa69a84),courtGreen=mat(0x687e54);
- for(const [x,y,w,d] of [[0,0,590,225],[-560,0,290,180],[620,0,290,180]]){
+ for(const [x,y,w,d] of [[-1120,65,890,420],[740,20,570,225],[780,1010,420,210]]){
  box(x,y,w,d,.16,courtStone,false,.04);
  for(const sign of [-1,1]){box(x,y+sign*d/2,w,5,.16,courtTrim,false,.22);box(x+sign*w/2,y,5,d,.16,courtTrim,false,.22);}
  }
@@ -78,7 +78,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(let y=-1260;y<=1260;y+=420)box(side*2600,y,76,46,.30,gardenPaving,false,.30);
  }
  // Ground-level garden inlays selected from clear existing surface space; no new obstacles.
- const flatGardenCandidates=[[-980,-950,180,96],[980,920,160,96],[-530,840,170,75],[550,-850,180,80],[-990,0,80,110],[990,0,80,110],[-120,790,135,65],[120,-790,135,65]];
+ const flatGardenCandidates=[[-1490,90,180,95],[-800,65,180,95],[-1120,270,300,50],[-1120,-145,300,50],[740,-185,150,60],[740,230,150,60],[1450,-830,240,90],[-340,790,160,70],[340,790,160,70],[-230,-270,140,80]];
  for(const [x,y,w,d] of flatGardenCandidates){
  if(auroraBlocks.some(([a,b,u,v])=>Math.abs(x-a)<(w+u)/2+20&&Math.abs(y-b)<(d+v)/2+20))continue;
  box(x,y,w,d,.18,limestone,false,.04);
@@ -99,7 +99,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  box(x+sign*(w/2+8),y,2,d+18,.15,limestone,false,.18);
  }
  }
- for(const [x,y,w,d] of [[0,0,590,225],[-560,0,290,180],[620,0,290,180]]){
+ for(const [x,y,w,d] of [[-1120,65,890,420],[740,20,570,225],[780,1010,420,210]]){
  for(let offset=-w/2+20;offset<w/2;offset+=40)box(x+offset,y,1.3,d-16,.08,goldInlay,false,.4);
  for(let offset=-d/2+20;offset<d/2;offset+=40)box(x,y+offset,w-16,1.3,.08,goldInlay,false,.4);
  }
@@ -226,7 +226,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  // Distinct invented layout, with four identical towers at the existing fictional arena centers.
  for(let i=0;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];const isTower=i<4;const facade=isTower?gold:i>=9&&i<15?curtainGlass:stone;
  const collider=box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true);
- if(isTower){collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;tower(x/40,-y/40,w/40,d/40,h/40,x<0?Math.PI/2:-Math.PI/2);}
+ if(isTower){collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;tower(x/40,-y/40,w/40,d/40,h/40,x<740?Math.PI/2:-Math.PI/2);}
  else if(i===4){box(x,y,w-.4,d-.4,1.2,stone,false,h);const basin=new T.Mesh(new T.CylinderGeometry(1.88,1.88,.035,48),water);basin.position.set(x/40,h/40+.035,-y/40);basin.receiveShadow=true;scene.add(basin);const rim=new T.Mesh(new T.TorusGeometry(1.9,.075,8,64),tileMat);rim.rotation.x=-Math.PI/2;rim.position.set(x/40,h/40+.065,-y/40);scene.add(rim);const lightRing=new T.Mesh(new T.TorusGeometry(1.80,.017,5,64),basinGlow);lightRing.rotation.x=-Math.PI/2;lightRing.position.set(x/40,h/40+.058,-y/40);scene.add(lightRing);for(let sign of [-1,1]){box(x,y+sign*(d/2-5),w,10,3,stone,false,h);box(x+sign*(w/2-5),y,10,d,3,stone,false,h)}}
  else if(i>=9){
  const mid=i<15,pavilion=i>=23,style=(i-9)%3;
@@ -338,8 +338,9 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  water.roughness=.075;water.metalness=.48;water.envMapIntensity=1.45;
  for(let i=0;i<20;i++){let ang=i*Math.PI*2/20,height=.78+(i%4)*.26;jets.push([Math.cos(ang)*1.25,72/40+height/2,Math.sin(ang)*1.25,1,height,1]);}jets.push([0,72/40+1,0,1.5,2,1.5]);
  const fountain=new T.InstancedMesh(jetGeo,jetMat,jets.length),fm=new T.Matrix4();
+ const [fountainX,fountainY]=auroraBlocks[4];fountain.position.set(fountainX/40,0,-fountainY/40);
  const rippleMat=new T.MeshBasicMaterial({color:0xc0e7ee,transparent:true,opacity:.24,depthWrite:false});
- const ripples=[];for(let i=0;i<3;i++){const ring=new T.Mesh(new T.TorusGeometry(1,.012,5,48),rippleMat.clone());ring.rotation.x=-Math.PI/2;ring.position.y=72/40+.075;scene.add(ring);ripples.push(ring);}
+ const ripples=[];for(let i=0;i<3;i++){const ring=new T.Mesh(new T.TorusGeometry(1,.012,5,48),rippleMat.clone());ring.rotation.x=-Math.PI/2;ring.position.set(fountainX/40,72/40+.075,-fountainY/40);scene.add(ring);ripples.push(ring);}
  fountain.frustumCulled=false;scene.add(fountain);let lastWater=-1;
  scene.userData.cityWaterTick=(t)=>{if(t>=lastWater&&t-lastWater<1/24)return;lastWater=t;for(let i=0;i<jets.length;i++){const [x,y,z,w,h,d]=jets[i],height=h*(1+.18*Math.sin(t*2.5+i*.7));fm.makeScale(w,height,d);fm.setPosition(x,72/40+height/2,z);fountain.setMatrixAt(i,fm)}fountain.instanceMatrix.needsUpdate=true;for(let i=0;i<ripples.length;i++){const p=(t*.35+i/3)%1; ripples[i].scale.setScalar(.18+p*1.58);ripples[i].material.opacity=.24*(1-p);}};
  // Revision 28: layered water highlights and decorative fountain nozzles.
@@ -347,7 +348,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  rippleTexture.colorSpace=T.NoColorSpace;water.bumpMap=rippleTexture;water.bumpScale=.025;water.needsUpdate=true;
  const nozzleMat=mat(0x9c8967,null,{metalness:.65,roughness:.32});
  const nozzles=new T.InstancedMesh(new T.CylinderGeometry(.055,.075,.045,12),nozzleMat,jets.length);
- const nozzleMatrix=new T.Matrix4();jets.forEach(([x,y,z],i)=>{nozzleMatrix.makeTranslation(x,72/40+.045,z);nozzles.setMatrixAt(i,nozzleMatrix);});nozzles.instanceMatrix.needsUpdate=true;scene.add(nozzles);
+ const nozzleMatrix=new T.Matrix4();jets.forEach(([x,y,z],i)=>{nozzleMatrix.makeTranslation(x,72/40+.045,z);nozzles.setMatrixAt(i,nozzleMatrix);});nozzles.instanceMatrix.needsUpdate=true;nozzles.position.set(fountainX/40,0,-fountainY/40);scene.add(nozzles);
  const waterTickPrevious=scene.userData.cityWaterTick;
  scene.userData.cityWaterTick=t=>{waterTickPrevious(t);rippleTexture.offset.set((t*.018)%1,(t*.012)%1);};
  scene.userData.cityWaterTick(0);
@@ -371,7 +372,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const domeGold=mat(0xb88d49,null,{metalness:.42,roughness:.32,side:T.DoubleSide,emissive:0xb78339,emissiveIntensity:.06});
  const domeFrame=mat(0xd3b577,null,{metalness:.60,roughness:.33,emissive:0xc99a49,emissiveIntensity:.05});
  for(const i of [23]){
- const [x,y,w,d,h]=auroraBlocks[i],rx=w*.46/40,rz=d*.46/40,hh=85/40;
+ const [x,y,w,d,h]=auroraBlocks[i],rx=w*.46/40,rz=d*.46/40,hh=150/40;
  const dome=new T.Mesh(new T.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),domeGold);
  dome.scale.set(rx,hh,rz);dome.position.set(x/40,(h+14)/40,-y/40);scene.add(dome);
  for(let j=0;j<12;j++){
@@ -386,9 +387,9 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  }
  }
  // Four integrated canopies and a distinct barrel-roof exhibition hall.
- for(const i of [15,17,19,22,24]){
+ for(const i of [17,18,19,22,24]){
  const [x,y,w,d,h]=auroraBlocks[i],span=w*.88,depth=d*.88,base=h+15;
- const rise=i===24?54:36;
+ const rise=i===24?65:52;
  const verts=[],indices=[],n=24,m=6;
  const canopyHeight=(t,u)=>base+(rise+8*Math.sin(u*Math.PI))*Math.sin(t*Math.PI);
  for(let k=0;k<=n;k++)for(let j=0;j<=m;j++){const t=k/n,u=j/m;verts.push((t-.5)*span/40,canopyHeight(t,u)/40,(u-.5)*depth/40);if(k<n&&j<m){const a=k*(m+1)+j,b=a+m+1;indices.push(a,a+1,b,a+1,b+1,b);}}
