@@ -56,7 +56,17 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const paverRelief=tex(g=>{g.fillStyle='#646464';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=32)for(let x=0;x<512;x+=64){g.fillStyle='#b1b1b1';g.fillRect(x+1,y+1,62,30);}},18,12);paverRelief.colorSpace=T.NoColorSpace;
  const mat=(color,map=null,extra={})=>new T.MeshStandardMaterial({color,map,roughness:.8,metalness:.08,...extra});
  const facadeTower=mat(0xffffff,towerFace,{roughness:.43,metalness:.22}),curtainGlass=mat(0xffffff,glass,{roughness:.19,metalness:.32,envMap:reflection,envMapIntensity:.75,side:T.DoubleSide,emissive:0x315c80,emissiveIntensity:.10}),leaf=mat(0x3e633e),leafLight=mat(0x708c4b),bark=mat(0x967b58),soil=mat(0x536642),water=mat(0x4396ae,null,{roughness:.2,metalness:.25}),floor=mat(0xffffff,pavement,{roughness:.83,bumpMap:paverRelief,bumpScale:.012}),gold=mat(0xffffff,cladding,{roughness:.34,metalness:.62,envMap:reflection,envMapIntensity:.85,bumpMap:panelRelief,bumpScale:.022,emissive:0x8c632b,emissiveIntensity:.06}),blue=mat(0xffffff,glass,{roughness:.22,metalness:.36,envMap:reflection,envMapIntensity:.65}),stone=mat(0xffffff,concrete,{roughness:.87,bumpMap:stoneRelief,bumpScale:.018}),dark=mat(0x384451),roof=mat(0x879297),teal=mat(0x327b85),line=mat(0xd2c1a1),light=mat(0xd9f1eb,null,{emissive:0x91d0cf,emissiveIntensity:.55});
- function box(x,y,w,d,h,m,solid=false,base=0){
+ // Recessed ornamental theater within the existing blocked fountain footprint.
+ const [bowlX,bowlY,bowlW,bowlD]=auroraBlocks[4],bowlHalf=Math.min(bowlW,bowlD)/2;
+ const bowlWaterY=-1.48;
+ function box(x,y,w,d,h,m,solid=false,base=0,skipCut=false){
+ // Cut the ground and thin paving layers around the actual recess; preserve all other geometry.
+ if(!skipCut&&base<=1&&base+h<=1.6&&base+h>=-10){
+ const l=x-w/2,r=x+w/2,b=y-d/2,t=y+d/2,hl=bowlX-bowlHalf,hr=bowlX+bowlHalf,hb=bowlY-bowlHalf,ht=bowlY+bowlHalf;
+ const il=Math.max(l,hl),ir=Math.min(r,hr),ib=Math.max(b,hb),it=Math.min(t,ht);
+ if(il<ir&&ib<it){for(const [a,e,u,v] of [[l,il,b,t],[ir,r,b,t],[il,ir,b,ib],[il,ir,it,t]])if(e-a>1e-4&&v-u>1e-4)box((a+e)/2,(u+v)/2,e-a,v-u,h,m,solid,base,true);return null;}
+ }
+
  // Batch repeated decorative boxes by material. Solid meshes remain independent for raycasts.
  if(!solid){let group=decorations.get(m);if(!group){group=[];decorations.set(m,group)}group.push([x/40,(base+h/2)/40,-y/40,w/40,h/40,d/40]);return null}
  const o=new T.Mesh(new T.BoxGeometry(w/40,h/40,d/40),m);o.position.set(x/40,(base+h/2)/40,-y/40);o.receiveShadow=true;o.castShadow=true;scene.add(o);walls.push(o);return o
@@ -275,7 +285,37 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(let i=0;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];const isTower=i<4;const facade=isTower?gold:i>=9&&i<15?curtainGlass:stone;
  const collider=box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true);
  if(isTower){collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;tower(x/40,-y/40,w/40,d/40,h/40,x<740?Math.PI/2:-Math.PI/2);}
- else if(i===4){box(x,y,w-.4,d-.4,1.2,stone,false,h);const basin=new T.Mesh(new T.CylinderGeometry(1.88,1.88,.035,48),water);basin.position.set(x/40,h/40+.035,-y/40);basin.receiveShadow=true;scene.add(basin);const rim=new T.Mesh(new T.TorusGeometry(1.9,.075,8,64),tileMat);rim.rotation.x=-Math.PI/2;rim.position.set(x/40,h/40+.065,-y/40);scene.add(rim);const lightRing=new T.Mesh(new T.TorusGeometry(1.80,.017,5,64),basinGlow);lightRing.rotation.x=-Math.PI/2;lightRing.position.set(x/40,h/40+.058,-y/40);scene.add(lightRing);for(let sign of [-1,1]){box(x,y+sign*(d/2-5),w,10,3,stone,false,h);box(x+sign*(w/2-5),y,10,d,3,stone,false,h)}}
+ else if(i===4){
+ // Existing obstacle remains reserved; the physical decorative bowl is below plaza level.
+ collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;collider.receiveShadow=false;
+ const rimMat=mat(0xc5b7a4,concrete,{roughness:.84}),treadMat=mat(0x9a806b,concrete,{roughness:.89}),riserMat=mat(0x6e5848,null,{roughness:.89}),bottomMat=mat(0xbfb6a8,pavement,{roughness:.9});
+ const railMat=mat(0xaeb4b5,null,{metalness:.6,roughness:.42}),stepGlow=mat(0xffe0b5,null,{emissive:0xffb96c,emissiveIntensity:.22});
+ const group=new T.Group();group.position.set(x/40,0,-y/40);scene.add(group);
+ const n=64,outer=bowlHalf/40,rad=outer*.91,inner=.87,tiers=5,depth=1.55;
+ function ring(outerRadius,innerRadius,yOuter,yInner,material,square=false){
+ const pos=[],uv=[],idx=[];
+ for(let k=0;k<=n;k++){const a=k/n*Math.PI*2,cs=Math.cos(a),sn=Math.sin(a),ro=square?outerRadius/Math.max(Math.abs(cs),Math.abs(sn)):outerRadius;
+ pos.push(ro*cs,yOuter,ro*sn,innerRadius*cs,yInner,innerRadius*sn);uv.push((cs+1)/2,(sn+1)/2,(cs+1)/2,(sn+1)/2);
+ if(k<n){const j=k*2;idx.push(j,j+1,j+2,j+1,j+3,j+2);}
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+ const m=material.clone();m.side=T.DoubleSide;const mesh=new T.Mesh(geo,m);mesh.receiveShadow=true;group.add(mesh);
+ }
+ ring(outer,rad,0,0,rimMat,true);
+ for(let k=0;k<tiers;k++){
+ const ro=rad-(rad-inner)*k/tiers,ri=rad-(rad-inner)*(k+1)/tiers,top=-depth*k/tiers,lower=-depth*(k+1)/tiers;
+ ring(ro,ro,top,lower,riserMat);ring(ro,ri,lower,lower,treadMat);
+ // Warm thin luminous line on the tread, not a dynamic light.
+ ring(ro-.018,ro-.038,lower+.006,lower+.006,stepGlow);
+ }
+ const bottom=new T.Mesh(new T.CircleGeometry(inner,64),bottomMat);bottom.rotation.x=-Math.PI/2;bottom.position.y=-depth;bottom.receiveShadow=true;group.add(bottom);
+ const basin=new T.Mesh(new T.CircleGeometry(.57,48),water);basin.rotation.x=-Math.PI/2;basin.position.y=bowlWaterY;group.add(basin);
+ const rim=new T.Mesh(new T.TorusGeometry(.59,.045,8,48),tileMat);rim.rotation.x=-Math.PI/2;rim.position.y=bowlWaterY+.015;group.add(rim);
+ // Short protective perimeter rails, indicating this is a decorative non-walkable feature.
+ for(let k=0;k<16;k++){const ang=k/16*Math.PI*2,xx=rad*Math.cos(ang),zz=rad*Math.sin(ang);const post=new T.Mesh(new T.CylinderGeometry(.024,.024,.62,6),railMat);post.position.set(xx,.31,zz);group.add(post);}
+ const guard=new T.Mesh(new T.TorusGeometry(rad,.026,6,64),railMat);guard.rotation.x=-Math.PI/2;guard.position.y=.62;group.add(guard);
+ scene.userData.bowlStepGlow=stepGlow;
+ }
  else if(i>=9){
  const mid=i<15,pavilion=i>=23,style=(i-9)%3;
  const finish=style===1?charcoalStone:paleStone,trim=style===0?warmTrim:anodized,glazing=style===2?warmGlass:officeGlass;
@@ -422,19 +462,19 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  // A compact sculptural fountain on the pre-existing central solid; fine streams remain cosmetic.
  const jetMat=mat(0xc5edff,null,{transparent:true,opacity:.64,roughness:.18,emissive:0x325c71,emissiveIntensity:.25}),jetGeo=new T.CylinderGeometry(.012,.023,1,8),jets=[];
  water.roughness=.13;water.metalness=.32;water.envMap=reflection;water.envMapIntensity=.80;
- for(let i=0;i<20;i++){let ang=i*Math.PI*2/20,height=.78+(i%4)*.26;jets.push([Math.cos(ang)*1.25,72/40+height/2,Math.sin(ang)*1.25,1,height,1]);}jets.push([0,72/40+1,0,1.5,2,1.5]);
+ for(let i=0;i<8;i++){let ang=i*Math.PI*2/8,height=.14+(i%3)*.045;jets.push([Math.cos(ang)*.32,bowlWaterY+height/2,Math.sin(ang)*.32,1,height,1]);}jets.push([0,bowlWaterY+.19,0,1.2,.38,1.2]);
  const fountain=new T.InstancedMesh(jetGeo,jetMat,jets.length),fm=new T.Matrix4();
  const [fountainX,fountainY]=auroraBlocks[4];fountain.position.set(fountainX/40,0,-fountainY/40);
  const rippleMat=new T.MeshBasicMaterial({color:0xc0e7ee,transparent:true,opacity:.24,depthWrite:false});
- const ripples=[];for(let i=0;i<3;i++){const ring=new T.Mesh(new T.TorusGeometry(1,.012,5,48),rippleMat.clone());ring.rotation.x=-Math.PI/2;ring.position.set(fountainX/40,72/40+.075,-fountainY/40);scene.add(ring);ripples.push(ring);}
+ const ripples=[];for(let i=0;i<3;i++){const ring=new T.Mesh(new T.TorusGeometry(1,.012,5,48),rippleMat.clone());ring.rotation.x=-Math.PI/2;ring.position.set(fountainX/40,bowlWaterY+.01,-fountainY/40);scene.add(ring);ripples.push(ring);}
  fountain.frustumCulled=false;scene.add(fountain);let lastWater=-1;
- scene.userData.cityWaterTick=(t)=>{if(t>=lastWater&&t-lastWater<1/24)return;lastWater=t;for(let i=0;i<jets.length;i++){const [x,y,z,w,h,d]=jets[i],height=h*(1+.18*Math.sin(t*2.5+i*.7));fm.makeScale(w,height,d);fm.setPosition(x,72/40+height/2,z);fountain.setMatrixAt(i,fm)}fountain.instanceMatrix.needsUpdate=true;for(let i=0;i<ripples.length;i++){const p=(t*.35+i/3)%1; ripples[i].scale.setScalar(.18+p*1.58);ripples[i].material.opacity=.24*(1-p);}};
+ scene.userData.cityWaterTick=(t)=>{if(t>=lastWater&&t-lastWater<1/24)return;lastWater=t;for(let i=0;i<jets.length;i++){const [x,y,z,w,h,d]=jets[i],height=h*(1+.18*Math.sin(t*2.5+i*.7));fm.makeScale(w,height,d);fm.setPosition(x,bowlWaterY+height/2,z);fountain.setMatrixAt(i,fm)}fountain.instanceMatrix.needsUpdate=true;for(let i=0;i<ripples.length;i++){const p=(t*.35+i/3)%1; ripples[i].scale.setScalar(.08+p*.42);ripples[i].material.opacity=.24*(1-p);}};
  // Revision 28: layered water highlights and decorative fountain nozzles.
  const rippleTexture=tex(g=>{g.fillStyle='#6e6e6e';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=16){g.beginPath();for(let x=0;x<=512;x+=4){const yy=y+3*Math.sin(x*Math.PI/64+y*.08);if(x===0)g.moveTo(x,yy);else g.lineTo(x,yy);}g.strokeStyle='#a0a0a0';g.lineWidth=2;g.stroke();}},3,3);
  rippleTexture.colorSpace=T.NoColorSpace;water.bumpMap=rippleTexture;water.bumpScale=.025;water.needsUpdate=true;
  const nozzleMat=mat(0x9c8967,null,{metalness:.65,roughness:.32});
  const nozzles=new T.InstancedMesh(new T.CylinderGeometry(.055,.075,.045,12),nozzleMat,jets.length);
- const nozzleMatrix=new T.Matrix4();jets.forEach(([x,y,z],i)=>{nozzleMatrix.makeTranslation(x,72/40+.045,z);nozzles.setMatrixAt(i,nozzleMatrix);});nozzles.instanceMatrix.needsUpdate=true;nozzles.position.set(fountainX/40,0,-fountainY/40);scene.add(nozzles);
+ const nozzleMatrix=new T.Matrix4();jets.forEach(([x,y,z],i)=>{nozzleMatrix.makeTranslation(x,bowlWaterY+.012,z);nozzles.setMatrixAt(i,nozzleMatrix);});nozzles.instanceMatrix.needsUpdate=true;nozzles.position.set(fountainX/40,0,-fountainY/40);scene.add(nozzles);
  const waterTickPrevious=scene.userData.cityWaterTick;
  scene.userData.cityWaterTick=t=>{waterTickPrevious(t);rippleTexture.offset.set((t*.018)%1,(t*.012)%1);};
  scene.userData.cityWaterTick(0);
@@ -628,7 +668,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  box(x+side*(w/2-7),y,2,d-16,1,landscapeLight,false,h+3);
  }
  }
- scene.userData.cityNightMode=(index)=>{const level=[0,.05,.42,1][index]??0;
+ scene.userData.cityNightMode=(index)=>{const level=[0,.05,.42,1][index]??0;if(scene.userData.bowlStepGlow)scene.userData.bowlStepGlow.emissiveIntensity=.10+level*1.4;
  for(const group of [litGold,litShells])for(let i=0;i<group.length;i++){const m=group[i];m.emissive.copy(nightGold);if(index===3)m.emissive.setHex(nightPalette[i%nightPalette.length]);const next=index===3?lightRibbon:cladding;if(m.emissiveMap!==next){m.emissiveMap=next;m.needsUpdate=true;}m.emissiveIntensity=.035+level*1.30;}
  for(const m of litBands)m.emissiveIntensity=.035+level*.92;
  domeGold.emissiveIntensity=.06+level*.55;domeFrame.emissiveIntensity=.05+level*1.25;
