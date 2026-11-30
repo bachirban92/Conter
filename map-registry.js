@@ -156,27 +156,79 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const mosaic=tex(g=>{g.fillStyle='#496675';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=32)for(let x=0;x<512;x+=32){g.fillStyle=['#376a87','#477f99','#598ca0','#29546b'][Math.floor(rnd()*4)];g.fillRect(x+1,y+1,30,30);g.fillStyle='#b5d4df38';g.fillRect(x+2,y+2,28,2);}},2,2);
  const tileMat=mat(0xffffff,mosaic,{roughness:.31,metalness:.12});
  const basinGlow=mat(0xa5d7e9,null,{emissive:0x83c7ff,emissiveIntensity:.1,roughness:.25});
+ // Architectural finish kit for the invented exhibition district. All components are cosmetic.
+ const officeWindowTexture=tex(g=>{
+ const gradient=g.createLinearGradient(0,0,512,512);gradient.addColorStop(0,'#a1bbca');gradient.addColorStop(.37,'#668a9f');gradient.addColorStop(1,'#293f52');g.fillStyle=gradient;g.fillRect(0,0,512,512);
+ for(let x=0;x<512;x+=64){g.fillStyle='#263d4d';g.fillRect(x,0,3,512);g.fillStyle='#c7d6dc66';g.fillRect(x+4,0,2,512);}
+ for(let y=0;y<512;y+=128){g.fillStyle='#263d4d';g.fillRect(0,y,512,6);for(let x=0;x<512;x+=64){g.fillStyle=rnd()>.76?'#d7c6a74c':'#193a5024';g.fillRect(x+7,y+9,50,114);}}
+ },2,1);
+ const officeGlass=mat(0xffffff,officeWindowTexture,{roughness:.26,metalness:.28,emissive:0x345e7c,emissiveIntensity:.06});
+ const warmGlass=mat(0xded0bb,officeWindowTexture,{roughness:.34,metalness:.2,emissive:0x826945,emissiveIntensity:.05});
+ const paleStone=mat(0xddd3c3,concrete,{roughness:.68});
+ const charcoalStone=mat(0x5b656c,concrete,{roughness:.73});
+ const anodized=mat(0xa9a091,null,{roughness:.38,metalness:.55});
+ const warmTrim=mat(0xb99b69,null,{roughness:.42,metalness:.55});
+ const roofMembrane=mat(0x586970,null,{roughness:.86});
+ const litWindow=mat(0xffe2b0,null,{roughness:.55,emissive:0xe3b575,emissiveIntensity:.12});
+ const facadeBeams=[];
+ function decorativeBeam(a,b,m,width){facadeBeams.push({a,b,m,width});}
+ function flushFacadeBeams(){
+ const groups=new Map();for(const entry of facadeBeams){if(!groups.has(entry.m))groups.set(entry.m,[]);groups.get(entry.m).push(entry);}
+ const geo=new T.BoxGeometry(1,1,1),matrix=new T.Matrix4(),quat=new T.Quaternion(),up=new T.Vector3(0,1,0);
+ for(const [material,items] of groups){const mesh=new T.InstancedMesh(geo,material,items.length);
+ items.forEach(({a,b,width},i)=>{const start=new T.Vector3(a[0]/40,a[2]/40,-a[1]/40),end=new T.Vector3(b[0]/40,b[2]/40,-b[1]/40);const dir=end.clone().sub(start),len=dir.length();quat.setFromUnitVectors(up,dir.normalize());matrix.compose(start.add(end).multiplyScalar(.5),quat,new T.Vector3(width/40,len,width/40));mesh.setMatrixAt(i,matrix);});
+ mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;scene.add(mesh);}
+ }
  // Distinct invented layout, with four identical towers at the existing fictional arena centers.
  for(let i=0;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];const isTower=i<4;const facade=isTower?gold:i>=9&&i<15?curtainGlass:stone;
  const collider=box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true);
  if(isTower){collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;tower(x/40,-y/40,w/40,d/40,h/40,x<0?Math.PI/2:-Math.PI/2);}
  else if(i===4){box(x,y,w-.4,d-.4,1.2,stone,false,h);const basin=new T.Mesh(new T.CylinderGeometry(1.88,1.88,.035,48),water);basin.position.set(x/40,h/40+.035,-y/40);basin.receiveShadow=true;scene.add(basin);const rim=new T.Mesh(new T.TorusGeometry(1.9,.075,8,64),tileMat);rim.rotation.x=-Math.PI/2;rim.position.set(x/40,h/40+.065,-y/40);scene.add(rim);const lightRing=new T.Mesh(new T.TorusGeometry(1.80,.017,5,64),basinGlow);lightRing.rotation.x=-Math.PI/2;lightRing.position.set(x/40,h/40+.058,-y/40);scene.add(lightRing);for(let sign of [-1,1]){box(x,y+sign*(d/2-5),w,10,3,stone,false,h);box(x+sign*(w/2-5),y,10,d,3,stone,false,h)}}
  else if(i>=9){
- const mid=i<15, pavilion=i>=23;
- const band=mid?gold:stone;
- box(x,y,w+4,d+4,6,band,false,h);
- box(x,y,w*.62,d*.58,mid?20:8,roof,false,h+6);
+ const mid=i<15,pavilion=i>=23,style=(i-9)%3;
+ const finish=style===1?charcoalStone:paleStone,trim=style===0?warmTrim:anodized,glazing=style===2?warmGlass:officeGlass;
+ // Plinth, roof edge, independent upper-level mass and inset mechanical roof.
+ box(x,y,w+4,d+4,5,finish,false);
+ box(x,y,w+5,d+5,5,trim,false,h);
+ box(x,y,w*.92,d*.90,2,roofMembrane,false,h+5);
  if(!pavilion){
- for(let level=mid?25:18;level<h-8;level+=mid?34:25){
- box(x,y,w+2,d+2,3,dark,false,level);
+ const setback=mid?(style===0?.68:style===1?.76:.58):.56;
+ const upper=mid?(style===0?30:style===1?17:23):8;
+ box(x,y,w*setback,d*.66,upper,finish,false,h+7);
+ box(x,y,w*setback+3,d*.66+3,3,trim,false,h+7+upper);
+ box(x,y,w*.24,d*.24,6,dark,false,h+10+upper);
+ const step=mid?32:25,windowHeight=mid?23:15;
+ for(let level=mid?16:12;level+windowHeight<h-5;level+=step){
  for(const sign of [-1,1]){
- box(x,y+sign*(d/2+.7),w*.88,2,mid?23:14,blue,false,level+3);
- box(x+sign*(w/2+.7),y,2,d*.88,mid?23:14,blue,false,level+3);
+ box(x,y+sign*(d/2+1),w*.94,2,windowHeight,glazing,false,level);
+ box(x+sign*(w/2+1),y,2,d*.94,windowHeight,glazing,false,level);
+ box(x,y+sign*(d/2+2),w,3,2,trim,false,level+windowHeight);
+ box(x+sign*(w/2+2),y,3,d,2,trim,false,level+windowHeight);
  }
+ if(style===1&&mid){box(x,y,w+5,d+5,3,finish,false,level+windowHeight+3);}
+ // Sparse warm interior window panels; batched, with no actual dynamic lights.
+ if((Math.floor(level/step)+i)%3===0){box(x-w*.22,y+d/2+2.1,w*.10,1,windowHeight*.68,litWindow,false,level+2);box(x+w/2+2.1,y+d*.18,1,d*.12,windowHeight*.68,litWindow,false,level+2);}
  }
- for(const sign of [-1,1])for(let k=-2;k<=2;k++){box(x+k*w/6,y+sign*d/2,3,3,h,stone,false);box(x+sign*w/2,y+k*d/6,3,3,h,stone,false);}
+ for(const sign of [-1,1]){
+ const nx=Math.max(4,Math.round(w/45)),ny=Math.max(4,Math.round(d/45));
+ for(let k=0;k<=nx;k++){box(x+(k/nx-.5)*w,y+sign*(d/2+2.5),style===1?5:2.5,4,h-8,trim,false,4);}
+ for(let k=0;k<=ny;k++){box(x+sign*(w/2+2.5),y+(k/ny-.5)*d,4,style===1?5:2.5,h-8,trim,false,4);}
+ // Varied graphic facade framing: structural-looking decorative lines only.
+ if(mid&&style===2){
+ const rows=3,cols=3;
+ for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+ const xx=x-w/2+col*w/cols,xx2=xx+w/cols,z1=8+row*(h-16)/rows,z2=8+(row+1)*(h-16)/rows,yy=y+sign*(d/2+4);
+ decorativeBeam([xx,yy,z1],[xx2,yy,z2],trim,3.2);
+ decorativeBeam([xx2,yy,z1],[xx,yy,z2],trim,3.2);
+ }}
+ }
  }else{
- for(const sign of [-1,1]){box(x,y+sign*d/2,w*.84,2,h*.52,blue,false,h*.24);box(x+sign*w/2,y,2,d*.84,h*.52,blue,false,h*.24);}
+ box(x,y,w*.76,d*.70,8,roofMembrane,false,h+6);
+ for(const sign of [-1,1]){
+ box(x,y+sign*(d/2+1),w*.9,2,h*.68,glazing,false,h*.14);
+ box(x+sign*(w/2+1),y,2,d*.9,h*.68,glazing,false,h*.14);
+ for(let k=-3;k<=3;k++){box(x+k*w/8,y+sign*(d/2+2),3,3,h-7,trim,false,4);box(x+sign*(w/2+2),y+k*d/8,3,3,h-7,trim,false,4);}
+ }
  }
  }else{
  const isPool=i===5||i===6;
@@ -185,6 +237,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(let sign of [-1,1]){box(x,y+sign*(d/2-2),w,4,5,gold,false,h-2);box(x+sign*(w/2-2),y,4,d,5,gold,false,h-2);}
  }
  }
+ flushFacadeBeams();
  // Landscaped perimeter and generic plaza planting. Trees sit on the existing solid planters or beyond the playable boundary.
  const trunkGeo=new T.CylinderGeometry(.65,1,1,8),palms=[],fronds=[],fans=[],bands=[],crowns=[],shrubs=[],grasses=[];
  // A bent, tapered leaf blade with small leaflets, rather than the previous oval foliage.
@@ -242,15 +295,25 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(let k=0;k<=24;k++){const t=k*Math.PI/24;points.push(new T.Vector3(rx*Math.cos(t)*Math.cos(a),hh*Math.sin(t),rz*Math.cos(t)*Math.sin(a)));}
  const rib=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),24,.035,5,false),sculptureFrame);rib.position.copy(dome.position);scene.add(rib);
  }
+ for(const elevation of [.23,.48,.72]){
+ const points=[],rad=Math.sqrt(1-elevation*elevation);
+ for(let k=0;k<=48;k++){const a=k*Math.PI*2/48;points.push(new T.Vector3(rx*rad*Math.cos(a),hh*elevation,rz*rad*Math.sin(a)));}
+ const ring=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),48,.022,5,false),sculptureFrame);ring.position.copy(dome.position);scene.add(ring);
+ }
  }
  // Four curved roof canopies integrated into the low-rise architecture.
  for(const i of [15,17,19,22]){
  const [x,y,w,d,h]=auroraBlocks[i],span=w*.84,depth=d*.82,base=h+15;
- const verts=[],indices=[],n=18;
- for(let k=0;k<=n;k++){const t=k/n,xx=(t-.5)*span/40,yy=(base+25*Math.sin(t*Math.PI))/40;verts.push(xx,yy,-depth/80,xx,yy,depth/80);if(k<n){const j=k*2;indices.push(j,j+1,j+2,j+1,j+3,j+2);}}
+ const verts=[],indices=[],n=24,m=6;
+ const canopyHeight=(t,u)=>base+(25+8*Math.sin(u*Math.PI))*Math.sin(t*Math.PI);
+ for(let k=0;k<=n;k++)for(let j=0;j<=m;j++){const t=k/n,u=j/m;verts.push((t-.5)*span/40,canopyHeight(t,u)/40,(u-.5)*depth/40);if(k<n&&j<m){const a=k*(m+1)+j,b=a+m+1;indices.push(a,a+1,b,a+1,b+1,b);}}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
  const shell=new T.Mesh(geo,sculptureGlass);shell.position.set(x/40,0,-y/40);scene.add(shell);
- for(let k=0;k<=8;k++){const t=k/8;box(x+(t-.5)*span,y,2,depth+3,2,sculptureFrame,false,base+25*Math.sin(t*Math.PI));}
+ for(let k=0;k<=8;k++){
+ const t=k/8,points=[];for(let j=0;j<=12;j++){const u=j/12;points.push(new T.Vector3((t-.5)*span/40,canopyHeight(t,u)/40+.018,(u-.5)*depth/40));}
+ const rib=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),12,.033,5,false),sculptureFrame);rib.position.copy(shell.position);scene.add(rib);
+ }
+ for(const u of [0,.5,1]){const points=[];for(let j=0;j<=24;j++){const t=j/24;points.push(new T.Vector3((t-.5)*span/40,canopyHeight(t,u)/40+.018,(u-.5)*depth/40));}const rib=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),24,.027,5,false),sculptureFrame);rib.position.copy(shell.position);scene.add(rib);}
  for(const side of [-1,1])for(const end of [-1,1])box(x+side*span/2,y+end*depth*.43,4,4,9,sculptureFrame,false,h+6);
  }
  // Decorative street furniture on existing planter surfaces and outside playable bounds.
@@ -284,6 +347,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  scene.userData.cityNightMode=(index)=>{const level=[0,.05,.42,1][index]??0;
  for(let i=0;i<litGold.length;i++){const m=litGold[i];m.emissive.copy(nightGold);if(index===3)m.emissive.setHex(nightPalette[i%nightPalette.length]);m.emissiveMap=cladding;m.emissiveIntensity=.035+level*.65;}
  for(const m of litGlass){m.emissive.copy(nightGlass);m.emissiveIntensity=.06+level*.65;}sculptureGlass.emissive.setHex(0x6084bf);sculptureGlass.emissiveIntensity=level*.35;
+ officeGlass.emissiveIntensity=.06+level*.48;warmGlass.emissiveIntensity=.05+level*.36;litWindow.emissiveIntensity=.12+level*.9;
  basinGlow.emissiveIntensity=.10+level*1.8;lampLens.emissiveIntensity=.35+level*2.1;water.emissive.setHex(0x23657c);water.emissiveIntensity=.04+level*.48;jetMat.emissiveIntensity=.25+level*.55;
  };
  scene.userData.cityNightMode(0);
