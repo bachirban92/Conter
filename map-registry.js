@@ -246,6 +246,10 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const roofMembrane=mat(0x586970,null,{roughness:.86});
  const roofSolar=mat(0x455e76,null,{roughness:.34,metalness:.34});
  const roofEdge=mat(0x40494f,null,{roughness:.7});
+ const stoneReveal=mat(0x9b9387,null,{roughness:.83}),facadeShade=mat(0x283945,null,{roughness:.69});
+ const brushedMetal=mat(0xb8b7ad,null,{roughness:.43,metalness:.54});
+ const facadeHighlight=mat(0xe5d9c2,null,{roughness:.65});
+ const roofGravel=mat(0xb0aa9d,concrete,{roughness:.95});
  const litWindow=mat(0xffe2b0,null,{roughness:.55,emissive:0xe3b575,emissiveIntensity:.12});
  const facadeBeams=[];
  function decorativeBeam(a,b,m,width){facadeBeams.push({a,b,m,width});}
@@ -268,6 +272,13 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  box(x,y,w+4,d+4,5,finish,false);
  box(x,y,w+5,d+5,5,trim,false,h);
  box(x,y,w*.92,d*.90,2,roofMembrane,false,h+5);
+ // Layered stone cornice and shadow joint, kept within the cosmetic envelope.
+ for(const s of [-1,1]){
+ box(x,y+s*(d/2+.7),w,2,3,stoneReveal,false,h-4);
+ box(x+s*(w/2+.7),y,2,d,3,stoneReveal,false,h-4);
+ box(x,y+s*(d/2+1.1),w,2.8,1.2,facadeHighlight,false,h+3);
+ box(x+s*(w/2+1.1),y,2.8,d,1.2,facadeHighlight,false,h+3);
+ }
  if(!pavilion){
  const setback=mid?(style===0?.68:style===1?.76:.58):.56;
  const upper=mid?(style===0?30:style===1?17:23):8;
@@ -276,6 +287,11 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  // Setback roofs with proportionate dark framing and a gridded blue roof field.
  const rw=w*setback,rd=d*.66,rz=h+10+upper;
  box(x,y,rw*.89,rd*.88,2,roofEdge,false,rz);
+ // Small roof surface strips give the inset field an architectural perimeter.
+ for(const s of [-1,1]){
+ box(x,y+s*rd*.44,rw*.88,rd*.055,.65,roofGravel,false,rz+2.05);
+ box(x+s*rw*.44,y,rw*.055,rd*.88,.65,roofGravel,false,rz+2.05);
+ }
  const nx=Math.max(4,Math.floor(rw/22)),ny=Math.max(3,Math.floor(rd/22)),pw=rw*.82/nx,pd=rd*.81/ny;
  for(let u=0;u<nx;u++)for(let v=0;v<ny;v++)box(x+(u-(nx-1)/2)*pw,y+(v-(ny-1)/2)*pd,pw*.93,pd*.93,.9,roofSolar,false,rz+2);
  for(const s of [-1,1]){box(x,y+s*rd*.48,rw,2.5,3,roofEdge,false,rz);box(x+s*rw*.48,y,2.5,rd,3,roofEdge,false,rz);}
@@ -283,8 +299,16 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const step=mid?32:25,windowHeight=mid?23:15;
  for(let level=mid?16:12;level+windowHeight<h-5;level+=step){
  for(const sign of [-1,1]){
- box(x,y+sign*(d/2+1),w*.94,2,windowHeight,glazing,false,level);
- box(x+sign*(w/2+1),y,2,d*.94,windowHeight,glazing,false,level);
+ // Shadow-backed ribbon glazing with individual metallic divisions.
+ box(x,y+sign*(d/2+.65),w*.96,1.4,windowHeight+2,facadeShade,false,level-1);
+ box(x+sign*(w/2+.65),y,1.4,d*.96,windowHeight+2,facadeShade,false,level-1);
+ box(x,y+sign*(d/2+1.5),w*.94,1.6,windowHeight,glazing,false,level);
+ box(x+sign*(w/2+1.5),y,1.6,d*.94,windowHeight,glazing,false,level);
+ const panesX=Math.max(4,Math.round(w/28)),panesY=Math.max(4,Math.round(d/28));
+ for(let k=1;k<panesX;k++)box(x+(k/panesX-.5)*w*.94,y+sign*(d/2+2.6),1.1,1.5,windowHeight,brushedMetal,false,level);
+ for(let k=1;k<panesY;k++)box(x+sign*(w/2+2.6),y+(k/panesY-.5)*d*.94,1.5,1.1,windowHeight,brushedMetal,false,level);
+ box(x,y+sign*(d/2+2.6),w*.94,1.6,1.2,brushedMetal,false,level+windowHeight*.52);
+ box(x+sign*(w/2+2.6),y,1.6,d*.94,1.2,brushedMetal,false,level+windowHeight*.52);
  box(x,y+sign*(d/2+2),w,3,2,trim,false,level+windowHeight);
  box(x+sign*(w/2+2),y,3,d,2,trim,false,level+windowHeight);
  }
@@ -294,8 +318,16 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  }
  for(const sign of [-1,1]){
  const nx=Math.max(4,Math.round(w/45)),ny=Math.max(4,Math.round(d/45));
- for(let k=0;k<=nx;k++){box(x+(k/nx-.5)*w,y+sign*(d/2+2.5),style===1?5:2.5,4,h-8,trim,false,4);}
- for(let k=0;k<=ny;k++){box(x+sign*(w/2+2.5),y+(k/ny-.5)*d,4,style===1?5:2.5,h-8,trim,false,4);}
+ for(let k=0;k<=nx;k++){
+ const px=x+(k/nx-.5)*w,thick=style===1?5:2.5;
+ box(px,y+sign*(d/2+2.5),thick,4,h-8,trim,false,4);
+ box(px,y+sign*(d/2+4.65),Math.max(1,thick*.35),.7,h-10,facadeHighlight,false,5);
+ }
+ for(let k=0;k<=ny;k++){
+ const py=y+(k/ny-.5)*d,thick=style===1?5:2.5;
+ box(x+sign*(w/2+2.5),py,4,thick,h-8,trim,false,4);
+ box(x+sign*(w/2+4.65),py,.7,Math.max(1,thick*.35),h-10,facadeHighlight,false,5);
+ }
  // Varied graphic facade framing: structural-looking decorative lines only.
  if(mid&&style===2){
  const rows=3,cols=3;
@@ -309,7 +341,9 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  box(x,y,w*.76,d*.70,8,roofMembrane,false,h+6);
  for(const sign of [-1,1]){
  box(x,y+sign*(d/2+1),w*.9,2,h*.68,glazing,false,h*.14);
+ box(x,y+sign*(d/2+2.2),w*.9,1.3,1.3,brushedMetal,false,h*.49);
  box(x+sign*(w/2+1),y,2,d*.9,h*.68,glazing,false,h*.14);
+ box(x+sign*(w/2+2.2),y,1.3,d*.9,1.3,brushedMetal,false,h*.49);
  for(let k=-3;k<=3;k++){box(x+k*w/8,y+sign*(d/2+2),3,3,h-7,trim,false,4);box(x+sign*(w/2+2),y+k*d/8,3,3,h-7,trim,false,4);}
  }
  }
@@ -414,7 +448,8 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(let j=0;j<a.length;j++)for(const p of [a[j],b[j]]){pos.push(p[0]/40,y/40,-p[1]/40);uv.push((p[0]+3000)/6000,(p[1]+1900)/3800);}
  for(let j=0;j<a.length;j++){const k=j*2,n=((j+1)%a.length)*2;ix.push(k,n,k+1,n,n+1,k+1);}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();
- const mesh=new T.Mesh(geo,material);mesh.receiveShadow=true;scene.add(mesh);
+ const surfaceMaterial=material.clone();surfaceMaterial.side=T.DoubleSide;
+ const mesh=new T.Mesh(geo,surfaceMaterial);mesh.receiveShadow=true;scene.add(mesh);
  }
  const rhx=2820,rhy=1710,rr=230;
  roundedBand(rhx,rhy,rr,110,-110,.15,road);
@@ -437,7 +472,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  function at(s){s=((s%total)+total)%total;let i=0;while(i+1<lengths.length-1&&lengths[i+1]<s)i++;const {a,b,len}=segments[i],t=(s-lengths[i])/len,dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len;return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,-dy,dx];}
  const pos=[],idx=[];const count=Math.floor(total/(dash+gap)),period=total/count;
  for(let i=0;i<count;i++){const base=pos.length/3;for(let k=0;k<=4;k++){const [x,y,nx,ny]=at(i*period+dash*k/4);for(const s of [-1,1])pos.push((x+s*nx*width/2)/40,.55/40,-(y+s*ny*width/2)/40);if(k<4){const a=base+k*2;idx.push(a,a+2,a+1,a+2,a+3,a+1);}}}
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();scene.add(new T.Mesh(geo,material));
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();const surfaceMaterial=material.clone();surfaceMaterial.side=T.DoubleSide;scene.add(new T.Mesh(geo,surfaceMaterial));
  }
  dashedContour(0,roadGold,3,42,62);
  // Continuous verge within the sidewalk, with narrow ornamental grass strips.
