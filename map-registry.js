@@ -152,6 +152,15 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const road=mat(0x515c62),grass=mat(0x6a8050);
  for(let side of [-1,1]){box(side*1220,0,340,2800,2,road,false,-2);box(0,side*1220,2800,340,2,road,false,-2);box(side*1110,0,72,2100,2,grass,false,0);box(0,side*1110,2100,72,2,grass,false,0);}
  for(let i=0;i<5;i++){const x=-1100+i*540,h=480+(i%3)*160;box(x,1580,300,210,h,[facadeTower,facadeTower,roof,roof,blue,blue],false);box(x,1580,195,145,80,[blue,blue,roof,roof,blue,blue],false,h);}
+ // Decorative street furniture on existing planter surfaces and outside playable bounds.
+ const furnitureMetal=mat(0x535b60,null,{metalness:.4,roughness:.42}),seatWood=mat(0x98734c,null,{roughness:.65}),lampLens=mat(0xfff3d8,null,{emissive:0xffe3ad,emissiveIntensity:.35});
+ for(let i=5;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];
+ for(const sign of [-1,1]){const yy=y+sign*(d/2-10);box(x,yy,w*.62,12,4,stone,false,h);for(let k=-2;k<=2;k++)box(x,yy+k*2,w*.62,1.6,1.1,seatWood,false,h+4);}
+ }
+ for(const side of [-1,1])for(let p=-850;p<=850;p+=340){
+ const x=side*1100,y=p;box(x,y,5,5,150,furnitureMetal,false);box(x,y,26,7,4,furnitureMetal,false,146);box(x,y,22,5,1.5,lampLens,false,145);
+ box(x+side*12,y+42,12,12,28,furnitureMetal,false);box(x+side*12,y+42,13,13,2,stone,false,28);
+ }
  // Keep the skyline open to the sky; no inherited photographic city background.
  flushDecorations();return walls;}
 };
