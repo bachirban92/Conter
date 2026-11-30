@@ -395,19 +395,58 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  scene.userData.cityWaterTick(0);
  // Revision 29: varied procedural ground cover, shared by decorative perimeter lawns.
  const lawnTexture=tex(g=>{g.fillStyle='#71834d';g.fillRect(0,0,512,512);let state=271;const random=()=>((state=(1664525*state+1013904223)>>>0)/4294967296);for(let i=0;i<14000;i++){const x=random()*512,y=random()*512;g.strokeStyle=['#52663d','#84965a','#a2a66b','#657a45'][i%4];g.lineWidth=.7+random();g.beginPath();g.moveTo(x,y);g.lineTo(x+random()*3-1.5,y-2-random()*5);g.stroke();}},8,8);
- const road=mat(0x444b50,asphaltTex,{roughness:.97}),grass=mat(0xffffff,lawnTexture,{roughness:.95});
- const roadPaint=mat(0xd4d3c7,null,{roughness:.8}),roadGold=mat(0xcdb477,null,{roughness:.8});
+ const road=mat(0x65686a,asphaltTex,{roughness:.97}),grass=mat(0xffffff,lawnTexture,{roughness:.95});
+ const roadPaint=mat(0xe1ddd0,null,{roughness:.8}),roadGold=mat(0xcdb477,null,{roughness:.8});
+ const walkStone=mat(0xd5cabb,concrete,{roughness:.86}),kerbStone=mat(0xe5dccc,null,{roughness:.8});
+ // Independent rounded perimeter landscape geometry. The playable boundary remains unchanged.
+ // All contours are concentric offsets, so lane and sidewalk widths stay consistent at corners.
+ const roadCorners=24;
+ function roundedContour(hx,hy,r){
+ const pts=[];
+ for(let q=0;q<4;q++){
+ const cx=(q===0||q===3?1:-1)*(hx-r),cy=(q<2?1:-1)*(hy-r);
+ for(let j=0;j<=roadCorners;j++){const a=(q+j/roadCorners)*Math.PI/2;pts.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}
+ }
+ return pts;
+ }
+ function roundedBand(hx,hy,r,offsetA,offsetB,y,material){
+ const a=roundedContour(hx+offsetA,hy+offsetA,r+offsetA),b=roundedContour(hx+offsetB,hy+offsetB,r+offsetB),pos=[],uv=[],ix=[];
+ for(let j=0;j<a.length;j++)for(const p of [a[j],b[j]]){pos.push(p[0]/40,y/40,-p[1]/40);uv.push((p[0]+3000)/6000,(p[1]+1900)/3800);}
+ for(let j=0;j<a.length;j++){const k=j*2,n=((j+1)%a.length)*2;ix.push(k,n,k+1,n,n+1,k+1);}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();
+ const mesh=new T.Mesh(geo,material);mesh.receiveShadow=true;scene.add(mesh);
+ }
+ const rhx=2820,rhy=1710,rr=230;
+ roundedBand(rhx,rhy,rr,110,-110,.15,road);
+ roundedBand(rhx,rhy,rr,-110,-160,.32,walkStone);
+ roundedBand(rhx,rhy,rr,150,110,.32,walkStone);
+ roundedBand(rhx,rhy,rr,-108,-115,.41,kerbStone);
+ roundedBand(rhx,rhy,rr,115,108,.41,kerbStone);
+ roundedBand(rhx,rhy,rr,-160,-171,.44,kerbMat);
+ roundedBand(rhx,rhy,rr,150,142,.44,kerbMat);
+ // Solid edge lines follow the same curved contour.
+ roundedBand(rhx,rhy,rr,-96,-99,.50,roadPaint);
+ roundedBand(rhx,rhy,rr,99,96,.50,roadPaint);
+ // Equal-distance dashes follow the entire continuous rounded road loop.
+ function dashedContour(offset,material,width,dash,gap){
+ const pts=roundedContour(rhx+offset,rhy+offset,rr+offset),segments=[],lengths=[0];let total=0;
+ for(let j=0;j<pts.length;j++){
+ const a=pts[j],b=pts[(j+1)%pts.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+ if(len<1e-6)continue;segments.push({a,b,len});total+=len;lengths.push(total);
+ }
+ function at(s){s=((s%total)+total)%total;let i=0;while(i+1<lengths.length-1&&lengths[i+1]<s)i++;const {a,b,len}=segments[i],t=(s-lengths[i])/len,dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len;return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,-dy,dx];}
+ const pos=[],idx=[];const count=Math.floor(total/(dash+gap)),period=total/count;
+ for(let i=0;i<count;i++){const base=pos.length/3;for(let k=0;k<=4;k++){const [x,y,nx,ny]=at(i*period+dash*k/4);for(const s of [-1,1])pos.push((x+s*nx*width/2)/40,.55/40,-(y+s*ny*width/2)/40);if(k<4){const a=base+k*2;idx.push(a,a+2,a+1,a+2,a+3,a+1);}}}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();scene.add(new T.Mesh(geo,material));
+ }
+ dashedContour(0,roadGold,3,42,62);
+ // Continuous verge within the sidewalk, with narrow ornamental grass strips.
+ roundedBand(rhx,rhy,rr,-173,-186,.27,grass);
  for(const side of [-1,1]){
- box(side*2820,0,340,3700,2,road,false,-2);box(0,side*1700,5980,340,2,road,false,-2);
- box(side*2600,0,72,3100,2,grass,false,0);box(0,side*1580,5120,72,2,grass,false,0);
- for(const q of [1620,1830]){
- box(side*(q+1120),0,5,3070,.16,limestone,false,.10);box(0,side*q,5300,5,.16,limestone,false,.10);
+ box(side*2600,0,60,2740,.10,grass,false,.12);
+ box(0,side*1580,4680,48,.10,grass,false,.12);
  }
- box(side*2850,0,2.5,3070,.12,roadGold,false,.10);box(0,side*1730,5300,2.5,.12,roadGold,false,.10);
- for(let p=-1440;p<=1440;p+=100)for(const lane of [2790,2910])box(side*lane,p,2,38,.12,roadPaint,false,.12);
- for(let p=-2500;p<=2500;p+=100)for(const lane of [1670,1790])box(p,side*lane,38,2,.12,roadPaint,false,.12);
- }
- // Signature architectural structures, using the established fictional building envelopes.
+  // Signature architectural structures, using the established fictional building envelopes.
  const sculptureGlass=mat(0x4c83b3,null,{metalness:.25,roughness:.23,side:T.DoubleSide,emissive:0x6084bf,emissiveIntensity:.03});
  const sculptureFrame=mat(0xe1d8c6,null,{metalness:.48,roughness:.33,emissive:0xa2a6a4,emissiveIntensity:.025});
  const domeGold=mat(0xcda258,null,{metalness:.40,roughness:.27,side:T.DoubleSide,emissive:0xb78339,emissiveIntensity:.06});
