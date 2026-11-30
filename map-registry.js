@@ -43,7 +43,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  // Architectural curtain wall, distinct from any real building: broad blue glazing, angled bronze wings and repeated floor plates.
  const towerFace=tex(g=>{g.fillStyle='#bca16a';g.fillRect(0,0,512,512);let gr=g.createLinearGradient(0,0,512,0);gr.addColorStop(0,'#31576c');gr.addColorStop(.42,'#80adc1');gr.addColorStop(.62,'#527c91');gr.addColorStop(1,'#244658');g.fillStyle=gr;g.beginPath();g.moveTo(84,0);g.lineTo(405,0);g.lineTo(454,512);g.lineTo(52,512);g.closePath();g.fill();for(let y=0;y<512;y+=32){g.fillStyle='#344b56';g.fillRect(72,y,367,3);g.fillStyle='#b8d3df55';g.fillRect(76,y+4,359,2)}for(let x=90;x<440;x+=41){g.fillStyle='#364b56';g.fillRect(x,0,2,512)}for(let y=0;y<512;y+=16)for(let x=0;x<512;x+=16){if(x>64&&x<448)continue;g.fillStyle=rnd()>.5?'#e6cb8b55':'#785d3a55';g.fillRect(x,y,14,14)}},1,1);
  const mat=(color,map=null,extra={})=>new T.MeshStandardMaterial({color,map,roughness:.8,metalness:.08,...extra});
- const facadeTower=mat(0xffffff,towerFace,{roughness:.43,metalness:.22}),leaf=mat(0x557e42),leafLight=mat(0x809b51),bark=mat(0x967b58),soil=mat(0x746b4f),water=mat(0x4396ae,null,{roughness:.2,metalness:.25}),floor=mat(0xffffff,pavement),gold=mat(0xffffff,cladding,{roughness:.43,metalness:.32,bumpMap:relief,bumpScale:.045}),blue=mat(0xffffff,glass,{roughness:.24,metalness:.35,envMapIntensity:.65}),stone=mat(0xffffff,concrete),dark=mat(0x384451),roof=mat(0x879297),teal=mat(0x327b85),line=mat(0xd2c1a1),light=mat(0xd9f1eb,null,{emissive:0x91d0cf,emissiveIntensity:.55});
+ const facadeTower=mat(0xffffff,towerFace,{roughness:.43,metalness:.22}),curtainGlass=mat(0xffffff,glass,{roughness:.3,metalness:.18,side:T.DoubleSide,emissive:0x142b39,emissiveIntensity:.09}),leaf=mat(0x557e42),leafLight=mat(0x809b51),bark=mat(0x967b58),soil=mat(0x746b4f),water=mat(0x4396ae,null,{roughness:.2,metalness:.25}),floor=mat(0xffffff,pavement),gold=mat(0xffffff,cladding,{roughness:.43,metalness:.32,bumpMap:relief,bumpScale:.045}),blue=mat(0xffffff,glass,{roughness:.24,metalness:.35,envMapIntensity:.65}),stone=mat(0xffffff,concrete),dark=mat(0x384451),roof=mat(0x879297),teal=mat(0x327b85),line=mat(0xd2c1a1),light=mat(0xd9f1eb,null,{emissive:0x91d0cf,emissiveIntensity:.55});
  function box(x,y,w,d,h,m,solid=false,base=0){
  // Batch repeated decorative boxes by material. Solid meshes remain independent for raycasts.
  if(!solid){let group=decorations.get(m);if(!group){group=[];decorations.set(m,group)}group.push([x/40,(base+h/2)/40,-y/40,w/40,h/40,d/40]);return null}
@@ -59,22 +59,40 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  box(0,0,2112,2112,8,floor,true,-8);
  // Low-profile inlaid pavement strips; decorative only.
  for(const side of [-1,1]){box(side*970,0,8,1940,.4,teal,false,.04);box(0,side*970,1940,8,.4,teal,false,.04);}
+ // Original architectural language: shallow convex ribbon glazing, bronze surrounds and vertical fins.
+ // The thin skin stays within the existing player clearance; no changes to navigable footprints.
+ function curtain(x,y,w,d,h,side,axis){
+ const span=(axis===0?w:d)*.72,base=12,top=h-15,steps=24;
+ const pos=[],uv=[],idx=[];
+ for(let j=0;j<=steps;j++){const t=j/steps,u=(t-.5)*span,bulge=1.1+5*Math.sin(Math.PI*t);
+ for(let k=0;k<2;k++){let z=k?top:base;let px=axis===0?x+u:x+side*(w/2+bulge),py=axis===0?y+side*(d/2+bulge):y+u;pos.push(px/40,z/40,-py/40);uv.push(t,k);}
+ if(j<steps){const i=j*2;idx.push(i,i+2,i+1,i+1,i+2,i+3);}}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();const mesh=new T.Mesh(geo,curtainGlass);mesh.receiveShadow=true;scene.add(mesh);
+ }
  // Distinct invented layout, with three high-rise masses on the pre-existing fictional arena footprint.
- for(let i=0;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];const isTower=i<3;const facade=isTower?facadeTower:i===3?blue:i===4?water:stone;
+ for(let i=0;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];const isTower=i<3;const facade=isTower?gold:i===3?blue:i===4?stone:stone;
  box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true);
- if(isTower){for(let sign of [-1,1]){box(x,y+sign*d/2,w,.7,7,gold,false,h-7);box(x+sign*w/2,y,.7,d,7,gold,false,h-7);box(x,y+sign*d/2,w,.7,9,stone,false,0);box(x+sign*w/2,y,.7,d,9,stone,false,0);for(let j of [-1,1]){box(x+j*w*.39,y+sign*d/2,4,1.2,h-12,gold,false,8);box(x+sign*w/2,y+j*d*.39,1.2,4,h-12,gold,false,8)}}}
+ if(isTower){for(let sign of [-1,1]){curtain(x,y,w,d,h,sign,0);curtain(x,y,w,d,h,sign,1);box(x,y+sign*d/2,w,.7,7,gold,false,h-7);box(x+sign*w/2,y,.7,d,7,gold,false,h-7);box(x,y+sign*d/2,w,.7,9,stone,false,0);box(x+sign*w/2,y,.7,d,9,stone,false,0);for(let j of [-1,1]){box(x+j*w*.39,y+sign*d/2,4,1.2,h-12,gold,false,8);box(x+sign*w/2,y+j*d*.39,1.2,4,h-12,gold,false,8)}}}
  else if(i===4){box(x,y,w-.4,d-.4,1.2,water,false,h);for(let sign of [-1,1]){box(x,y+sign*(d/2-5),w,10,3,stone,false,h);box(x+sign*(w/2-5),y,10,d,3,stone,false,h)}}
  else {box(x,y,w-.5,d-.5,1.4,i>=5?soil:roof,false,h);for(let sign of [-1,1]){box(x,y+sign*d/2,w,.6,5,gold,false,h-5);box(x+sign*w/2,y,.6,d,5,gold,false,h-5);}}
  }
  // Landscaped perimeter and generic plaza planting. Trees sit on the existing solid planters or beyond the playable boundary.
- const trunkGeo=new T.CylinderGeometry(.65,1,1,7),leafGeo=new T.SphereGeometry(1,7,4),palms=[],fronds=[];
- function palm(x,y,h,base=0){palms.push([x/40,(base+h/2)/40,-y/40,5/40,h/40,5/40]);for(let i=0;i<10;i++){let ang=i*Math.PI*2/10;fronds.push([x/40+Math.cos(ang)*.48,(base+h)/40+.04,-y/40+Math.sin(ang)*.48,1.0,.095,.24,-ang]);}}
+ const trunkGeo=new T.CylinderGeometry(.65,1,1,8),palms=[],fronds=[],bands=[];
+ // A bent, tapered leaf blade with small leaflets, rather than the previous oval foliage.
+ const frondPositions=[],frondIndices=[];
+ function leafTriangle(a,b,c){frondPositions.push(...a,...b,...c)}
+ for(let k=0;k<15;k++){let t=k/15,n=(k+1)/15;const height=v=>.36*Math.sin(v*Math.PI)-.40*v*v;let wa=.12*Math.sin(Math.PI*t)+.015,wb=.12*Math.sin(Math.PI*n)+.002;leafTriangle([t,height(t),-wa],[n,height(n),-wb],[t,height(t),wa]);leafTriangle([t,height(t),wa],[n,height(n),-wb],[n,height(n),wb]);for(let sign of [-1,1]){let width=.24*Math.sin(Math.PI*(t+.03));leafTriangle([t,height(t),0],[Math.min(1,t+.13),height(n)-.035,sign*width],[n,height(n),0]);}}
+ const leafGeo=new T.BufferGeometry();leafGeo.setAttribute('position',new T.Float32BufferAttribute(frondPositions,3));leafGeo.computeVertexNormals();leaf.side=T.DoubleSide;leafLight.side=T.DoubleSide;
+ function palm(x,y,h,base=0){palms.push([x/40,(base+h/2)/40,-y/40,5/40,h/40,5/40]);for(let k=9;k<h;k+=10)bands.push([x/40,(base+k)/40,-y/40,.14,.028,.14]);for(let i=0;i<14;i++){let ang=i*Math.PI*2/14,scale=.90+rnd()*.28;fronds.push([x/40,(base+h)/40+.03,-y/40,scale,scale,scale,-ang]);}}
  for(let i=5;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];palm(x,y,100,h);}
  for(let i=0;i<8;i++){let t=-900+i*255;palm(t,1140,150);palm(-1150,t,155);}
  function plantBatch(geo,mat,items){const mesh=new T.InstancedMesh(geo,mat,items.length),matrix=new T.Matrix4(),quaternion=new T.Quaternion(),axis=new T.Vector3(0,1,0),p=new T.Vector3(),scale=new T.Vector3();for(let i=0;i<items.length;i++){const [x,y,z,w,h,d,ang=0]=items[i];quaternion.setFromAxisAngle(axis,ang);matrix.compose(p.set(x,y,z),quaternion,scale.set(w,h,d));mesh.setMatrixAt(i,matrix)}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.castShadow=false;scene.add(mesh)}
- plantBatch(trunkGeo,bark,palms);plantBatch(leafGeo,leaf,fronds);
+ plantBatch(trunkGeo,bark,palms);plantBatch(trunkGeo,dark,bands);plantBatch(leafGeo,leaf,fronds.filter((_,i)=>i%3!==0));plantBatch(leafGeo,leafLight,fronds.filter((_,i)=>i%3===0));
  // Road and garden context remain outside the world boundary; lower edge band is the existing solid boundary.
  for(const side of [-1,1]){box(side*1040,0,32,2112,230,stone,true);box(0,side*1040,2112,32,230,stone,true);box(side*1040,0,32.7,2112,8,gold,false,222);box(0,side*1040,2112,32.7,8,gold,false,222);}
+ // A compact sculptural fountain on the pre-existing central solid; fine streams remain cosmetic.
+ const jetMat=mat(0xa6dceb,null,{transparent:true,opacity:.72,roughness:.2,emissive:0x325c71,emissiveIntensity:.25}),jetGeo=new T.CylinderGeometry(.012,.018,1,5),jets=[];
+ for(let i=0;i<11;i++){let ang=i*Math.PI*2/11,height=.55+(i%3)*.18;jets.push([Math.cos(ang)*1.25,72/40+height/2,Math.sin(ang)*1.25,1,height,1]);}plantBatch(jetGeo,jetMat,jets);
  const road=mat(0x515c62),grass=mat(0x6a8050);
  for(let side of [-1,1]){box(side*1220,0,340,2800,2,road,false,-2);box(0,side*1220,2800,340,2,road,false,-2);box(side*1110,0,72,2100,2,grass,false,0);box(0,side*1110,2100,72,2,grass,false,0);}
  for(let i=0;i<5;i++){const x=-1100+i*540,h=480+(i%3)*160;box(x,1580,300,210,h,[facadeTower,facadeTower,roof,roof,blue,blue],false);box(x,1580,195,145,80,[blue,blue,roof,roof,blue,blue],false,h);}
