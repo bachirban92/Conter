@@ -269,6 +269,15 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  box(x+sign*(w/2+43),y,5,d+96,2,districtTrim,false,1);
  }
  }
+ // Revision 34: additional fictional exhibition architecture, decorative skyline only.
+ const exhibitionWall=mat(0x9caaa9,glass,{roughness:.42,metalness:.22});
+ const exhibitionStone=mat(0xc3b69e,concrete,{roughness:.75});
+ const exhibitionRoof=mat(0x465b68,null,{roughness:.6});
+ for(const [x,y,w,d,h] of [[-2700,-1050,510,320,235],[2700,1050,470,360,260],[-2600,1250,520,330,220],[2600,-1250,430,340,245],[-1200,-2800,540,320,115],[1200,2800,480,360,105],[-2800,0,380,460,120],[2800,0,420,460,130],[-850,2800,450,320,95]]){
+ box(x,y,w,d,h,h>150?exhibitionWall:exhibitionStone,false);
+ box(x,y,w+12,d+12,8,exhibitionRoof,false,h);
+ for(let level=32;level<h;level+=36)box(x,y,w+3,d+3,3,annexBronze,false,level);
+ }
  // Invented distant skyline, outside the playable environment.
  const distantStone=mat(0xb9b8ad),distantGlass=mat(0x8299a7,glass,{roughness:.6}),distantRoof=mat(0x92999c);
  for(let side of [-1,1])for(let i=0;i<8;i++){const p=-2400+i*690,h=350+Math.floor(rnd()*650),w=200+rnd()*170,d=190+rnd()*120;
