@@ -22,7 +22,7 @@ const prism={id:'prism',name:'Prism',label:'PRISM',type:'procedural',online:true
 // A wholly original science-fiction exhibition arena. Not a real district or office site.
 // Shared engine coordinates are 40 units per metre; collision and visible geometry share the same definitions.
 // Original invented district composition; not a surveyed or real-world facility layout.
-const auroraBlocks=[[-528,-352,320,320,650],[464,400,320,320,650],[-464,432,320,320,650],[528,-400,320,320,650],[0,0,176,176,72],[-176,-576,160,112,76],[176,576,160,112,76],[-784,128,112,208,104],[784,-128,112,208,104],[-1180,-570,360,440,245],[1100,600,420,320,210],[-300,1190,560,300,185],[-1120,450,330,280,210],[1130,-620,320,260,180],[420,-1220,480,250,205],[-1180,-1160,260,200,100],[-500,-1250,240,180,95],[950,-1190,220,210,110],[-1190,1020,260,230,85],[1050,1180,300,210,100],[400,1250,240,180,85],[1200,-40,230,190,115],[-1220,-20,200,150,95],[0,-1160,200,160,78],[0,400,180,140,82]];
+const auroraBlocks=[[-392,-310,370,370,780],[380,350,370,370,780],[-380,360,370,370,780],[405,-300,370,370,780],[0,0,176,176,72],[-100,-610,200,120,76],[110,610,200,120,76],[-790,128,140,240,104],[790,-128,140,240,104],[-1160,-490,440,460,245],[1150,520,440,430,210],[-350,1190,590,360,185],[-1160,470,440,370,210],[1170,-600,400,300,180],[420,-1220,520,300,205],[-1190,-1180,300,280,100],[-560,-1250,280,220,95],[1070,-1190,340,290,110],[-1180,1110,340,280,85],[1130,1150,380,280,100],[420,1250,300,220,85],[1190,-40,350,220,115],[-1190,-10,340,220,95],[0,-1130,250,210,78],[0,350,175,160,82]];
 function auroraFree(p,duck=false){const [x,y,z]=p;if(p.length!==3||!p.every(Number.isFinite)||z<36||z>480||Math.abs(x)>1488||Math.abs(y)>1488)return false;return !auroraBlocks.some(([cx,cy,w,d,h])=>Math.abs(x-cx)<w/2+16&&Math.abs(y-cy)<d/2+16&&z-36<h);}
 function auroraNav(){const nodes=[],by=new Map(),step=48;for(let x=-1440;x<=1440;x+=step)for(let y=-1440;y<=1440;y+=step){if(!auroraFree([x,y,36]))continue;by.set(x+':'+y,nodes.length);nodes.push([x,y,36,0,[]])}for(const n of nodes)for(const [dx,dy] of [[step,0],[-step,0],[0,step],[0,-step]]){const j=by.get((n[0]+dx)+':'+(n[1]+dy));if(j==null)continue;let ok=true;for(let k=1;k<=12;k++){if(!auroraFree([n[0]+dx*k/12,n[1]+dy*k/12,36])){ok=false;break}}if(ok)n[4].push([j,0]);}return nodes}
 const auroraSpawns=[[-864,-864,36],[-432,-864,36],[0,-864,36],[432,-864,36],[864,-864,36],[-864,864,36],[-432,864,36],[0,864,36],[432,864,36],[864,864,36],[-864,-480,36],[864,480,36]];
@@ -60,7 +60,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  box(0,0,3072,3072,8,floor,true,-8);
  // Continuous ground composition, with three flush stone forecourts and promenade bands.
  const courtStone=mat(0xe5d9c4,pavement,{roughness:.75}),courtTrim=mat(0xa69a84),courtGreen=mat(0x687e54);
- for(const [x,y,w,d] of [[0,0,640,320],[-560,0,330,240],[620,0,370,240]]){
+ for(const [x,y,w,d] of [[0,0,590,225],[-560,0,290,180],[620,0,290,180]]){
  box(x,y,w,d,.16,courtStone,false,.04);
  for(const sign of [-1,1]){box(x,y+sign*d/2,w,5,.16,courtTrim,false,.22);box(x+sign*w/2,y,5,d,.16,courtTrim,false,.22);}
  }
@@ -85,7 +85,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  box(x+sign*(w/2+8),y,2,d+18,.15,limestone,false,.18);
  }
  }
- for(const [x,y,w,d] of [[0,0,640,320],[-560,0,330,240],[620,0,370,240]]){
+ for(const [x,y,w,d] of [[0,0,590,225],[-560,0,290,180],[620,0,290,180]]){
  for(let offset=-w/2+20;offset<w/2;offset+=40)box(x+offset,y,1.3,d-16,.08,goldInlay,false,.4);
  for(let offset=-d/2+20;offset<d/2;offset+=40)box(x,y+offset,w-16,1.3,.08,goldInlay,false,.4);
  }
@@ -212,7 +212,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  // Distinct invented layout, with four identical towers at the existing fictional arena centers.
  for(let i=0;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];const isTower=i<4;const facade=isTower?gold:i>=9&&i<15?curtainGlass:stone;
  const collider=box(x,y,w,d,h,[facade,facade,roof,roof,facade,facade],true);
- if(isTower){collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;tower(x/40,-y/40,w/40,d/40,h/40*1.20,x<0?Math.PI/2:-Math.PI/2);}
+ if(isTower){collider.material=new T.MeshBasicMaterial({visible:false});collider.castShadow=false;tower(x/40,-y/40,w/40,d/40,h/40,x<0?Math.PI/2:-Math.PI/2);}
  else if(i===4){box(x,y,w-.4,d-.4,1.2,stone,false,h);const basin=new T.Mesh(new T.CylinderGeometry(1.88,1.88,.035,48),water);basin.position.set(x/40,h/40+.035,-y/40);basin.receiveShadow=true;scene.add(basin);const rim=new T.Mesh(new T.TorusGeometry(1.9,.075,8,64),tileMat);rim.rotation.x=-Math.PI/2;rim.position.set(x/40,h/40+.065,-y/40);scene.add(rim);const lightRing=new T.Mesh(new T.TorusGeometry(1.80,.017,5,64),basinGlow);lightRing.rotation.x=-Math.PI/2;lightRing.position.set(x/40,h/40+.058,-y/40);scene.add(lightRing);for(let sign of [-1,1]){box(x,y+sign*(d/2-5),w,10,3,stone,false,h);box(x+sign*(w/2-5),y,10,d,3,stone,false,h)}}
  else if(i>=9){
  const mid=i<15,pavilion=i>=23,style=(i-9)%3;
