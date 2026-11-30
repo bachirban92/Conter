@@ -1,4 +1,4 @@
-import {selectMap} from './map-registry.js?v=64';
+import {selectMap} from './map-registry.js?v=65';
 const mapConfig=selectMap(location.href);let mapWallMeshes=null;
 
 const $=id=>document.getElementById(id),data=JSON.parse($('assets').textContent);const stores=[{name:'DEPOT / 01',type:'Streetwear',p:[-1080,864,36],products:[['Workwear jacket',79],['Cargo trousers',54],['Canvas sneakers',68]]},{name:'SIGNAL / 02',type:'Electronics',p:[-792,1920,36],products:[['Studio headphones',89],['Mechanical keyboard',72],['Portable speaker',45]]},{name:'CRATE / 03',type:'Accessories',p:[360,1536,36],products:[['Utility backpack',55],['Canvas cap',18],['Everyday wallet',24]]},{name:'BREAK / 04',type:'Coffee & lifestyle',p:[360,2496,164],products:[['Coffee beans',14],['Cookie box',8],['Ceramic mug',16]]},{name:'ARCHIVE / 05',type:'Collectibles',p:[-312,2784,372],products:[['Display figure',38],['Art print',12],['Collector edition',29]]}];const fixtures=[{p:[-1080,964,36],a:0,w:3.0,d:1.15},{p:[-792,2020,36],a:0,w:3.0,d:1.15},{p:[360,1436,36],a:Math.PI,w:3.0,d:1.15},{p:[304,2496,164],a:Math.PI/2,w:1.35,d:.52},{p:[-368,2784,372],a:Math.PI/2,w:1.35,d:.52}];let selected=0,bag=[],pos=data.start.slice(),yaw=0,pitch=0,third=true,quality=1,move={x:0,y:0},keys=new Set(),T,scene,camera,renderer,player,worldReady=false,last=0,raf,markers=[],people=[],velocity=0;const start=data.start.slice();let crouched=false,duckToggle=false,jumpQueued=false,grounded=false,climbing=false,ladderLock=0,crouchBlend=0;let inside=-1,outsidePose=null,streetScene=null,roomScene=null,roomBlocks=[],roomTargets=[],roomProducts=[],roomFocus=-1;
@@ -226,6 +226,18 @@ function walk(dt){
  let n=Math.max(1,Math.hypot(f,r)),spd=(crouched?72:150)/n,vx=(Math.sin(yaw)*f+Math.cos(yaw)*r)*spd,vy=(Math.cos(yaw)*f-Math.sin(yaw)*r)*spd;
  ladderLock=Math.max(0,ladderLock-dt);let ladder=ladderAt(pos);if(!ladder||ladderLock>0||crouched)climbing=false;
  if(ladder&&!climbing&&!crouched&&ladderLock===0&&f>.2){let dx=(ladder[0]+ladder[3])/2-pos[0],dy=(ladder[1]+ladder[4])/2-pos[1];if(dx*Math.sin(yaw)+dy*Math.cos(yaw)>0)climbing=true}
+ // Custom procedural ladders have an explicit roof landing and a stable climb axis.
+ if(mapConfig.id==='aurora'&&ladder&&ladder.length>=9&&!crouched&&ladderLock===0){
+  const lx=(ladder[0]+ladder[3])/2,ly=(ladder[1]+ladder[4])/2,roof=ladder[8];
+  if(!climbing&&f>.2&&Math.abs(pos[1]-ly)<40&&Math.cos(yaw-Math.atan2(-1,0))>.25)climbing=true;
+  if(climbing&&!jumpQueued){
+   const next=[lx,ly,Math.max(36,Math.min(roof,pos[2]+f*155*dt))];
+   if(free(next)){pos=next;velocity=0;grounded=false;}
+   if(f>.2&&pos[2]>=roof-.1){const landing=[ladder[6],ladder[7],roof];if(free(landing)){pos=landing;climbing=false;grounded=true;ladderLock=.65;}}
+   if(f<-.2&&pos[2]<=36.1){climbing=false;grounded=true;ladderLock=.45;}
+   $('motionStatus').textContent=climbing?'LADDER · FORWARD / BACK':'WALKING';return true;
+  }
+ }
  grounded=!free([pos[0],pos[1],pos[2]-1.1],crouched);
  if(jumpQueued){if(climbing){climbing=false;ladderLock=.65;velocity=-220;grounded=false}else if(grounded&&!crouched){velocity=-285;grounded=false}jumpQueued=false}
  // Swept small substeps prevent passing through stair risers or thin collision brushes.
