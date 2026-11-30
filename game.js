@@ -18,8 +18,8 @@ const atmosphereKey='universe.operationMarket.atmosphere.v1';
 function applyAtmosphere(index,sky){
  const a=atmosphereModes[index];if(!districtWorld||!districtAmbient||!districtSun)return;
  const bg=mapConfig.slug==='digital-city'?[0xaacde3,0xc6d8e4,0xc8a0a0,0x263950][index]:a.fog;districtWorld.background=sky||new T.Color(bg);districtWorld.fog.color.setHex(bg);
- districtAmbient.color.setHex(a.sky);districtAmbient.groundColor.setHex(a.ground);districtAmbient.intensity=mapConfig.slug==='digital-city'?a.ambient*.62:a.ambient;
- districtSun.color.setHex(a.sunColor);districtSun.intensity=mapConfig.slug==='digital-city'?a.sun*.88:a.sun;
+ districtAmbient.color.setHex(a.sky);districtAmbient.groundColor.setHex(a.ground);districtAmbient.intensity=mapConfig.slug==='digital-city'?a.ambient*.92:a.ambient;
+ districtSun.color.setHex(a.sunColor);districtSun.intensity=mapConfig.slug==='digital-city'?a.sun*1.12:a.sun;
  districtShadowSurface.material.opacity=a.shadow;
  for(const m of districtMaterials)m.color.setRGB(...a.tint);
  for(const l of districtShopLights)l.intensity=a.shop;
@@ -95,11 +95,20 @@ function renderEnhancedWorld(){
  }catch(err){graphicsFailed=true;renderer.setRenderTarget(null);console.warn('Enhanced graphics disabled',err);renderer.render(scene,camera);}
 }
 function reflectiveMapMaterial(mat,geo,name){if(!/^(glass_bright|metal_wall05b|out_galv1|trk_bumper|trk_grille|trk_rim|duct_flr01|pfab_vent2)$/.test(name))return;geo.computeVertexNormals();let strength=name==='glass_bright'?.075:.025;reflectiveMapMaterials.push({mat,strength});}
-function updateSkyReflections(sky){for(const {mat,strength} of reflectiveMapMaterials){mat.envMap=quality>0?sky||null:null;mat.combine=T.AddOperation;mat.reflectivity=strength;mat.needsUpdate=true;}if(districtWorld)districtWorld.environment=quality>0?sky||null:null;if(viewScene)viewScene.environment=quality>0?sky||null:null;}
+const cityReflectionCache=new Map();
+function cityReflection(index){
+ if(cityReflectionCache.has(index))return cityReflectionCache.get(index);
+ const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');
+ const colors=[['#629fd4','#e6edf1','#9c927d'],['#91b9df','#fff0d4','#a69a83'],['#6e799e','#f8c59c','#75655d'],['#172942','#455a77','#29313a']][index];
+ const grad=g.createLinearGradient(0,0,0,256);grad.addColorStop(0,colors[0]);grad.addColorStop(.49,colors[1]);grad.addColorStop(.56,colors[2]);grad.addColorStop(1,colors[2]);g.fillStyle=grad;g.fillRect(0,0,512,256);
+ const sun=g.createRadialGradient(120,65,2,120,65,40);sun.addColorStop(0,index===3?'#b4c9e5':'#fff9e5');sun.addColorStop(1,'#ffffff00');g.fillStyle=sun;g.fillRect(80,25,80,80);
+ const t=new T.CanvasTexture(c);t.mapping=T.EquirectangularReflectionMapping;t.colorSpace=T.SRGBColorSpace;cityReflectionCache.set(index,t);return t;
+}
+function updateSkyReflections(sky){for(const {mat,strength} of reflectiveMapMaterials){mat.envMap=quality>0?sky||null:null;mat.combine=T.AddOperation;mat.reflectivity=strength;mat.needsUpdate=true;}if(districtWorld)districtWorld.environment=quality>0?(mapConfig.slug==='digital-city'?cityReflection(atmosphereIndex):sky||null):null;if(viewScene)viewScene.environment=quality>0?sky||null:null;}
 
 function addDistrictLighting(world,positions){
  districtWorld=world;districtAmbient=new T.HemisphereLight(0xdce8ff,0x777063,1.65);world.add(districtAmbient);
- districtSun=new T.DirectionalLight(0xffe5bf,1.65);configureShadow(districtSun,11);world.add(districtSun,districtSun.target);
+ districtSun=new T.DirectionalLight(0xffe5bf,1.65);configureShadow(districtSun,mapConfig.slug==='digital-city'?19:11);world.add(districtSun,districtSun.target);
  const count=positions.reduce((n,a)=>n+a.length,0),joined=new Float32Array(count);let k=0;for(const a of positions){joined.set(a,k);k+=a.length}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(joined,3));g.computeVertexNormals();
  const mat=new T.ShadowMaterial({color:0x171a26,opacity:.12,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
