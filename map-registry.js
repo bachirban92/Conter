@@ -83,7 +83,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  function panel(v,uv,idx,mat){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return part(g,mat)}
  const goldFace=gold.clone();goldFace.side=T.DoubleSide;const glassFace=curtainGlass.clone();glassFace.side=T.DoubleSide;litGlass.push(glassFace);litGold.push(goldFace);
  // Continuous recessed, tapered glass arch surrounded by the golden shell.
- const rows=40,edge=t=>w*.46*Math.pow(Math.max(0,Math.cos(t*Math.PI/2)),.72),recess=(u,t)=>d/2-.08-Math.min(d*.23,2.1)*Math.sin(Math.PI*(u+1)/2)*Math.pow(1-t,.65);
+ const rows=40,edge=t=>w*.46*Math.pow(Math.max(0,Math.cos(t*Math.PI/2)),.48),recess=(u,t)=>d/2-.08-Math.min(d*.23,2.1)*Math.sin(Math.PI*(u+1)/2)*Math.pow(1-t,.65);
  const vv=[],uv=[],ii=[],cols=16;
  for(let i=0;i<=rows;i++){let t=i/rows,span=edge(t);for(let j=0;j<=cols;j++){let u=j/cols*2-1;vv.push(span*u,t*h,recess(u,t));uv.push(j/cols,t);if(i<rows&&j<cols){let k=i*(cols+1)+j;ii.push(k,k+1,k+cols+1,k+1,k+cols+2,k+cols+1)}}}
  panel(vv,uv,ii,glassFace);
@@ -105,6 +105,21 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const trim=part(new T.BoxGeometry(.09,.28,d+.08),cream);trim.position.set(side*w/2,.35,0);
  }
  const crown=part(new T.BoxGeometry(w*.78,.22,d*.72),roofMat);crown.position.y=h+.78;
+ // Revision 31C: layered horizontal facade bands and blue-grey roof panels.
+ const bandMat=new T.MeshStandardMaterial({color:0xc7a467,metalness:.48,roughness:.4});
+ const roofPanelMat=new T.MeshStandardMaterial({color:0x537484,metalness:.35,roughness:.38});
+ const bandCount=15,bandMesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),bandMat,bandCount*5);
+ const bm=new T.Matrix4();let bi=0;
+ function band(x,y,z,sx,sy,sz){bm.makeScale(sx,sy,sz);bm.setPosition(x,y,z);bandMesh.setMatrixAt(bi++,bm);}
+ for(let k=1;k<=bandCount;k++){const t=k/(bandCount+1),y=t*h,e=edge(t),wing=(w/2-e);
+ band(0,y,-d/2-.045,w,.045,.08);
+ for(const sign of [-1,1]){band(sign*(w/2+.045),y,0,.08,.045,d);band(sign*(e+wing/2),y,d/2+.045,wing,.045,.08);}
+ }
+ bandMesh.instanceMatrix.needsUpdate=true;group.add(bandMesh);
+ const roofPanels=new T.InstancedMesh(new T.BoxGeometry(1,1,1),roofPanelMat,36);
+ for(let i=0;i<36;i++){const xx=i%6,zz=Math.floor(i/6),pw=w*.72/6,pd=d*.66/6;bm.makeScale(pw*.96,.07,pd*.96);bm.setPosition((xx-2.5)*pw,h+.94,(zz-2.5)*pd);roofPanels.setMatrixAt(i,bm);}
+ roofPanels.instanceMatrix.needsUpdate=true;group.add(roofPanels);
+
  // Layered architectural trim, recessed decorative panels and roof parapets.
  const trimMat=new T.MeshStandardMaterial({color:0xc6a66a,metalness:.42,roughness:.34});
  const baseMat=new T.MeshStandardMaterial({color:0xd2c7b1,roughness:.72});
