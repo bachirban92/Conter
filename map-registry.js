@@ -69,7 +69,11 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(const sign of [-1,1]){box(sign*2424,0,26,2750,.16,courtGreen,false,.04);box(0,sign*1400,4800,26,.16,courtGreen,false,.04);}
 
  // A continuous architectural ground plane with varied stone scales and landscape inlays.
- const gardenPaving=mat(0xd6c9b2,pavement,{roughness:.83}),gardenDark=mat(0x6b746c),gardenLawn=mat(0x637b44,null,{roughness:.98});
+ const gardenPaving=mat(0xd6c9b2,pavement,{roughness:.83}),gardenDark=mat(0x6b746c);
+ const lawnDetail=tex(g=>{let state=529;const next=()=>((state=(1664525*state+1013904223)>>>0)/4294967296);g.fillStyle='#627a47';g.fillRect(0,0,512,512);for(let k=0;k<18000;k++){const x=next()*512,y=next()*512;g.fillStyle=['#53663c','#788b50','#82925b','#657b44'][k%4];g.fillRect(x,y,1+next()*3,1+next()*4);}},3,3);
+ const gardenLawn=mat(0xffffff,lawnDetail,{roughness:.98});
+ const gardenAccent=mat(0x8c995b,null,{roughness:.94}),gardenMulch=mat(0x746449,null,{roughness:.93});
+ const gardenGravel=mat(0xc1b59d,null,{roughness:.92});
  const limestone=mat(0xe2d6c1,null,{roughness:.81});
  const goldInlay=mat(0xb3a17c,null,{roughness:.73});
  // Narrow landscaped verges outside the rectangular playable ground.
@@ -78,23 +82,51 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  box(side*2600,0,62,2920,.22,gardenLawn,false,.04);
  for(let y=-1260;y<=1260;y+=420)box(side*2600,y,76,46,.30,gardenPaving,false,.30);
  }
+ // Surface-only landscape design: individual ornamental green panels, stone edges and contrasting planting bands.
+ // Panels are kept flat and do not alter collision, visibility or navigation.
+ const gardenPanels=[];
+ function addGardenPanel(x,y,w,d){
+ if(Math.abs(x)+w/2>2380||Math.abs(y)+d/2>1370)return;
+ if(auroraBlocks.some(([a,b,u,v])=>Math.abs(x-a)<(w+u)/2+25&&Math.abs(y-b)<(d+v)/2+25))return;
+ if(gardenPanels.some(([a,b,u,v])=>Math.abs(x-a)<(w+u)/2+12&&Math.abs(y-b)<(d+v)/2+12))return;
+ gardenPanels.push([x,y,w,d]);
+ box(x,y,w,d,.09,limestone,false,.54);
+ box(x,y,w-6,d-6,.08,gardenLawn,false,.64);
+ const horizontal=w>=d;
+ for(const s of [-1,1]){
+ if(horizontal){box(x,y+s*(d/2-5),w-10,3,.06,gardenMulch,false,.73);box(x,y+s*(d/2-10),w-14,3,.06,gardenAccent,false,.74);}
+ else{box(x+s*(w/2-5),y,3,d-10,.06,gardenMulch,false,.73);box(x+s*(w/2-10),y,3,d-14,.06,gardenAccent,false,.74);}
+ }
+ if(Math.min(w,d)>40){
+ if(horizontal)box(x,y,w*.72,3,.06,gardenGravel,false,.75);
+ else box(x,y,3,d*.72,.06,gardenGravel,false,.75);
+ }
+ }
+ // Repeated landscape surrounds are derived from the existing invented building envelopes.
+ for(let i=0;i<auroraBlocks.length;i++){
+ if(i>=4&&i<=8)continue;
+ const [x,y,w,d]=auroraBlocks[i];
+ for(const s of [-1,1]){
+ for(const t of [-.24,.24]){
+ addGardenPanel(x+w*t,y+s*(d/2+65),Math.min(180,w*.37),54);
+ addGardenPanel(x+s*(w/2+65),y+d*t,54,Math.min(150,d*.37));
+ }
+ }
+ }
  // Ground-level garden inlays selected from clear existing surface space; no new obstacles.
  const flatGardenCandidates=[[-1490,90,180,95],[-800,65,180,95],[-1120,270,300,50],[-1120,-145,300,50],[740,-185,150,60],[740,230,150,60],[1450,-830,240,90],[-340,790,160,70],[340,790,160,70],[-230,-270,140,80]];
  for(const [x,y,w,d] of flatGardenCandidates){
- if(auroraBlocks.some(([a,b,u,v])=>Math.abs(x-a)<(w+u)/2+20&&Math.abs(y-b)<(d+v)/2+20))continue;
- box(x,y,w,d,.18,limestone,false,.04);
- box(x,y,w-9,d-9,.21,gardenLawn,false,.23);
- for(const s of [-1,1])box(x,y+s*(d/2-2),w,1.7,.12,goldInlay,false,.45);
+ addGardenPanel(x,y,w,d);
  }
  // Surface-only decoration: no change to the original fictional playable footprints.
  for(let i=0;i<4;i++){
  const [x,y,w,d]=auroraBlocks[i];
- box(x,y,w+32,d+32,.28,gardenPaving,false,.02);
+ box(x,y,w+52,d+52,.10,gardenPaving,false,.025);
  for(const s of [-1,1]){box(x,y+s*(d/2+12),w+28,3,.15,goldInlay,false,.30);box(x+s*(w/2+12),y,3,d+28,.15,goldInlay,false,.30);}
  }
  for(let i=9;i<auroraBlocks.length;i++){
  const [x,y,w,d]=auroraBlocks[i];
- box(x,y,w+22,d+22,.14,gardenPaving,false,.025);
+ box(x,y,w+34,d+34,.10,gardenPaving,false,.025);
  for(const sign of [-1,1]){
  box(x,y+sign*(d/2+8),w+18,2,.15,limestone,false,.18);
  box(x+sign*(w/2+8),y,2,d+18,.15,limestone,false,.18);
@@ -317,6 +349,14 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  gardenTrees.push([x/40,h/40+.30,-y/40,.66,.62,.66]);
  }
  }
+ // Denser ornamental foliage on existing raised planters; no new obstacle volumes.
+ for(const i of [7,8]){
+ const [x,y,w,d,h]=auroraBlocks[i];
+ for(let k=0;k<22;k++){
+ const xx=x+(rnd()-.5)*w*.78,yy=y+(rnd()-.5)*d*.78;
+ shrubs.push([xx/40,h/40+.22,-yy/40,.28+rnd()*.16,.22+rnd()*.12,.28+rnd()*.16]);
+ }
+ }
  // More planted depth on existing planter volumes.
  for(const i of [7,8]){
  const [x,y,w,d,h]=auroraBlocks[i];
@@ -331,7 +371,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  plantBatch(shrubGeo,leaf,gardenTrees);plantBatch(shrubGeo,leaf,shrubs);plantBatch(shrubGeo,leafLight,shrubs.filter((_,i)=>i%2===0).map(([x,y,z,w,h,d])=>[x+.12,y+.1,z,w*.7,h*.8,d*.7]));
  plantBatch(grassGeo,leafLight,grasses);plantBatch(shrubGeo,bark,crowns);
  // Low ornamental flowering foliage on existing planter surfaces only.
- const flowerMat=mat(0xd9c6a0,null,{roughness:.85});const flowers=shrubs.filter((_,i)=>i%3===0).map(([x,y,z,w,h,d])=>[x,y+h*.65,z,.075,.055,.075]);plantBatch(shrubGeo,flowerMat,flowers);
+ const flowerMat=mat(0xe8d7ac,null,{roughness:.85}),pinkFlowers=mat(0xb67c88,null,{roughness:.85});const flowers=shrubs.filter((_,i)=>i%3===0).map(([x,y,z,w,h,d])=>[x,y+h*.65,z,.085,.065,.085]);plantBatch(shrubGeo,flowerMat,flowers);plantBatch(shrubGeo,pinkFlowers,flowers.filter((_,i)=>i%3===0).map(([x,y,z,w,h,d])=>[x+.10,y-.03,z+.08,w,h,d]));
  // Road and garden context remain outside the world boundary; lower edge band is the existing solid boundary.
  for(const side of [-1,1]){box(side*2544,0,32,3072,56,stone,true);box(0,side*1520,5120,32,56,stone,true);box(side*2544,0,32.7,3072,4,gold,false,52);box(0,side*1520,5120,32.7,4,gold,false,52);}
  // A compact sculptural fountain on the pre-existing central solid; fine streams remain cosmetic.
@@ -510,6 +550,7 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  landscapeLight.emissiveIntensity=.07+level*2.4;pathLight.emissiveIntensity=.05+level*1.6;
  basinGlow.emissiveIntensity=.10+level*1.8;lampLens.emissiveIntensity=.35+level*2.1;water.emissive.setHex(0x23657c);water.emissiveIntensity=.04+level*.48;jetMat.emissiveIntensity=.25+level*.55;
  };
+ scene.userData.districtGardenPanels=gardenPanels.length;
  scene.userData.cityNightMode(0);
  flushDecorations();return walls;}
 };
