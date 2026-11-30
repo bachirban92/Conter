@@ -112,17 +112,20 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  else {box(x,y,w-.5,d-.5,1.4,i>=5?soil:roof,false,h);for(let sign of [-1,1]){box(x,y+sign*d/2,w,.6,5,gold,false,h-5);box(x+sign*w/2,y,.6,d,5,gold,false,h-5);}}
  }
  // Landscaped perimeter and generic plaza planting. Trees sit on the existing solid planters or beyond the playable boundary.
- const trunkGeo=new T.CylinderGeometry(.65,1,1,8),palms=[],fronds=[],bands=[];
+ const trunkGeo=new T.CylinderGeometry(.65,1,1,8),palms=[],fronds=[],bands=[],crowns=[],shrubs=[],grasses=[];
  // A bent, tapered leaf blade with small leaflets, rather than the previous oval foliage.
  const frondPositions=[],frondIndices=[];
  function leafTriangle(a,b,c){frondPositions.push(...a,...b,...c)}
  for(let k=0;k<15;k++){let t=k/15,n=(k+1)/15;const height=v=>.36*Math.sin(v*Math.PI)-.40*v*v;let wa=.12*Math.sin(Math.PI*t)+.015,wb=.12*Math.sin(Math.PI*n)+.002;leafTriangle([t,height(t),-wa],[n,height(n),-wb],[t,height(t),wa]);leafTriangle([t,height(t),wa],[n,height(n),-wb],[n,height(n),wb]);for(let sign of [-1,1]){let width=.24*Math.sin(Math.PI*(t+.03));leafTriangle([t,height(t),0],[Math.min(1,t+.13),height(n)-.035,sign*width],[n,height(n),0]);}}
  const leafGeo=new T.BufferGeometry();leafGeo.setAttribute('position',new T.Float32BufferAttribute(frondPositions,3));leafGeo.computeVertexNormals();leaf.side=T.DoubleSide;leafLight.side=T.DoubleSide;
- function palm(x,y,h,base=0){palms.push([x/40,(base+h/2)/40,-y/40,5/40,h/40,5/40]);for(let k=9;k<h;k+=10)bands.push([x/40,(base+k)/40,-y/40,.14,.028,.14]);for(let i=0;i<14;i++){let ang=i*Math.PI*2/14,scale=.90+rnd()*.28;fronds.push([x/40,(base+h)/40+.03,-y/40,scale,scale,scale,-ang]);}}
- for(let i=5;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];palm(x,y,100,h);}
+ function palm(x,y,h,base=0){palms.push([x/40,(base+h/2)/40,-y/40,5/40,h/40,5/40]);for(let k=9;k<h;k+=10)bands.push([x/40,(base+k)/40,-y/40,.14,.028,.14]);crowns.push([x/40,(base+h)/40,-y/40,.24,.32,.24]);for(let i=0;i<22;i++){let ang=i*Math.PI*2/11+(i>=11?.25:0),scale=1.05+rnd()*.45;fronds.push([x/40,(base+h)/40+.03+(i>=11?.12:0),-y/40,scale,scale*(i>=11?1.5:.7),scale,-ang]);}}
+ for(let i=5;i<auroraBlocks.length;i++){const [x,y,w,d,h]=auroraBlocks[i];palm(x,y,125,h);for(let k=0;k<8;k++){let a=k*Math.PI/4;shrubs.push([(x+Math.cos(a)*w*.30)/40,h/40+.19,-(y+Math.sin(a)*d*.30)/40,.29,.24,.29]);}for(let k=0;k<20;k++){let xx=x+(rnd()-.5)*w*.75,yy=y+(rnd()-.5)*d*.75;grasses.push([xx/40,h/40+.08,-yy/40,.13,.18+rnd()*.15,.13,rnd()*6.28]);}}
  for(let i=0;i<8;i++){let t=-900+i*255;palm(t,1140,150);palm(-1150,t,155);}
  function plantBatch(geo,mat,items){const mesh=new T.InstancedMesh(geo,mat,items.length),matrix=new T.Matrix4(),quaternion=new T.Quaternion(),axis=new T.Vector3(0,1,0),p=new T.Vector3(),scale=new T.Vector3();for(let i=0;i<items.length;i++){const [x,y,z,w,h,d,ang=0]=items[i];quaternion.setFromAxisAngle(axis,ang);matrix.compose(p.set(x,y,z),quaternion,scale.set(w,h,d));mesh.setMatrixAt(i,matrix)}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.castShadow=false;scene.add(mesh)}
  plantBatch(trunkGeo,bark,palms);plantBatch(trunkGeo,dark,bands);plantBatch(leafGeo,leaf,fronds.filter((_,i)=>i%3!==0));plantBatch(leafGeo,leafLight,fronds.filter((_,i)=>i%3===0));
+ const shrubGeo=new T.IcosahedronGeometry(1,1),grassGeo=new T.ConeGeometry(1,1,5);
+ plantBatch(shrubGeo,leaf,shrubs);plantBatch(shrubGeo,leafLight,shrubs.filter((_,i)=>i%2===0).map(([x,y,z,w,h,d])=>[x+.12,y+.1,z,w*.7,h*.8,d*.7]));
+ plantBatch(grassGeo,leafLight,grasses);plantBatch(shrubGeo,bark,crowns);
  // Road and garden context remain outside the world boundary; lower edge band is the existing solid boundary.
  for(const side of [-1,1]){box(side*1040,0,32,2112,230,stone,true);box(0,side*1040,2112,32,230,stone,true);box(side*1040,0,32.7,2112,8,gold,false,222);box(0,side*1040,2112,32.7,8,gold,false,222);}
  // A compact sculptural fountain on the pre-existing central solid; fine streams remain cosmetic.
