@@ -299,6 +299,13 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  for(const side of [-1,1])for(const end of [-1,1])box(cx+side*w/2,cy+end*d*.42,5,5,h,canopyMetal36,false);
  for(let i=0;i<=8;i++){const t=i/8;box(cx+(t-.5)*w,cy,3,d+4,3,canopyMetal36,false,h+32*Math.sin(t*Math.PI));}
  }
+ // Approved concept phase 1: coordinated architectural finishes for fictional exhibition volumes.
+ exhibitionWall.color.setHex(0xb4c5ce);
+ exhibitionWall.roughness=.32;
+ exhibitionRoof.color.setHex(0x354f65);
+ exhibitionRoof.metalness=.35;
+ annexBronze.color.setHex(0xc5a15c);
+ annexGlass.color.setHex(0x9db8c8);
  // Invented distant skyline, outside the playable environment.
  const distantStone=mat(0xb9b8ad),distantGlass=mat(0x8299a7,glass,{roughness:.6}),distantRoof=mat(0x92999c);
  for(let side of [-1,1])for(let i=0;i<8;i++){const p=-2400+i*690,h=350+Math.floor(rnd()*650),w=200+rnd()*170,d=190+rnd()*120;
