@@ -16,9 +16,9 @@ export function createSession(onState,onStatus){
   ++epoch;clearTimeout(timer);abort?.abort();const old=session;session=null;onState([]);onStatus("Offline");
   if(old)try{await rpc("conter_leave_v2",credentials(old),AbortSignal.timeout?.(5000));}catch{}
  }
- async function join(code,getState){
+ async function join(code,getState,mode='ffa'){
   await leave();const e=++epoch;onStatus("Connecting…");
-  const joined=await rpc("conter_join_v2",{p_room:code},AbortSignal.timeout?.(10000));
+  const joined=await rpc("conter_join_modes",{p_room:code,p_mode:mode},AbortSignal.timeout?.(10000));
   if(e!==epoch){rpc("conter_leave_v2",credentials(joined)).catch(()=>{});return null;}
   session=joined;errors=0;onStatus("Room joined");
   async function tick(){
@@ -30,7 +30,7 @@ export function createSession(onState,onStatus){
    finally{clearTimeout(t);}
    if(e===epoch)timer=setTimeout(tick,180);
   }
-  timer=setTimeout(tick,200);return joined.room;
+  timer=setTimeout(tick,200);return joined;
  }
  return {join,leave,get room(){return session?.room||null;}};
 }
