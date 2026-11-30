@@ -278,6 +278,16 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  box(x,y,w+12,d+12,8,exhibitionRoof,false,h);
  for(let level=32;level<h;level+=36)box(x,y,w+3,d+3,3,annexBronze,false,level);
  }
+ // Revision 35: varied silhouettes for fictional background exhibition buildings.
+ for(const [x,y,w,d,h] of [[-2700,-1050,510,320,235],[2700,1050,470,360,260],[-2600,1250,520,330,220],[2600,-1250,430,340,245]]){
+ box(x,y,w*.72,d*.78,36,exhibitionWall,false,h+8);
+ box(x,y,w*.75,d*.81,7,exhibitionRoof,false,h+44);
+ box(x,y,w*.40,d*.48,22,exhibitionStone,false,h+51);
+ }
+ for(const [x,y,w,d,h] of [[-1200,-2800,540,320,115],[1200,2800,480,360,105]]){
+ const curvedRoof=new T.Mesh(new T.SphereGeometry(1,24,10,0,Math.PI*2,0,Math.PI/2),exhibitionRoof);
+ curvedRoof.position.set(x/40,(h+8)/40,-y/40);curvedRoof.scale.set(w*.48/40,38/40,d*.48/40);scene.add(curvedRoof);
+ }
  // Invented distant skyline, outside the playable environment.
  const distantStone=mat(0xb9b8ad),distantGlass=mat(0x8299a7,glass,{roughness:.6}),distantRoof=mat(0x92999c);
  for(let side of [-1,1])for(let i=0;i<8;i++){const p=-2400+i*690,h=350+Math.floor(rnd()*650),w=200+rnd()*170,d=190+rnd()*120;
