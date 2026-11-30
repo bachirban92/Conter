@@ -1,17 +1,17 @@
-<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Digital City — architectural preview</title><style>body{margin:0;background:#14212d;color:white;font:15px system-ui}canvas{display:block;touch-action:none}header{position:absolute;z-index:2;padding:16px;background:#14212ddd;border-radius:0 0 12px 0}button,a{color:white;background:#344b5c;border:0;padding:10px;margin:4px;border-radius:6px}#status{font-size:12px}</style></head><body><header><b>Digital City — architectural preview</b><div><button id="rotate">Rotate</button><button id="top">Top view</button><button id="night">Night</button><a href="index.html?map=digital-city">Game</a></div><div id="status">Loading scene…</div></header><script type="module">
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Digital City — architectural preview</title><style>body{margin:0;background:#14212d;color:white;font:15px system-ui}canvas{display:block;touch-action:none;width:100%;}header{position:relative;z-index:2;padding:16px;background:#14212ddd;border-radius:0 0 12px 0}button,a{color:white;background:#344b5c;border:0;padding:10px;margin:4px;border-radius:6px}#status{font-size:12px}</style></head><body><header><b>Digital City — architectural preview</b><div><button id="rotate">Rotate</button><button id="top">Top view</button><button id="night">Night</button><a href="index.html?map=digital-city&v=47">Game</a></div><div id="status">Loading scene…</div></header><script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import {selectMap} from './map-registry.js?v=46';
+import {selectMap} from './map-registry.js?v=47';
 try{
 const scene=new T.Scene();scene.background=new T.Color(0x9cabb9);
 const map=selectMap(new URL('index.html?map=digital-city',location.href).href);map.build(T,scene);
 const ambient=new T.HemisphereLight(0xffffff,0x77706a,2);scene.add(ambient);
 const sun=new T.DirectionalLight(0xffe6bf,2);sun.position.set(-80,120,60);scene.add(sun);
 const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.appendChild(renderer.domElement);
-const camera=new T.PerspectiveCamera(45,1,.1,1000);let angle=.8,elevation=.85,distance=145,night=false;
-function draw(){camera.position.set(distance*Math.cos(elevation)*Math.cos(angle),distance*Math.sin(elevation),distance*Math.cos(elevation)*Math.sin(angle));camera.lookAt(0,0,0);renderer.render(scene,camera);}
-function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();draw();}
+const camera=new T.PerspectiveCamera(45,1,.1,1000);let angle=.8,elevation=.85,distance=195,night=false,zoom=1;
+function draw(){const fit=distance*zoom*Math.max(1,1/camera.aspect);camera.position.set(fit*Math.cos(elevation)*Math.cos(angle),fit*Math.sin(elevation),fit*Math.cos(elevation)*Math.sin(angle));camera.lookAt(0,0,0);renderer.render(scene,camera);}
+function resize(){const h=Math.max(220,innerHeight-document.querySelector('header').offsetHeight);renderer.setSize(innerWidth,h);camera.aspect=innerWidth/h;camera.updateProjectionMatrix();draw();}
 addEventListener('resize',resize);document.getElementById('rotate').onclick=()=>{angle+=Math.PI/4;draw()};document.getElementById('top').onclick=()=>{elevation=elevation>1.4?.85:1.56;draw()};document.getElementById('night').onclick=()=>{night=!night;scene.background.setHex(night?0x111d30:0x9cabb9);ambient.intensity=night?.5:2;sun.intensity=night?.3:2;scene.userData.cityNightMode?.(night?3:0);draw()};
 let drag=null;renderer.domElement.onpointerdown=e=>{drag=[e.clientX,e.clientY];renderer.domElement.setPointerCapture(e.pointerId)};renderer.domElement.onpointermove=e=>{if(!drag)return;angle+=(e.clientX-drag[0])*.008;elevation=Math.max(.2,Math.min(1.56,elevation+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];draw()};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>drag=null;
-renderer.domElement.onwheel=e=>{e.preventDefault();distance=Math.max(70,Math.min(400,distance+e.deltaY*.15));draw()};resize();document.getElementById('status').textContent='Drag to orbit · scroll to zoom · district reconstruction v46 · current game geometry';
+renderer.domElement.onwheel=e=>{e.preventDefault();zoom=Math.max(.45,Math.min(2,zoom+e.deltaY*.001));draw()};resize();document.getElementById('status').textContent='Drag to orbit · scroll to zoom · district reconstruction v47 · current game geometry';
 }catch(e){document.getElementById('status').textContent=e.message;}
 </script></body></html>
