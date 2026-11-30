@@ -163,6 +163,8 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const shrubGeo=new T.IcosahedronGeometry(1,1),grassGeo=new T.ConeGeometry(1,1,5);
  plantBatch(shrubGeo,leaf,shrubs);plantBatch(shrubGeo,leafLight,shrubs.filter((_,i)=>i%2===0).map(([x,y,z,w,h,d])=>[x+.12,y+.1,z,w*.7,h*.8,d*.7]));
  plantBatch(grassGeo,leafLight,grasses);plantBatch(shrubGeo,bark,crowns);
+ // Low ornamental flowering foliage on existing planter surfaces only.
+ const flowerMat=mat(0xd9c6a0,null,{roughness:.85});const flowers=shrubs.filter((_,i)=>i%3===0).map(([x,y,z,w,h,d])=>[x,y+h*.65,z,.075,.055,.075]);plantBatch(shrubGeo,flowerMat,flowers);
  // Road and garden context remain outside the world boundary; lower edge band is the existing solid boundary.
  for(const side of [-1,1]){box(side*1520,0,32,3072,230,stone,true);box(0,side*1520,3072,32,230,stone,true);box(side*1520,0,32.7,3072,8,gold,false,222);box(0,side*1520,3072,32.7,8,gold,false,222);}
  // A compact sculptural fountain on the pre-existing central solid; fine streams remain cosmetic.
@@ -183,7 +185,9 @@ const aurora={id:'aurora',name:'Digital City (fictional)',label:'DIGITAL CITY',s
  const waterTickPrevious=scene.userData.cityWaterTick;
  scene.userData.cityWaterTick=t=>{waterTickPrevious(t);rippleTexture.offset.set((t*.018)%1,(t*.012)%1);};
  scene.userData.cityWaterTick(0);
- const road=mat(0x515c62),grass=mat(0x6a8050);
+ // Revision 29: varied procedural ground cover, shared by decorative perimeter lawns.
+ const lawnTexture=tex(g=>{g.fillStyle='#71834d';g.fillRect(0,0,512,512);let state=271;const random=()=>((state=(1664525*state+1013904223)>>>0)/4294967296);for(let i=0;i<14000;i++){const x=random()*512,y=random()*512;g.strokeStyle=['#52663d','#84965a','#a2a66b','#657a45'][i%4];g.lineWidth=.7+random();g.beginPath();g.moveTo(x,y);g.lineTo(x+random()*3-1.5,y-2-random()*5);g.stroke();}},8,8);
+ const road=mat(0x515c62),grass=mat(0xffffff,lawnTexture,{roughness:.95});
  for(let side of [-1,1]){box(side*1700,0,340,3700,2,road,false,-2);box(0,side*1700,3700,340,2,road,false,-2);box(side*1580,0,72,3100,2,grass,false,0);box(0,side*1580,3100,72,2,grass,false,0);}
  // Original rooftop exhibition sculptures, on existing fictional buildings.
  const sculptureGlass=mat(0x789ba9,null,{metalness:.43,roughness:.21,side:T.DoubleSide}),sculptureFrame=mat(0x85959c,null,{metalness:.55,roughness:.36});
