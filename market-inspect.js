@@ -11,21 +11,20 @@ const hemi=new T.HemisphereLight(0xe4efff,0x9e8063,.85);scene.add(hemi);const su
 const walls=compactPass.build(T,scene);scene.updateMatrixWorld(true);
 const camera=new T.PerspectiveCamera(62,1,.05,150);
 const views=[{name:'01 · Street',p:[2,1.65,24],t:[-2,2,-9]},{name:'02 · Fountain plaza',p:[7,1.65,4],t:[16,2,-11]},{name:'03 · Food truck lane',p:[-4,1.65,12],t:[-11,2,-5]},{name:'04 · Rooftop overview',p:[8,11,22],t:[-3,0,-9]},{name:'05 · Masterplan',p:[0,80,1],t:[0,0,0]}];
-let current=0,drag=null,yaw=0,pitch=0;const target=new T.Vector3();
-function choose(i){current=i;const v=views[i];camera.position.set(...v.p);target.set(...v.t);camera.lookAt(target);camera.rotation.order='YXZ';yaw=camera.rotation.y;pitch=camera.rotation.x;$('view').value=String(i);render();}
-function render(){renderer.render(scene,camera);$('metrics').textContent=renderer.info.render.calls+' draw calls · '+renderer.info.render.triangles.toLocaleString()+' triangles';}
+let current=0,drag=null,yaw=0,pitch=0,sampleScene=null,sampleCamera=null;const target=new T.Vector3();
+function choose(i){sampleScene=null;sampleCamera=null;$('sample').textContent='Material swatches';current=i;const v=views[i];camera.position.set(...v.p);target.set(...v.t);camera.lookAt(target);camera.rotation.order='YXZ';yaw=camera.rotation.y;pitch=camera.rotation.x;$('view').value=String(i);render();}
+function render(){if(sampleScene&&sampleCamera){sampleCamera.aspect=camera.aspect;sampleCamera.position.z=Math.max(7,9/camera.aspect);sampleCamera.lookAt(0,0,0);sampleCamera.updateProjectionMatrix();renderer.render(sampleScene,sampleCamera)}else renderer.render(scene,camera);$('metrics').textContent=renderer.info.render.calls+' draw calls · '+renderer.info.render.triangles.toLocaleString()+' triangles';}
 function resize(){let w=$('stage').clientWidth,h=$('stage').clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();render();}
 for(let i=0;i<views.length;i++){let o=document.createElement('option');o.value=i;o.textContent=views[i].name;$('view').append(o);}
 $('view').onchange=e=>choose(Number(e.target.value));$('reset').onclick=()=>choose(current);
 $('capture').onclick=()=>{render();renderer.domElement.toBlob(b=>{if(!b)return;let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='market-v82.1-view-'+(current+1)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png')};
-const cv=renderer.domElement;cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.004;pitch=Math.max(-1.55,Math.min(1.5,pitch-(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY];camera.rotation.set(pitch,yaw,0,'YXZ');render()});for(const type of ['pointerup','pointercancel'])cv.addEventListener(type,()=>drag=null);
+const cv=renderer.domElement;cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!drag||sampleScene)return;yaw-=(e.clientX-drag[0])*.004;pitch=Math.max(-1.55,Math.min(1.5,pitch-(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY];camera.rotation.set(pitch,yaw,0,'YXZ');render()});for(const type of ['pointerup','pointercancel'])cv.addEventListener(type,()=>drag=null);
 window.addEventListener('resize',resize);choose(0);resize();
-let sampleScene=null;
 loadMarketAssets(T,r=>{$('assets').textContent='Photographic bundle: '+r.ready+'/'+r.total+' · '+r.state;$('errors').textContent=r.errors.join(' | ');window.marketAssetReport=r;if(r.state==='verified'){$('sample').disabled=false;}}).then(r=>{
  if(r.state!=='verified')return;
  $('sample').onclick=()=>{if(sampleScene){sampleScene=null;render();$('sample').textContent='Material swatches';return;}
  sampleScene=new T.Scene();sampleScene.background=new T.Color(0x53534f);sampleScene.environment=scene.environment;sampleScene.add(new T.HemisphereLight(0xffffff,0x777777,1.4));let light=new T.DirectionalLight(0xffe0bd,3);light.position.set(3,5,4);sampleScene.add(light);
  let i=0;for(const {textures:t} of Object.values(r.materials)){let m=new T.MeshStandardMaterial({map:t.diff,normalMap:t.nor_gl,roughnessMap:t.rough,roughness:1});let o=new T.Mesh(new T.BoxGeometry(1.4,1.4,.35),m);o.position.set((i-2)*1.6,0,0);sampleScene.add(o);i++;}
- let c=new T.PerspectiveCamera(50,camera.aspect,.1,50);c.position.set(0,1.8,Math.max(7,9/camera.aspect));c.lookAt(0,0,0);renderer.render(sampleScene,c);$('sample').textContent='Return to map';
+ let c=new T.PerspectiveCamera(50,camera.aspect,.1,50);c.position.set(0,1.8,Math.max(7,9/camera.aspect));c.lookAt(0,0,0);sampleCamera=c;render();$('sample').textContent='Return to map';
  };
 });
