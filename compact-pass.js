@@ -58,7 +58,7 @@ function build(T,scene){
  const cube=new T.BoxGeometry(1,1,1);
  // Photographic materials use metres as UV units, not one repeat per entire wall.
  // Keep separate batches per material; geometry merging preserves real face dimensions.
- const photoKeys=['stone','road','pavers','roof','wood','planter'],photoSet=new Set(photoKeys.map(k=>M[k]));
+ const photoKeys=['stone','road','pavers','roof','wood','planter','plaster'],photoSet=new Set(photoKeys.map(k=>M[k]));
  const meterUV=(g)=>{const pos=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv;if(!uv||!n)return;
  for(let i=0;i<pos.count;i++){let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),nx=n.getX(i),ny=n.getY(i),nz=n.getZ(i),u,v;
  if(Math.abs(nx)>.5){u=-Math.sign(nx)*z;v=y;}else if(Math.abs(ny)>.5){u=x;v=-Math.sign(ny)*z;}else{u=Math.sign(nz)*x;v=y;}uv.setXY(i,u,v);}uv.needsUpdate=true;};
@@ -110,7 +110,7 @@ function build(T,scene){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeBoundingSphere();mesh(g,m,0,0,0);continue;
  }
  let inst=new T.InstancedMesh(cube,m,list.length);for(let i=0;i<list.length;i++){const o=list[i],q=o.geometry.parameters;matrix.compose(o.position,quat,scale.set(q.width,q.height,q.depth));inst.setMatrixAt(i,matrix);scene.remove(o);}inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.castShadow=true;inst.receiveShadow=true;scene.add(inst);}
- scene.userData.marketMaterialTargets={stone:[M.stone,M.planter],road:[M.road],pavers:[M.pavers],roof:[M.roof],wood:[M.wood]};
+ scene.userData.marketMaterialTargets={stone:[M.stone,M.planter,M.plaster],road:[M.road],pavers:[M.pavers],roof:[M.roof],wood:[M.wood]};
  scene.userData.compactPass={outerBuildings:outer,trucks:trucks.length,stairs:stairsList.length,arches:arches.length};return walls;
 }
 function diagnostics(){let n=navigation();return {area:3432,flat:true,buildings:buildings.length,trucks:trucks.length,stairs:stairsList.length,arches:arches.length,nodes:n.length,rawNodes:rawCount,spawns:spawns.length,roofAccess:buildings.filter(q=>q.roof).map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2&&p[2]===156).length})),interiors:buildings.map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2-20&&Math.abs(p[1]-q.y)<q.d/2-20&&p[2]===36).length}))}}
