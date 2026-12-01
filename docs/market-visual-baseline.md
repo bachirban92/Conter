@@ -11,4 +11,4 @@ Approved concept: compact Lebanese/Mediterranean stone market street, curved asp
 4. Fixed inspection viewpoints in market-inspect.html; compare captures against approved image.
 5. Confirm mobile rendering and measured frame rates before declaring visual acceptance.
 
-V82.1: infrastructure and inspection page committed; photographic bundle not yet verified; V82.2 material application remains outstanding.
+V82.1: infrastructure and inspection page committed; build manifest reports a complete five-material, 15-map photographic bundle. Browser hash checks, image decoding and visual inspection remain required; V82.2 material application remains outstanding.
