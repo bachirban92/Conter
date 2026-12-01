@@ -28,7 +28,7 @@ async function loadPhoto(T,asset){
 }
 // Prevent stale asynchronous mode changes from replacing the latest sky.
 export function createPhotoScenery(T,scene,applyEnvironment){
- let serial=0;const fallback=scene.userData.cedarArtSlots?.mountains?.[0]?.o;
+ let serial=0;const fallback=scene.userData.cedarPhotoFallback||scene.userData.cedarArtSlots?.mountains?.[0]?.o;
  const report={state:'idle',mode:null,detail:null};window.cedarPhotoReport=report;
  function restore(){if(fallback)fallback.visible=true;scene.backgroundRotation.set(0,0,0);scene.environmentRotation.set(0,0,0);}
  return {async apply(mode){
