@@ -26,3 +26,26 @@ export async function loadMarketAssets(T,onStatus=()=>{}){
  }catch(e){for(const t of Object.values(textures))t.dispose();report.errors.push(key+': '+String(e.message||e));}onStatus(report);}
  report.state=report.ready===report.total?'verified':'incomplete';onStatus(report);return report;
 }
+
+// V82.2 — apply verified photographs to actual map surfaces. UVs are in metres.
+// Texture objects are shared across the related materials; no extra per-building downloads.
+const tuning={stone:{meters:2,normal:.85,tint:0xf4eee4},road:{meters:8,normal:.48,tint:0xd0d0d0},pavers:{meters:1.8,normal:.72,tint:0xffffff},roof:{meters:2,normal:.85,tint:0xffffff},wood:{meters:2,normal:.60,tint:0xffffff}};
+export function applyMarketMaterials(T,scene,report,renderer){
+ const targets=scene.userData.marketMaterialTargets;if(!targets)return {applied:0,total:required.length,errors:['No market material targets']};
+ const result={applied:0,total:required.length,errors:[]};
+ for(const key of required){const item=report.materials[key],materials=targets[key];if(!item||!materials?.length){result.errors.push('Missing '+key);continue;}
+  const {textures:t}=item,settings=tuning[key];if(!t.diff?.isTexture||!t.nor_gl?.isTexture||!t.rough?.isTexture){result.errors.push('Invalid '+key);continue;}
+  for(const tex of Object.values(t)){tex.repeat.set(1/settings.meters,1/settings.meters);tex.anisotropy=Math.min(8,renderer?.capabilities?.getMaxAnisotropy?.()||1);tex.needsUpdate=true;}
+  for(const mat of materials){if(!mat.userData.marketOriginal)mat.userData.marketOriginal={color:mat.color.getHex(),roughness:mat.roughness,metalness:mat.metalness};
+   mat.userData.marketPhoto={maps:t,tint:settings.tint,normal:settings.normal};
+   mat.color.setHex(settings.tint);mat.map=t.diff;mat.normalMap=t.nor_gl;mat.roughnessMap=t.rough;mat.normalScale.set(settings.normal,settings.normal);mat.roughness=1;mat.metalness=0;mat.needsUpdate=true;}
+  result.applied++;
+ }
+ scene.userData.marketMaterialResult=result;return result;
+}
+export function showMarketPhotos(scene,enabled){
+ for(const group of Object.values(scene.userData.marketMaterialTargets||{}))for(const mat of group){
+  const p=mat.userData.marketPhoto,o=mat.userData.marketOriginal;if(!p||!o)continue;
+  mat.map=enabled?p.maps.diff:null;mat.normalMap=enabled?p.maps.nor_gl:null;mat.roughnessMap=enabled?p.maps.rough:null;mat.color.setHex(enabled?p.tint:o.color);mat.roughness=enabled?1:o.roughness;mat.metalness=enabled?0:o.metalness;mat.needsUpdate=true;
+ }
+}
