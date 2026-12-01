@@ -35,13 +35,19 @@ export function applyMarketMaterials(T,scene,report,renderer){
  const result={applied:0,total:required.length,errors:[]};
  for(const key of required){const item=report.materials[key],materials=targets[key];if(!item||!materials?.length){result.errors.push('Missing '+key);continue;}
   const {textures:t}=item,settings=tuning[key];if(!t.diff?.isTexture||!t.nor_gl?.isTexture||!t.rough?.isTexture){result.errors.push('Invalid '+key);continue;}
-  for(const tex of Object.values(t)){tex.repeat.set(1/settings.meters,1/settings.meters);tex.anisotropy=Math.min(8,renderer?.capabilities?.getMaxAnisotropy?.()||1);tex.needsUpdate=true;}
+  for(const tex of Object.values(t)){tex.repeat.set(1/settings.meters,1/settings.meters);tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.generateMipmaps=true;tex.anisotropy=Math.min(8,renderer?.capabilities?.getMaxAnisotropy?.()||1);tex.needsUpdate=true;}
   for(const mat of materials){if(!mat.userData.marketOriginal)mat.userData.marketOriginal={color:mat.color.getHex(),roughness:mat.roughness,metalness:mat.metalness};
    mat.userData.marketPhoto={maps:t,tint:settings.tint,normal:settings.normal};
    mat.color.setHex(settings.tint);mat.map=t.diff;mat.normalMap=t.nor_gl;mat.roughnessMap=t.rough;mat.normalScale.set(settings.normal,settings.normal);mat.roughness=1;mat.metalness=0;mat.needsUpdate=true;}
   result.applied++;
  }
- scene.userData.marketMaterialResult=result;return result;
+ scene.userData.marketMaterialResult=result;
+ scene.userData.setMarketTextureQuality=(quality)=>{
+  const cap=renderer?.capabilities?.getMaxAnisotropy?.()||1,desired=Math.min(cap,[2,8,16][Math.max(0,Math.min(2,quality|0))]);
+  for(const item of Object.values(report.materials))for(const tex of Object.values(item.textures))if(tex.anisotropy!==desired){tex.anisotropy=desired;tex.needsUpdate=true;}
+  const micro=scene.userData.marketMicroNormal;if(micro&&micro.anisotropy!==desired){micro.anisotropy=desired;micro.needsUpdate=true;}
+ };
+ return result;
 }
 export function showMarketPhotos(scene,enabled){
  for(const group of Object.values(scene.userData.marketMaterialTargets||{}))for(const mat of group){

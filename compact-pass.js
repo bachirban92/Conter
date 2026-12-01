@@ -1,4 +1,4 @@
-// V86 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V87 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[];
 const ground=()=>0;
@@ -252,7 +252,21 @@ function build(T,scene){
   if(!b.p.length)continue;
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));
   if(key==='ashlar')g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));
-  g.computeVertexNormals();g.computeBoundingSphere();const o=mesh(g,M[key],0,0,0);o.castShadow=false;o.name='Market masonry '+key;
+  g.computeVertexNormals();
+  if(key==='ashlar'){
+   const pos=g.attributes.position,n=g.attributes.normal,uv=[];
+   for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),nx=n.getX(i),ny=n.getY(i),nz=n.getZ(i);
+    if(Math.abs(nx)>Math.abs(nz)&&Math.abs(nx)>Math.abs(ny))uv.push(-Math.sign(nx)*z,y);
+    else if(Math.abs(ny)>Math.abs(nz))uv.push(x,-Math.sign(ny)*z);else uv.push(Math.sign(nz)*x,y);}
+   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+   // Deterministic seamless limestone micro-normal texture; only subtle surface grain, no extra joints.
+   const nsize=64,data=new Uint8Array(nsize*nsize*4);
+   const height=(x,y)=>.30*Math.sin(x*Math.PI/8+y*Math.PI/16)+.18*Math.sin(y*Math.PI/4-x*Math.PI/8)+.13*Math.sin((x+y)*Math.PI/2);
+   for(let y=0;y<nsize;y++)for(let x=0;x<nsize;x++){let nx=(height(x-1,y)-height(x+1,y))*.34,ny=(height(x,y-1)-height(x,y+1))*.34,zz=1,l=Math.hypot(nx,ny,zz),i=(y*nsize+x)*4;data[i]=Math.round((nx/l*.5+.5)*255);data[i+1]=Math.round((ny/l*.5+.5)*255);data[i+2]=Math.round((zz/l*.5+.5)*255);data[i+3]=255;}
+   const tex=new T.DataTexture(data,nsize,nsize,T.RGBAFormat);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(4,4);tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;
+   M.ashlar.normalMap=tex;M.ashlar.normalScale.set(.24,.24);scene.userData.marketMicroNormal=tex;
+  }
+  g.computeBoundingSphere();const o=mesh(g,M[key],0,0,0);o.castShadow=false;o.name='Market masonry '+key;
   masonry.triangles+=b.p.length/9;masonry.batches++;
  }
  scene.userData.marketMasonry=masonry;
