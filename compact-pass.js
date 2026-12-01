@@ -1,4 +1,4 @@
-// V91 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V92 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[];
 const ground=()=>0;
@@ -7,12 +7,35 @@ const art=(x,y,w,d,h,b,k)=>A.push({x,y,w,d,h,b,k});
 function wall(x,y,len,axis,b,h,k,gaps=[]){let cursor=-len/2;const seg=(a,c,z,hh)=>{if(c>a&&hh>0){const q=add(x+(axis==='x'?(a+c)/2:0),y+(axis==='y'?(a+c)/2:0),axis==='x'?c-a:12,axis==='y'?c-a:12,hh,b+z,k);if(k==='stone')masonryWalls.push({q,axis,origin:axis==='x'?x:y});}};
  for(const [u,w,lo,hi] of gaps.sort((a,b)=>a[0]-b[0])){seg(cursor,u-w/2,0,h);seg(u-w/2,u+w/2,0,lo);seg(u-w/2,u+w/2,hi,h-hi);cursor=u+w/2}seg(cursor,len/2,0,h);}
 const door=(u=0,w=104)=>[u,w,0,96],window=(u=0,w=64)=>[u,w,44,94];
-function house(name,x,y,w,d,style,roof=false){let k=style==='modern'?'plaster':'stone',h=112;buildings.push({name,x,y,w,d,style,roof});zones.push({name,x,y,w,d});
- wall(x,y-d/2,w,'x',0,h,k,[door(-w*.22),window(w*.22)]);wall(x,y+d/2,w,'x',0,h,k,[door(w*.22),window(-w*.22)]);wall(x-w/2,y,d,'y',0,h,k,[door()]);wall(x+w/2,y,d,'y',0,h,k,[door()]);
- add(x,y,w+12,d+12,8,112,'dark',roof);
- if(roof){for(const sy of [-1,1])add(x,y+sy*(d/2+2),w+12,7,34,120,'stone');
- // The stair enters through the east or west edge; leave that edge open.
- for(const sx of [-1,1])for(const sy of [-1,1])add(x+sx*(w/2+2),y+sy*(d/2-26),7,46,34,120,'stone');
+// V92: the six remaining buildings have distinct floor plans and street openings.
+const districtDesign={
+ 'South arcade':{type:'arcade',front:[[-99,88,0,96],[99,88,0,96]],roofType:'arcade'},
+ 'Corner cafe':{type:'cafe',front:[[-78,84,0,96],[58,106,24,96]],roofType:'tile'},
+ 'Market hall':{type:'market',front:[[-112,90,0,96],[0,60,44,94],[112,90,0,96]],roofType:'market'},
+ 'North courtyard':{type:'court',front:[[0,104,0,96],[-110,44,44,94],[110,44,44,94]],roofType:'court'},
+ 'Guest house':{type:'guest',front:[[0,80,0,96],[-108,52,42,94],[108,52,42,94]],roofType:'tile'},
+ 'North workshops':{type:'workshop',front:[[0,152,0,96],[-112,48,58,94],[112,48,58,94]],roofType:'service'}
+};
+function house(name,x,y,w,d,style,roof=false){
+ const design=districtDesign[name],k=style==='modern'?'plaster':'stone',h=112,side=x<0?1:-1;
+ buildings.push({name,x,y,w,d,style,roof,design,side});zones.push({name,x,y,w,d});
+ wall(x,y-d/2,w,'x',0,h,k,[door(-w*.22),window(w*.22)]);
+ wall(x,y+d/2,w,'x',0,h,k,[door(w*.22),window(-w*.22)]);
+ wall(x+side*w/2,y,d,'y',0,h,k,design.front.map(g=>g.slice()));
+ wall(x-side*w/2,y,d,'y',0,h,k,[door()]);
+ if(design.type==='court'){
+  // An actual open-to-sky central court. Roof strips cover surrounding rooms, not the court.
+  const inset=64;
+  for(const a of [-1,1]){
+   add(x+a*(w/2-inset/2),y,inset,d+12,8,112,'dark');
+   add(x,y+a*(d/2-inset/2),w-2*inset,inset,8,112,'dark');
+  }
+ }else add(x,y,w+12,d+12,8,112,'dark',roof);
+ if(roof){
+  // Guard all roof edges except the actual 100-unit stair aperture.
+  for(const sy of [-1,1])add(x,y+sy*(d/2+2),w+12,7,34,120,'stone');
+  add(x-side*(w/2+2),y,7,d,34,120,'stone');
+  for(const a of [-1,1])add(x+side*(w/2+2),y+a*(d/2+50)/2,7,d/2-50,34,120,'stone');
  }
 }
 // V91 — Beit El Jabal: three arched street-facing bays, an open central entry, and a usable upper dining terrace.
@@ -39,10 +62,10 @@ function restaurant(){
 }
 function stairs(x,y,axis,dir,n=10){const flight={x,y,axis,dir,n,steps:[]};stairsList.push(flight);for(let i=0;i<n;i++){flight.steps.push(add(x+(axis==='x'?i*28*dir:0),y+(axis==='y'?i*28*dir:0),axis==='x'?28:100,axis==='y'?28:100,(i+1)*12,0,'stone',true));}}
 house('South arcade',-700,-870,350,350,'old',true);
-stairs(-220,-870,'x',-1);add(-490,-870,58,100,120,0,'stone',true);
-house('Corner cafe',-700,-285,350,300,'modern');
+stairs(-220,-870,'x',-1);for(const q of stairsList.at(-1).steps)q.heroStep=true;add(-490,-870,58,100,120,0,'stone',true).heroStep=true;
+house('Corner cafe',-700,-285,350,300,'old');
 house('Market hall',-675,360,400,340,'old',true);
-stairs(-180,360,'x',-1);add(-446,360,62,100,120,0,'stone',true);
+stairs(-180,360,'x',-1);for(const q of stairsList.at(-1).steps)q.heroStep=true;add(-446,360,62,100,120,0,'stone',true).heroStep=true;
 house('North courtyard',-680,925,400,350,'old');
 restaurant();
 stairs(185,320,'x',1);for(const q of stairsList.at(-1).steps)q.heroStep=true;add(465,320,58,100,120,0,'stone',true).heroStep=true;
@@ -242,9 +265,7 @@ function build(T,scene){
    part(doorX,yy,116,4,8,96,'dressed');masonry.doorSurrounds++;
    for(const s of [-1,1])part(winX+s*37,yy,7,4,58,40,'dressed');
    part(winX,yy,82,7,4,40,'dressed');part(winX,yy,81,5,6,94,'dressed');masonry.windowSurrounds++;
-   const xx=x+side*(w/2+7.8);
-   for(const s of [-1,1])part(xx,y+s*55,3,6,98,0,'dressed');
-   part(xx,y,4,116,8,96,'dressed');masonry.doorSurrounds++;
+
   }
  }
  // Individual radial wedge blocks on both faces of each existing street arch.
@@ -353,73 +374,112 @@ function build(T,scene){
   part(x-w*.22,y-d*.19,18,16,36,b+rise*.48,'cream');part(x-w*.22,y-d*.19,23,21,4,b+rise*.48+36,'roofEdge');
   architecture.pitchedRoofs++;architecture.roofVentStacks++;
  }
- const identity={
-  'South arcade':{trim:'dressed',cloth:'canvasCream',shutter:'shutterGreen',shop:false},
-  'Corner cafe':{trim:'cream',cloth:'canvasGreen',shutter:null,shop:true},
-  'Market hall':{trim:'dressed',cloth:'canvasRed',shutter:'shutterGreen',shop:true},
-  'North courtyard':{trim:'dressed',cloth:'canvasCream',shutter:'shutterBlue',shop:false},
-  'Restaurant arcade':{trim:'cream',cloth:'canvasBlue',shutter:null,shop:true},
-  'Guest house':{trim:'dressed',cloth:'canvasCream',shutter:'shutterGreen',shop:false},
-  'North workshops':{trim:'sand',cloth:'canvasCream',shutter:null,shop:true}
+ // V92: architectural typologies, not a single repeated facade template.
+ const districtStats={buildings:[],frontOpenings:0,windows:0,canopies:0,roofTerraces:2,tiledRoofs:0,openCourts:0,serviceBays:0,roofTileInstances:0};
+ const districtPalettes={
+  arcade:{trim:'dressed',cloth:'canvasCream',shutter:null},
+  cafe:{trim:'heroLimestone',cloth:'canvasGreen',shutter:'shutterGreen'},
+  market:{trim:'dressed',cloth:'canvasRed',shutter:null},
+  court:{trim:'heroLimestone',cloth:'canvasCream',shutter:'shutterBlue'},
+  guest:{trim:'dressed',cloth:'canvasCream',shutter:'shutterGreen'},
+  workshop:{trim:'sand',cloth:'canvasBlue',shutter:null}
  };
- for(const q of buildings){
-  const {name,x,y,w,d,roof,style}=q,p=identity[name];architecture.facades++;if(q.hero)continue;
-  for(const side of [-1,1]){
-   const plane=y+side*(d/2+6),doorX=x+side*w*.22,winX=x-side*w*.22;
-   const F=(u,b,w,h,depth,n,k)=>facadePart('x',side,plane,u,b,w,h,depth,n,k);
-   // Continuous layered cornice, broken plinth around the doorway, and individual opening assemblies.
-   F(x,103,w+2,4,4,2,p.trim);F(x,108,w+10,5,8,3,'dressed');F(x,113,w+13,3,10,3,'soffit');
-   const l=x-w/2,r=x+w/2;
-   for(const [lo,hi] of [[l,doorX-54],[doorX+54,r]])if(hi>lo)F((lo+hi)/2,0,hi-lo,8,3,1.6,p.trim);
-   facadeWindow('x',side,plane,winX,46,62,46,p.shutter);
-   // Slim door frames follow the existing aperture; no panel spans the open doorway.
-   for(const a of [-1,1])F(doorX+a*53,0,2.5,96,3,2.6,'frame');
-   F(doorX,94.5,108,2,3,2.6,'frame');
-   if(p.shop){
-    // Shopfront surrounds, transom and canopy are entirely above or beside the walkable opening.
-    F(doorX,99,112,5,3,4,'signBoard');F(doorX,104,124,4,4,4,'signTrim');
-    F(winX,95,76,4,3,4,'signBoard');
-    for(let i=-3;i<=3;i++)F(doorX+i*10,100.3,5,1.8,.5,6,'signTrim');
-    canopy(doorX,plane+side*3,side,118,20,115,p.cloth);
-    architecture.shopfronts++;
-   }else{
-    F(doorX,100,120,5,6,4,'dressed');F(doorX,105,128,3,8,4,'dressed');
-   }
-  }
-  for(const side of [-1,1]){
-   const plane=x+side*(w/2+6);
-   const F=(u,b,w,h,depth,n,k)=>facadePart('y',side,plane,u,b,w,h,depth,n,k);
-   F(y,104,d+2,5,4,2,p.trim);F(y,110,d+11,5,8,3,'dressed');
-   for(const a of [-1,1])F(y+a*(d/4+27),0,d/2-55,8,3,1.5,p.trim);
-   for(const a of [-1,1])F(y+a*53,0,2.5,96,3,2.5,'frame');F(y,94.5,108,2,3,2.5,'frame');
-  }
-  if(!roof&&style==='old')pitchedRoof(x,y,w,d,120,46);
-  if(!roof&&style==='modern'){
-   for(const a of [-1,1]){
-    part(x,y+a*(d/2+1),w+5,7,14,120,p.trim);part(x,y+a*(d/2+1),w+9,11,3,134,'dressed');
-    part(x+a*(w/2+1),y,7,d+4,14,120,p.trim);part(x+a*(w/2+1),y,11,d+7,3,134,'dressed');
-   }
-   part(x-w*.21,y+d*.18,34,27,18,120,'sand');part(x-w*.21,y+d*.18,39,32,3,138,'dark');architecture.roofVentStacks++;
-  }
-  if(roof){
-   // Cap the existing parapets without extending the stair opening or changing the roof collision.
-   for(const a of [-1,1]){part(x,y+a*(d/2+2),w+14,10,4,154,'dressed');architecture.parapetCaps++;
-    for(const b of [-1,1]){part(x+b*(w/2+2),y+a*(d/2-26),10,48,4,154,'dressed');architecture.parapetCaps++;}}
-   // Partial pergola along one terrace edge, well above existing walking space.
-   const pw=w*.66,pd=d*.38,py=y+d*.18,postB=120,top=216;
-   for(const a of [-1,1])for(const b of [-1,1]){
-    const px=x+a*pw/2,yy=py+b*pd/2;
-    part(px,yy,7,7,top-postB,postB,'wood');part(px,yy,11,11,4,postB,'dressed');
-    part(px,yy,10,10,5,top-8,'wood');
-   }
-   for(const a of [-1,1])part(x,py+a*pd/2,pw+18,7,8,top,'wood');
-   for(let u=-pw/2;u<=pw/2;u+=18)part(x+u,py,5,pd+20,6,top+8,'wood');
-   for(let v=-pd/2;v<=pd/2;v+=22)part(x,py+v,pw+12,3,3,top+14,'wood');
-   // Roof terrace surface retains the same height; thin finish stays within the original footprint.
-   part(x,y,w-18,d-18,.12,120.06,'pavers');
-   architecture.pergolas++;architecture.roofTerraces++;
+ const tileMatrices=[],tileColors=[];
+ // Curved clay barrel tiles sit on actual pitched slopes, with variation, not repeated flat roof paint.
+ const tileGeo=new T.CylinderGeometry(.105,.105,.37,8,1,true,0,Math.PI);
+ tileGeo.rotateX(Math.PI/2);tileGeo.rotateY(Math.PI/2);tileGeo.translate(0,.03,0);
+ function tiledRoof(q,rise){
+  pitchedRoof(q.x,q.y,q.w,q.d,120,rise);districtStats.tiledRoofs++;
+  const span=q.w/2+9,angle=Math.atan2(rise,span);
+  for(const side of [-1,1])for(let u=5;u<span-1;u+=13)for(let v=-q.d/2-6;v<q.d/2+8;v+=9){
+   const p=new T.Vector3((q.x+side*u)/40,(120+rise*(1-u/span))/40+.105,-(q.y+v)/40);
+   const rot=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),-side*angle),matrix=new T.Matrix4().compose(p,rot,new T.Vector3(1,1,1));
+   tileMatrices.push(matrix);tileColors.push(new T.Color([0xa76043,0xb46e4e,0xc17e5b,0x9d583e][Math.abs(Math.floor(u*17+v*13))%4]));
   }
  }
+ function sideDoor(q,side,u,width,trim){
+  const plane=q.x+side*(q.w/2+6);
+  for(const a of [-1,1])facadePart('y',side,plane,u+a*(width/2+4),0,8,96,5,2,trim);
+  facadePart('y',side,plane,u,96,width+17,6,7,3,trim);
+ }
+ function sideCanopy(q,u,w,cloth){
+  const side=q.side,x0=(q.x+side*(q.w/2+8))/40,x1=x0+side*.65,z0=-(u-w/2)/40,z1=-(u+w/2)/40;
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([x0,114/40,z0,x1,104/40,z0,x1,104/40,z1,x0,114/40,z1],3));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();M[cloth].side=T.DoubleSide;mesh(g,M[cloth],0,0,0);
+  part(x1*40,u,3,w,6,98,cloth);districtStats.canopies++;
+ }
+ for(const q of buildings){
+  if(q.hero)continue;
+  const {name,x,y,w,d,style,roof,design,side}=q,type=design.type,p=districtPalettes[type],plane=x+side*(w/2+6);
+  architecture.facades++;
+  // Real openings match their structural collision; trim never crosses the walkable entrance.
+  for(const [offset,width,sill,top] of design.front){
+   const u=y+offset;
+   if(sill===0){
+    sideDoor(q,side,u,width,p.trim);districtStats.frontOpenings++;
+    if(type==='cafe'||type==='market')sideCanopy(q,u,width+14,p.cloth);
+    if(type==='workshop'){
+     // Raised ribbed roller shutter above the opening, with guide rails and utility header.
+     facadePart('y',side,plane,u,98,width+8,13,7,3,'steel');
+     for(let h=99;h<111;h+=3)facadePart('y',side,plane,u,h,width+6,1,1,7,'frame');
+     for(const a of [-1,1])facadePart('y',side,plane,u+a*(width/2+2),0,3,97,3,4,'metal');
+     districtStats.serviceBays++;
+    }
+   }else{
+    facadeWindow('y',side,plane,u,sill+2,width-4,top-sill-4,p.shutter);
+    districtStats.windows++;
+    if(type==='cafe')sideCanopy(q,u,width+14,p.cloth);
+    if(type==='guest'||type==='court')facadePart('y',side,plane,u,sill-10,width+10,8,12,8,'planter');
+   }
+  }
+  sideDoor(q,-side,y,104,p.trim);
+  for(const a of [-1,1]){
+   const yy=y+a*(d/2+6),doorX=x+a*w*.22,winX=x-a*w*.22;
+   for(const e of [-1,1])facadePart('x',a,yy,doorX+e*55,0,6,96,4,2,p.trim);
+   facadePart('x',a,yy,doorX,96,116,6,6,3,p.trim);
+   facadeWindow('x',a,yy,winX,46,62,46,p.shutter);
+   facadePart('x',a,yy,x,108,w+10,6,7,3,p.trim);
+  }
+  facadePart('y',side,plane,y,109,d+12,7,8,3,p.trim);
+  if(type==='arcade'||type==='market'){
+   // An arcade reading as a sequence of thick stone piers, with open doors on either side of the stair.
+   for(const u of [y-d/2+14,y-50,y+50,y+d/2-14]){
+    facadePart('y',side,plane,u,0,10,108,8,4,p.trim);
+    facadePart('y',side,plane,u,98,17,8,12,6,p.trim);
+   }
+   const py=y+(type==='arcade'?d*.21:-d*.21),pw=w*.58,pd=d*.30,top=211;
+   for(const a of [-1,1])for(const b of [-1,1]){
+    part(x+a*pw/2,py+b*pd/2,8,8,top-120,120,'heroTimber');part(x+a*pw/2,py+b*pd/2,12,12,5,120,p.trim);
+   }
+   for(const a of [-1,1])part(x,py+a*pd/2,pw+16,8,8,top,'heroTimber');
+   for(let u=-pw/2;u<=pw/2;u+=17)part(x+u,py,5,pd+16,5,top+8,'heroTimber');
+   if(type==='market')part(x,py,pw,pd,.8,top+14,'canvasRed');
+   part(x,y,w-18,d-18,.12,120.06,'pavers');
+   for(const a of [-1,1])part(x,y+a*(d/2+2),w+13,10,4,154,p.trim);
+   part(x-side*(w/2+2),y,10,d,4,154,p.trim);
+   for(const a of [-1,1])part(x+side*(w/2+2),y+a*(d/2+50)/2,10,d/2-50,4,154,p.trim);
+  }else if(type==='cafe'||type==='guest'){
+   tiledRoof(q,type==='guest'?56:36);
+   // Café chimney/vent and guesthouse domestic rainwater features differ in size and position.
+   if(type==='cafe'){part(x-w*.24,y+d*.22,22,23,36,146,'dressed');part(x-w*.24,y+d*.22,30,30,5,182,'roofEdge');}
+  }else if(type==='court'){
+   districtStats.openCourts++;
+   for(const a of [-1,1]){
+    part(x+a*(w/2-32),y,64,d+12,4,120,'roof');part(x,y+a*(d/2-32),w-128,64,4,120,'roof');
+    part(x+a*(w/2+1),y,8,d+12,14,124,'dressed');part(x,y+a*(d/2+1),w,8,14,124,'dressed');
+    part(x+a*(w/2-64),y,5,d-128,9,124,'dressed');part(x,y+a*(d/2-64),w-128,5,9,124,'dressed');
+   }
+  }else if(type==='workshop'){
+   for(const a of [-1,1]){part(x+a*(w/2+1),y,7,d+4,12,120,'sand');part(x,y+a*(d/2+1),w+5,7,12,120,'sand');}
+   for(const a of [-1,1]){
+    part(x+a*75,y+65,44,32,24,120,'steel');part(x+a*75,y+65,48,36,3,144,'dark');
+    for(let n=-16;n<=16;n+=5)part(x+a*75+n,y+48,2,2,18,122,'frame');
+   }
+   part(x-side*(w/2-24),y-95,18,18,42,120,'metal');
+  }
+  districtStats.buildings.push({name,type,roof:design.roofType,frontOpenings:design.front.length});
+ }
+ if(tileMatrices.length){const m=new T.MeshStandardMaterial({color:0xffffff,roughness:.88,side:T.DoubleSide}),o=new T.InstancedMesh(tileGeo,m,tileMatrices.length);tileMatrices.forEach((v,i)=>{o.setMatrixAt(i,v);o.setColorAt(i,tileColors[i]);});o.instanceMatrix.needsUpdate=true;o.instanceColor.needsUpdate=true;o.computeBoundingSphere();o.castShadow=true;o.receiveShadow=true;o.name='District clay roof tiles';scene.add(o);districtStats.roofTileInstances=tileMatrices.length;}
+ scene.userData.marketDistrictDesign=districtStats;
  // V91 — purpose-designed hero restaurant. True arched openings, stone surrounds, glazed window recesses and an open rooftop pavilion.
  const heroStats={archedBays:0,glazedBays:0,terraceTables:0,pavilionColumns:0,awnings:0,railSlots:0,pendants:0};
  const restaurantHero=buildings.find(b=>b.hero),hx=restaurantHero.x,hy=restaurantHero.y,west=hx-restaurantHero.w/2;
@@ -509,10 +569,15 @@ function build(T,scene){
   const [title,sub]=buildingIdentity[q.name],side=q.x<0?1:-1;
   if(q.hero)continue;
   // street-facing facade and separate side entrance identification
-  sign(title,sub,q.x+side*(q.w/2+9),q.y,105,side*Math.PI/2);
+  sign(title,sub,q.x+side*(q.w/2+11),q.y,q.roof?141:106,side*Math.PI/2,2.65,.46);
   sign(title,sub,q.x-q.w*.22,q.y-q.d/2-10,105,0);
  }
  const hero=buildings.find(q=>q.name==='Restaurant arcade');
+ for(const q of buildings.filter(b=>b.roof&&!b.hero)){
+  sign(q.name==='Market hall'?'MARKET TERRACE':'SOUTH ARCADE','UPPER WALK / TERRACE',q.x+q.side*(q.w/2+10),q.y+58,145,q.side*Math.PI/2,2.25,.43);
+  // Physical stair aperture remains open; roof furnishings remain inside their existing collision envelopes.
+  for(const a of [-1,1])slot('wall-lantern.gltf',q.x+q.side*(q.w/2+12),q.y+a*70,76,q.side*Math.PI/2);
+ }
  // Existing 3m roof is the actual restaurant terrace; the stair now runs beside the main door.
  // Dress each step with a contrasting nosing, and add sloped metal handrails on both sides.
  M.stepEdge=mat(0xdac7a8,{roughness:.92});M.stairIron=mat(0x39423f,{metalness:.62,roughness:.48});
@@ -538,8 +603,8 @@ function build(T,scene){
  sign('BEIT EL JABAL','RESTAURANT & TERRACE',hero.x-hero.w/2-10,hero.y,126,-Math.PI/2,3.05,.42);
  for(const side of [-1,1])slot('wall-lantern.gltf',hero.x-hero.w/2-13,hero.y+side*76,71,-Math.PI/2);
  // Reuse the existing terrace table collision footprint, replacing its primitive visual.
- for(const {kind,q} of furnishings)if(kind==='roofTable'&&Math.abs(q.x-hero.x)<hero.w/2&&Math.abs(q.y-hero.y)<hero.d/2){
-  slot('terrace-bistro.gltf',q.x,q.y,q.b,0,[.96,1,.96]);Object.assign(modelSlots.at(-1),{external:'outdoor_table_chair_set_01',fit:[q.w/40,q.h/40,q.d/40]});q.heroAsset=true;heroStats.terraceTables++;
+ for(const {kind,q} of furnishings)if(kind==='roofTable'&&q.b===120){
+  slot('terrace-bistro.gltf',q.x,q.y,q.b,0,[Math.min(.96,q.w/48),Math.min(1,q.h/32),Math.min(.96,q.d/34)]);Object.assign(modelSlots.at(-1),{external:'outdoor_table_chair_set_01',fit:[q.w/40,q.h/40,q.d/40]});q.heroAsset=true;if(Math.abs(q.x-hero.x)<hero.w/2&&Math.abs(q.y-hero.y)<hero.d/2)heroStats.terraceTables++;
  }
  identityStats.modelSlots=modelSlots.length;scene.userData.marketIdentity=identityStats;scene.userData.marketModelSlots=modelSlots;
  // V84: procedural vehicle and furniture kits, with batched repeated cylinders.
