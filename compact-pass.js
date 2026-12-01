@@ -1,4 +1,4 @@
-// V84 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V85 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[];
 const ground=()=>0;
@@ -151,7 +151,7 @@ function build(T,scene){
   part(x,y,39,.45,.055,.06,'joint');part(x-20,y+20,.45,39,.055,.06,'joint');streetStats.pavingJoints+=2;
  }
  scene.userData.marketStreets=streetStats;
- for(const q of S)box(q,true,q.k!=='truck'&&q.k!=='furniture');for(const q of A)box(q);
+ for(const q of S)box(q,true,q.k!=='truck'&&q.k!=='furniture');for(const q of A)if(q.k!=='water')box(q);
  // V82.4 — Lebanese-style ashlar, recessed mortar and radial voussoirs.
  // Build two combined vertex-coloured meshes, rather than thousands of separate stone meshes.
  const masonry={blocks:0,archStones:0,quoinStones:0,windowSurrounds:0,doorSurrounds:0,triangles:0,batches:0};
@@ -449,11 +449,106 @@ function build(T,scene){
  }
  for(const {g,m,items} of rounds.values()){const inst=new T.InstancedMesh(g,m,items.length);items.forEach((a,i)=>inst.setMatrixAt(i,a));inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.castShadow=true;inst.receiveShadow=true;scene.add(inst);}
  scene.userData.marketObjects=objects;
- // Plantings and decorative details confined to existing planter footprints.
- for(const q of S.filter(q=>q.k==='planter')){for(let i=0;i<5;i++){let x=q.x+(i-2)*q.w/6,y=q.y+Math.sin(i*2.2)*q.d*.25;mesh(new T.IcosahedronGeometry(.28,1),M.leaf,x/40,(q.h+8)/40,-y/40);if(i%2===0)mesh(new T.IcosahedronGeometry(.13,1),M.flower,x/40,(q.h+18)/40,-y/40);}}
- 
- // Layered fountain basin, railings and warm street lanterns.
- const fountainStone=M.stone.clone();for(const [r,z] of [[1.4,.72],[.75,1.3],[.34,1.85]])mesh(new T.CylinderGeometry(r,r,.12,28),fountainStone,475/40,z,120/40);
+ // V85 — planted streets, individual olive leaves, flowering vines and layered scenery.
+ const atmosphere={trees:0,planters:0,leafInstances:0,flowerInstances:0,branchInstances:0,vines:0,mountainLayers:0,fountainDroplets:0};
+ // Seeded generation gives identical vegetation in every client, without external downloads.
+ let seed=85061;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ const V=(x,y,z)=>new T.Vector3(x/40,z/40,-y/40);
+ const leafGeometry=new T.BufferGeometry();
+ leafGeometry.setAttribute('position',new T.Float32BufferAttribute([0,-.5,0,-.21,0,0,0,.5,0,.21,0,0,0,0,.09],3));
+ leafGeometry.setIndex([0,1,4,1,2,4,2,3,4,3,0,4]);leafGeometry.computeVertexNormals();
+ const blossomGeometry=new T.BufferGeometry(),bp=[],bi=[];
+ for(let petal=0;petal<3;petal++){const a=petal*Math.PI*2/3,o=bp.length/3;bp.push(0,0,0,Math.cos(a-.48)*.46,Math.sin(a-.48)*.46,.03,Math.cos(a)*.66,Math.sin(a)*.66,.12,Math.cos(a+.48)*.46,Math.sin(a+.48)*.46,.03);bi.push(o,o+1,o+2,o,o+2,o+3);}
+ blossomGeometry.setAttribute('position',new T.Float32BufferAttribute(bp,3));blossomGeometry.setIndex(bi);blossomGeometry.computeVertexNormals();
+ const leafMat=mat(0xffffff,{side:T.DoubleSide,roughness:.95}),flowerMat=mat(0xffffff,{side:T.DoubleSide,roughness:.87}),barkMat=mat(0xffffff,{roughness:1});
+ const leafData=[],flowerData=[],branchData=[];
+ function plantInstance(data,p,size,color,width=1){
+  const rot=new T.Quaternion().setFromEuler(new T.Euler(rnd()*Math.PI,rnd()*Math.PI*2,rnd()*Math.PI*2));
+  const m=new T.Matrix4().compose(p,rot,new T.Vector3(size*width,size,size));
+  data.push({m,color:new T.Color(color)});
+ }
+ function branch(from,to,radius,color){
+  const v=new T.Vector3().subVectors(to,from),rot=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.clone().normalize());
+  const m=new T.Matrix4().compose(from.clone().add(to).multiplyScalar(.5),rot,new T.Vector3(radius,v.length(),radius));
+  branchData.push({m,color:new T.Color(color)});
+ }
+ function foliage(center,rx,ry,rz,n,palette,size,width=1){
+  for(let i=0;i<n;i++){const a=rnd()*Math.PI*2,z=rnd()*2-1,r=Math.cbrt(rnd()),v=Math.sqrt(1-z*z);
+   const p=center.clone().add(new T.Vector3(rx*r*v*Math.cos(a),ry*r*z,rz*r*v*Math.sin(a)));
+   plantInstance(leafData,p,size*(.7+rnd()*.65),palette[Math.floor(rnd()*palette.length)],width);}
+ }
+ const olive=[0x74836a,0x909d80,0x52684e,0xa5af91,0x697c5e],green=[0x46623b,0x65794b,0x83935b,0x506b43],pink=[0xc12d77,0xdb508e,0xe480ae,0x9d2863];
+ for(const [i,q] of S.filter(q=>q.k==='planter').entries()){
+  atmosphere.planters++;
+  // Soil cap inside the original concrete planter, with a visible rim.
+  if(!M.soil)M.soil=mat(0x554c37,{roughness:1});
+  part(q.x,q.y,q.w-6,q.d-6,.6,q.h+.1,'soil');
+  for(let k=0;k<4;k++){
+   const p=V(q.x+(k-1.5)*q.w*.22,q.y+(rnd()-.5)*q.d*.35,q.h+6);
+   foliage(p,.23,.20,.20,42,green,.14,1.5);
+   for(let j=0;j<11;j++)plantInstance(flowerData,p.clone().add(new T.Vector3((rnd()-.5)*.35,rnd()*.23,(rnd()-.5)*.35)),.13+rnd()*.06,pink[Math.floor(rnd()*pink.length)]);
+  }
+  // Trunks remain inside solid planter footprints; crowns begin above head height.
+  if(i===2||i===5)continue;
+  const root=V(q.x,q.y,q.h),fork=V(q.x+4,q.y-3,q.h+57),top=V(q.x-3,q.y+2,q.h+99);
+  branch(root,fork,.105,0x776951);branch(fork,top,.076,0x8a7961);
+  for(let k=0;k<7;k++){const angle=k*Math.PI*2/7+rnd()*.3,rr=.48+rnd()*.30;
+   const tip=top.clone().add(new T.Vector3(Math.cos(angle)*rr,.15+rnd()*.62,Math.sin(angle)*rr));
+   branch(fork.clone().lerp(top,.30+rnd()*.35),tip,.034,0x8b7b62);
+   foliage(tip,.47,.38,.43,86,olive,.18,.85);
+  }
+  atmosphere.trees++;
+ }
+ // Façade bougainvillea, placed beside rather than across door or window openings.
+ for(const q of buildings.filter(b=>b.style==='old')){
+  const side=q.x<0?1:-1,plane=q.y+side*(q.d/2+9),xx=q.x-q.w*.43;
+  const root=V(xx,plane,10),top=V(xx+5,plane,104);
+  branch(root,top,.022,0x6a543d);
+  for(let k=0;k<7;k++){
+   const p=V(xx+Math.sin(k*1.7)*8,plane+side*2,35+k*11);
+   foliage(p,.18,.23,.10,36,green,.13,1.35);
+   for(let j=0;j<22;j++)plantInstance(flowerData,p.clone().add(new T.Vector3((rnd()-.5)*.36,(rnd()-.5)*.40,(rnd()-.5)*.17)),.14+rnd()*.055,pink[Math.floor(rnd()*pink.length)]);
+  }
+  atmosphere.vines++;
+ }
+ function instances(g,m,data,name,shadow){
+  const o=new T.InstancedMesh(g,m,data.length);for(let i=0;i<data.length;i++){o.setMatrixAt(i,data[i].m);o.setColorAt(i,data[i].color);}
+  o.instanceMatrix.needsUpdate=true;o.instanceColor.needsUpdate=true;o.computeBoundingSphere();o.castShadow=shadow;o.receiveShadow=true;o.name=name;scene.add(o);return o;
+ }
+ instances(new T.CylinderGeometry(.65,1,1,8),barkMat,branchData,'Market olive trunks and branches',true);
+ instances(leafGeometry,leafMat,leafData,'Market olive and vine leaves',false);
+ instances(blossomGeometry,flowerMat,flowerData,'Market flowering plants',false);
+ atmosphere.leafInstances=leafData.length;atmosphere.flowerInstances=flowerData.length;atmosphere.branchInstances=branchData.length;
+ // Fountain: circular water surface on the existing basin, concentric rim and animated droplets.
+ const cx=475/40,cz=120/40;
+ const fountainStone=mat(0xc1b299,{roughness:.83});
+ function disk(r,y,m){const o=mesh(new T.CircleGeometry(r,48),m,cx,y,cz);o.rotation.x=-Math.PI/2;o.castShadow=false;return o;}
+ function rim(r,y,t){const o=mesh(new T.TorusGeometry(r,t,8,48),fountainStone,cx,y,cz);o.rotation.x=Math.PI/2;return o;}
+ disk(1.36,.735,M.water);rim(1.40,.79,.10);
+ for(const [r,y] of [[.69,1.30],[.33,1.94]]){mesh(new T.CylinderGeometry(r*.96,r*.72,.13,32),fountainStone,cx,y-.075,cz);disk(r*.89,y+.001,M.water);rim(r,y,.047);}
+ const rippleMaterial=new T.MeshBasicMaterial({color:0xaedce2,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide});
+ const ripples=[];for(let i=0;i<3;i++){const o=mesh(new T.RingGeometry(.96,1,48),rippleMaterial.clone(),cx,.748+i*.001,cz);o.rotation.x=-Math.PI/2;o.castShadow=false;ripples.push(o);}
+ const dropMaterial=new T.MeshStandardMaterial({color:0xb9e0e4,metalness:.15,roughness:.2,transparent:true,opacity:.65,depthWrite:false});
+ const drops=new T.InstancedMesh(new T.SphereGeometry(1,6,4),dropMaterial,48),dm=new T.Matrix4(),ds=new T.Vector3(.021,.045,.021),dq=new T.Quaternion(),dp=new T.Vector3();
+ drops.frustumCulled=false;drops.castShadow=false;drops.name='Market fountain droplets';scene.add(drops);atmosphere.fountainDroplets=drops.count;
+ scene.userData.updateMarketAtmosphere=(seconds)=>{
+  for(let i=0;i<ripples.length;i++){const t=(seconds*.37+i/3)%1;const r=.41+t*.89;ripples[i].scale.set(r,r,1);ripples[i].material.opacity=(1-t)*.36;}
+  for(let i=0;i<drops.count;i++){const ray=i%8,phase=(seconds*.82+Math.floor(i/8)/6)%1,a=ray*Math.PI/4,r=.11+phase*1.13,y=1.96+.72*phase-1.92*phase*phase;dp.set(cx+Math.cos(a)*r,y,cz+Math.sin(a)*r);dm.compose(dp,dq,ds);drops.setMatrixAt(i,dm);}
+  drops.instanceMatrix.needsUpdate=true;
+ };
+ scene.userData.updateMarketAtmosphere(0);
+ // Low-poly distant mountain ridges beyond the surrounding facades, never part of the playable map.
+ // Subtle color differences and fog separate two layers without a new ground plane.
+ if(!scene.fog)scene.fog=new T.Fog(0xb4c4cc,45,160);
+ for(const [i,r,col] of [[0,76,0x7f9187],[1,118,0x9aaeb0]]){
+  const p=[],idx=[],n=96;
+  for(let j=0;j<=n;j++){const a=j/n*Math.PI*2,rad=r+4*Math.sin(a*7+i)+2*Math.sin(a*17),h=10+i*5+5*Math.sin(a*3+.7+i)+3.5*Math.sin(a*7+1.8)+2*Math.sin(a*13+i*2);
+   p.push(Math.cos(a)*rad,-2,Math.sin(a)*rad,Math.cos(a)*rad,Math.max(4,h),Math.sin(a)*rad);}
+  for(let j=0;j<n;j++){const k=j*2;idx.push(k,k+1,k+3,k,k+3,k+2);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();
+  const o=mesh(g,new T.MeshBasicMaterial({color:col,side:T.DoubleSide}),0,0,0);o.castShadow=false;o.receiveShadow=false;o.name='Market distant ridge '+i;atmosphere.mountainLayers++;
+ }
+ scene.userData.marketAtmosphere=atmosphere;
  for(const [x,y] of [[230,-500],[240,280],[-240,-230],[-240,640],[255,960],[-260,-1070]]){mesh(new T.CylinderGeometry(.035,.055,2.4,8),M.metal,x/40,1.2,-y/40);part(x,y,12,12,18,92,'lamp');part(x,y,17,17,4,110,'dark');objects.lamps++;}
  // V83 — varied surrounding town blocks. These are scenery behind the existing perimeter collision.
  let outer=0;
