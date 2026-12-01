@@ -1,4 +1,4 @@
-// V90.2 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V91 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[];
 const ground=()=>0;
@@ -15,6 +15,28 @@ function house(name,x,y,w,d,style,roof=false){let k=style==='modern'?'plaster':'
  for(const sx of [-1,1])for(const sy of [-1,1])add(x+sx*(w/2+2),y+sy*(d/2-26),7,46,34,120,'stone');
  }
 }
+// V91 — Beit El Jabal: three arched street-facing bays, an open central entry, and a usable upper dining terrace.
+function restaurant(){
+ const x=700,y=440,w=420,d=420,h=112,k='stone',name='Restaurant arcade';
+ buildings.push({name,x,y,w,d,style:'old',roof:true,hero:true});zones.push({name,x,y,w,d});
+ wall(x,y-d/2,w,'x',0,h,k,[door(-w*.22),window(w*.22,88)]);
+ wall(x,y+d/2,w,'x',0,h,k,[door(w*.22),window(-w*.22,88)]);
+ wall(x+w/2,y,d,'y',0,h,k,[door()]);
+ // West facade: actual segmented arched openings. The two outer bays have glazed sills.
+ const plane=x-w/2,bays=[{u:-130,r:35,spring:65,sill:24},{u:0,r:53,spring:55,sill:0},{u:130,r:35,spring:65,sill:24}];
+ let cursor=-d/2;
+ function solid(a,b,z,hh){if(b-a>.01&&hh>.01){const q=add(plane,y+(a+b)/2,12,b-a,hh,z,k);masonryWalls.push({q,axis:'y',origin:y});}}
+ for(const bay of bays){const {u,r,spring,sill}=bay;solid(cursor,u-r,0,h);if(sill)solid(u-r,u+r,0,sill);
+  const n=14;for(let i=0;i<n;i++){const a=u-r+i*2*r/n,b=a+2*r/n,t=(a+b)/2-u,top=spring+Math.sqrt(Math.max(0,r*r-t*t));const q=add(plane,y+t+u,12,b-a,h-top,top,k);q.heroArchBacking=true;}
+  cursor=u+r;
+ }solid(cursor,d/2,0,h);
+ add(x,y,w+12,d+12,8,112,'dark',true);
+ // Full perimeter except for a dedicated 2.5m stair landing aperture.
+ for(const side of [-1,1])add(x,y+side*(d/2+2),w+12,7,34,120,'stone').heroGuard=true;
+ add(x+w/2+2,y,7,d,34,120,'stone').heroGuard=true;
+ const a=y-d/2,b=270,c=370,e=y+d/2;
+ for(const [lo,hi] of [[a,b],[c,e]])add(x-w/2-2,(lo+hi)/2,7,hi-lo,34,120,'stone').heroGuard=true;
+}
 function stairs(x,y,axis,dir,n=10){const flight={x,y,axis,dir,n,steps:[]};stairsList.push(flight);for(let i=0;i<n;i++){flight.steps.push(add(x+(axis==='x'?i*28*dir:0),y+(axis==='y'?i*28*dir:0),axis==='x'?28:100,axis==='y'?28:100,(i+1)*12,0,'stone',true));}}
 house('South arcade',-700,-870,350,350,'old',true);
 stairs(-220,-870,'x',-1);add(-490,-870,58,100,120,0,'stone',true);
@@ -22,8 +44,8 @@ house('Corner cafe',-700,-285,350,300,'modern');
 house('Market hall',-675,360,400,340,'old',true);
 stairs(-180,360,'x',-1);add(-446,360,62,100,120,0,'stone',true);
 house('North courtyard',-680,925,400,350,'old');
-house('Restaurant arcade',700,440,420,420,'modern',true);
-stairs(185,320,'x',1);add(465,320,58,100,120,0,'stone',true);
+restaurant();
+stairs(185,320,'x',1);for(const q of stairsList.at(-1).steps)q.heroStep=true;add(465,320,58,100,120,0,'stone',true).heroStep=true;
 house('Guest house',740,-910,350,340,'old');
 house('North workshops',700,1020,420,300,'modern');
 // Central square, service court, food-truck pockets. Ground remains at zero.
@@ -50,7 +72,7 @@ const roomPlans={
 const specs={shelf:[56,25,70],bench:[58,23,20],rack:[54,30,46],cabinet:[52,29,61],counter:[66,35,49],sofa:[66,32,35],table:[46,38,33],produce:[62,36,46],workbench:[64,34,41],toolRack:[54,28,70]};
 for(const {name,x,y,w,d,roof} of buildings){
  for(let i=0;i<4;i++){const k=roomPlans[name][i],v=specs[k];furnish(k,x+(i%2?1:-1)*(w/2-51),y+(i<2?-1:1)*(d/2-52),...v);}
- if(roof){furnish('roofBench',x-w*.20,y-d*.30,56,22,20,120);furnish('roofTable',x+w*.20,y-d*.30,44,34,31,120);}
+ if(roof&&name==='Restaurant arcade'){for(const [xx,yy] of [[620,510],[795,510],[795,320]])furnish('roofTable',xx,yy,76,64,42,120);}else if(roof){furnish('roofBench',x-w*.20,y-d*.30,56,22,20,120);furnish('roofTable',x+w*.20,y-d*.30,44,34,31,120);}
 }
 for(const [x,y] of [[560,-315],[635,35],[340,225],[-520,-475],[-505,635],[810,850]])furnish('concreteBench',x,y,66,22,19);
 for(const [x,y] of [[580,-350],[665,65],[-490,-460],[-475,655]])furnish('bin',x,y,18,18,30);
@@ -89,6 +111,8 @@ function build(T,scene){
  function mesh(g,m,x,y,z,collision=false){if(photoSet.has(m)&&g.type==='BoxGeometry')meterUV(g);let o=new T.Mesh(g,m);o.position.set(x,y,z);o.receiveShadow=true;o.castShadow=true;scene.add(o);if(collision)walls.push(o);return o}
  function box(q,collision=false,visible=true){const o=mesh(new T.BoxGeometry(q.w/40,q.h/40,q.d/40),M[q.k],q.x/40,(q.b+q.h/2)/40,-q.y/40,collision);if(!visible){scene.remove(o);o.updateMatrixWorld(true)}else draw.push(o);return o}
  const part=(x,y,w,d,h,b,k)=>box({x,y,w,d,h,b,k});
+ M.heroLimestone=mat(0xd7c4a5,{roughness:.88});M.heroTimber=mat(0x67472e,{roughness:.73});M.heroGlass=mat(0x455c56,{roughness:.19,metalness:.18});M.heroFabric=mat(0x963e35,{roughness:.91,side:T.DoubleSide});M.heroBrass=mat(0xc3a46e,{metalness:.55,roughness:.36});M.heroCeiling=mat(0xa58b68);M.heroLight=mat(0xffdfaa,{emissive:0xffc47a,emissiveIntensity:1.4});
+
  const slot=(file,x,y,b,rotation=0,scale=null,fallback=[])=>modelSlots.push({file,position:[x/40,b/40,-y/40],rotation,scale,fallback});
  const roadX=y=>75*Math.sin(y/420)-25*Math.sin(y/180);
  const groundGeo=new T.PlaneGeometry(2*X/40,2*Y/40);{const uv=groundGeo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2*X/40,uv.getY(i)*2*Y/40);uv.needsUpdate=true;}let base=mesh(groundGeo,M.pavers,0,0,0,true);base.rotation.x=-Math.PI/2;
@@ -152,7 +176,11 @@ function build(T,scene){
   part(x,y,39,.45,.055,.06,'joint');part(x-20,y+20,.45,39,.055,.06,'joint');streetStats.pavingJoints+=2;
  }
  scene.userData.marketStreets=streetStats;
- for(const q of S)box(q,true,q.k!=='truck'&&q.k!=='furniture');for(const q of A)if(q.k!=='water')box(q);
+ for(const q of S){
+ if(q.heroGuard){box(q,true,false);part(q.x,q.y,q.w,q.d,9,120,'heroLimestone');}
+ else if(q.heroStep){box(q,true,false);part(q.x,q.y,q.w,q.d,q.h,q.b,'heroLimestone');}
+ else box(q,true,q.k!=='truck'&&q.k!=='furniture');
+ }for(const q of A)if(q.k!=='water')box(q);
  // V82.4 — Lebanese-style ashlar, recessed mortar and radial voussoirs.
  // Build two combined vertex-coloured meshes, rather than thousands of separate stone meshes.
  const masonry={blocks:0,archStones:0,quoinStones:0,windowSurrounds:0,doorSurrounds:0,triangles:0,batches:0};
@@ -199,7 +227,8 @@ function build(T,scene){
   }
  }
  // Alternate longer and shorter corner quoins, dressed lintels and open jamb surrounds.
- for(const {x,y,w,d,style} of buildings){
+ for(const {x,y,w,d,style,hero} of buildings){
+  if(hero)continue;
   if(style==='old')for(const sx of [-1,1])for(const sy of [-1,1])for(let row=0;row<9;row++){
    const b=row*12+.35,h=11.3,wx=row%2?13:22,wy=row%2?22:13;
    const px=x+sx*w/2,py=y+sy*d/2;
@@ -334,7 +363,7 @@ function build(T,scene){
   'North workshops':{trim:'sand',cloth:'canvasCream',shutter:null,shop:true}
  };
  for(const q of buildings){
-  const {name,x,y,w,d,roof,style}=q,p=identity[name];architecture.facades++;
+  const {name,x,y,w,d,roof,style}=q,p=identity[name];architecture.facades++;if(q.hero)continue;
   for(const side of [-1,1]){
    const plane=y+side*(d/2+6),doorX=x+side*w*.22,winX=x-side*w*.22;
    const F=(u,b,w,h,depth,n,k)=>facadePart('x',side,plane,u,b,w,h,depth,n,k);
@@ -391,6 +420,82 @@ function build(T,scene){
    architecture.pergolas++;architecture.roofTerraces++;
   }
  }
+ // V91 — purpose-designed hero restaurant. True arched openings, stone surrounds, glazed window recesses and an open rooftop pavilion.
+ const heroStats={archedBays:0,glazedBays:0,terraceTables:0,pavilionColumns:0,awnings:0,railSlots:0,pendants:0};
+ const restaurantHero=buildings.find(b=>b.hero),hx=restaurantHero.x,hy=restaurantHero.y,west=hx-restaurantHero.w/2;
+ // West-facing parametric stone arch with separate radial voussoirs; rectangular door clearance remains at the base.
+ function westArch(u,r,spring,sill,glazed){
+  const plane=west-6.5,outer=r+9,steps=15;
+  const P=(a,z,depth)=>[ (plane-depth)/40,z/40,-(u+a)/40 ];
+  const positions=[],colors=[],palette=[0xe0cba9,0xd1ba97,0xe6d1b3,0xc8b08d];
+  function tri(a,b,c,col){positions.push(...a,...b,...c);for(let i=0;i<3;i++)colors.push(col.r,col.g,col.b);}
+  for(let i=0;i<steps;i++){
+   const a=i*Math.PI/steps+.009,b=(i+1)*Math.PI/steps-.009,col=new T.Color(palette[i%palette.length]);
+   const pt=(r,t,d)=>P(r*Math.cos(t),spring+r*Math.sin(t),d);
+   const q=[pt(r,a,3),pt(outer,a,3),pt(outer,b,3),pt(r,b,3)];
+   tri(q[0],q[2],q[1],col);tri(q[0],q[3],q[2],col);
+   // Inner reveal and outer return give the arch physical depth.
+   for(const rad of [r,outer]){const p0=pt(rad,a,0),p1=pt(rad,b,0),p2=pt(rad,b,3),p3=pt(rad,a,3);tri(p0,p1,p2,col);tri(p0,p2,p3,col);}
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();g.computeBoundingSphere();mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.86,side:T.DoubleSide}),0,0,0);
+  for(const a of [-1,1]){
+   part(west-8,u+a*(r+4.5),5,9,spring-sill,sill,'heroLimestone');
+   part(west-9,u+a*(r+4.5),7,13,4,spring-3,'heroLimestone');
+   part(west-8,u+a*(r+4.5),7,13,5,sill,'heroLimestone');
+  }
+  if(glazed){
+   // Shaped glass follows the arch and sits behind the stone surround rather than on a blank wall.
+   const p=[...P(0,sill,-5),...P(-r+2,sill,-5),...P(-r+2,spring,-5)];
+   for(let i=0;i<=20;i++){const a=Math.PI-i*Math.PI/20;p.push(...P((r-2)*Math.cos(a),spring+(r-2)*Math.sin(a),-5));}
+   p.push(...P(r-2,sill,-5));const idx=[];for(let i=1;i<p.length/3-1;i++)idx.push(0,i,i+1);
+   const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(p,3));gg.setIndex(idx);gg.computeVertexNormals();M.heroGlass.side=T.DoubleSide;mesh(gg,M.heroGlass,0,0,0);
+   for(const a of [-1,1])part(west-4,u+a*(r-2),2,2,spring-sill,sill,'frame');
+   part(west-4,u,2,2,spring+r-sill-3,sill,'frame');part(west-4,u,2,2*r-3,2,spring,'frame');part(west-10,u,9,2*r+14,4,sill-4,'heroLimestone');
+   heroStats.glazedBays++;
+  }
+  heroStats.archedBays++;
+ }
+ westArch(hy-130,35,65,24,true);westArch(hy,53,55,0,false);westArch(hy+130,35,65,24,true);
+ // Horizontal stone belt, framed side entrances and a deep burgundy canopy on the non-stair bay.
+ part(west-6,hy,8,432,7,110,'heroLimestone');part(west-8,hy,11,432,5,117,'heroLimestone');
+ for(const side of [-1,1]){
+  const plane=hy+side*216,doorX=hx+side*92.4,winX=hx-side*92.4;
+  facadeWindow('x',side,plane,winX,46,82,46,'shutterGreen');
+  for(const a of [-1,1])facadePart('x',side,plane,doorX+a*54,0,7,96,5,3,'heroLimestone');
+  facadePart('x',side,plane,doorX,96,120,8,6,3,'heroLimestone');
+  canopy(doorX,plane+side*3,side,126,25,117,'heroFabric');heroStats.awnings++;
+ }
+ // A sloped canopy across the central entrance, with warm underside and a scalloped valance.
+ {
+  const x0=(west-8)/40,x1=(west-38)/40,z0=-(hy-62)/40,z1=-(hy+62)/40;
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([x0,115/40,z0,x1,105/40,z0,x1,105/40,z1,x0,115/40,z1],3));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();mesh(g,M.heroFabric,0,0,0);
+  part(west-38,hy,3,124,5,100,'heroFabric');heroStats.awnings++;
+ }
+ // Roof dining pavilion occupies the back half, leaving the landing and front overlook open.
+ const px=746,py=535,pw=260,pd=180,top=222;
+ for(const a of [-1,1])for(const b of [-1,1]){
+  const xx=px+a*pw/2,yy=py+b*pd/2;
+  part(xx,yy,12,12,99,120,'heroTimber');part(xx,yy,17,17,6,120,'heroLimestone');part(xx,yy,16,16,5,215,'heroTimber');heroStats.pavilionColumns++;
+ }
+ for(const a of [-1,1]){
+  part(px,py+a*pd/2,pw+24,13,13,219,'heroTimber');part(px+a*pw/2,py,13,pd+24,13,219,'heroTimber');
+ }
+ for(let u=-pw/2;u<=pw/2;u+=19)part(px+u,py,7,pd+22,7,232,'heroTimber');
+ for(let v=-pd/2+12;v<pd/2;v+=27)part(px,py+v,pw+16,5,4,239,'heroTimber');
+ // Fabric panels shade the rear dining section; the front remains an open terrace.
+ for(const a of [-1,1])part(px+a*60,py+40,114,78,1,240,'canvasCream');
+ part(hx,hy,restaurantHero.w-18,restaurantHero.d-18,.12,120.06,'pavers');
+ for(const xx of [px-72,px,px+72])for(const yy of [py-45,py+45]){
+  part(xx,yy,1.5,1.5,18,201,'metal');
+  mesh(new T.SphereGeometry(.085,10,8),M.heroLight,xx/40,199/40,-yy/40);heroStats.pendants++;
+ }
+ // Low stone plinths with decorative dark metal rails read as a real terrace, not a blank box.
+ for(let u=-4;u<=4;u++){
+  slot('terrace-rail.gltf',hx+u*40,hy-208,129,0);slot('terrace-rail.gltf',hx+u*40,hy+208,129,0);heroStats.railSlots+=2;
+  slot('terrace-rail.gltf',hx+212,hy+u*40,129,Math.PI/2);heroStats.railSlots++;
+ }
+ for(const yy of [250,390,430,470,510,550,590,630]){slot('terrace-rail.gltf',west-2,yy,129,Math.PI/2);heroStats.railSlots++;}
+ scene.userData.marketHero=heroStats;
  // V90.1 — give the buildings addresses, functions and intentional circulation.
  const buildingIdentity={'South arcade':['SOUTH ARCADE','SHADED MARKET WALK'],'Corner cafe':['CEDAR CAFE','COFFEE & BAKERY'],'Market hall':['SOUK EL JABAL','FRESH MARKET'],'North courtyard':['COURTYARD HOUSE','GUEST COURT'],'Restaurant arcade':['BEIT EL JABAL','RESTAURANT / ROOF TERRACE'],'Guest house':['DAR EL JABAL','GUEST HOUSE'],'North workshops':['ATELIER 07','REPAIR / SERVICE']};
  const identityStats={buildings:7,signs:0,stairFlights:stairsList.length,modelSlots:0};
@@ -402,6 +507,7 @@ function build(T,scene){
  }
  for(const q of buildings){
   const [title,sub]=buildingIdentity[q.name],side=q.x<0?1:-1;
+  if(q.hero)continue;
   // street-facing facade and separate side entrance identification
   sign(title,sub,q.x+side*(q.w/2+9),q.y,105,side*Math.PI/2);
   sign(title,sub,q.x-q.w*.22,q.y-q.d/2-10,105,0);
@@ -426,17 +532,14 @@ function build(T,scene){
  }
  // Hero terrace: use imported glTF assets along the existing perimeter, leave access clear.
  // The low original wall stays; the balustrade is a visible architectural destination, not a new collision.
- for(let u=-3;u<=3;u++){
-  slot('terrace-rail.gltf',hero.x+u*40,hero.y-hero.d/2+5,154,0);
-  slot('terrace-rail.gltf',hero.x+u*40,hero.y+hero.d/2-5,154,0);
- }
+ 
  // The stair lands at x=494, y=320. Mark the landing and terrace entrance.
- sign('ROOF TERRACE','DINING / UPPER LEVEL',hero.x-hero.w/2+5,320,192,-Math.PI/2,2.2,.43);
- sign('BEIT EL JABAL','RESTAURANT & TERRACE',hero.x-hero.w/2-10,hero.y,105,-Math.PI/2,2.6,.49);
+ sign('ROOF TERRACE','DINING / UPPER LEVEL',hero.x-hero.w/2-7,320,143,-Math.PI/2,2.2,.43);
+ sign('BEIT EL JABAL','RESTAURANT & TERRACE',hero.x-hero.w/2-10,hero.y,126,-Math.PI/2,3.05,.42);
  for(const side of [-1,1])slot('wall-lantern.gltf',hero.x-hero.w/2-13,hero.y+side*76,71,-Math.PI/2);
  // Reuse the existing terrace table collision footprint, replacing its primitive visual.
  for(const {kind,q} of furnishings)if(kind==='roofTable'&&Math.abs(q.x-hero.x)<hero.w/2&&Math.abs(q.y-hero.y)<hero.d/2){
-  slot('terrace-bistro.gltf',q.x,q.y,q.b,0,[.96,1,.96]);Object.assign(modelSlots.at(-1),{external:'outdoor_table_chair_set_01',fit:[q.w/40,q.h/40,q.d/40]});q.heroAsset=true;
+  slot('terrace-bistro.gltf',q.x,q.y,q.b,0,[.96,1,.96]);Object.assign(modelSlots.at(-1),{external:'outdoor_table_chair_set_01',fit:[q.w/40,q.h/40,q.d/40]});q.heroAsset=true;heroStats.terraceTables++;
  }
  identityStats.modelSlots=modelSlots.length;scene.userData.marketIdentity=identityStats;scene.userData.marketModelSlots=modelSlots;
  // V84: procedural vehicle and furniture kits, with batched repeated cylinders.
@@ -481,7 +584,7 @@ function build(T,scene){
   }else if(kind==='bin'){
    P(0,0,w-2,d-2,h-3,0,'metal');P(0,0,w,d,3,h-3,'concrete');P(0,-d/2,w*.7,1,6,h-10,'frame');objects.bins++;
   }else if(kind==='table'||kind==='roofTable'){
-   if(q.heroAsset){const fallback=mesh(new T.BoxGeometry(w/40,3/40,d/40),M.wood,x/40,(b+h-2.5)/40,-y/40);const support=mesh(new T.BoxGeometry(.10,(h-4)/40,.10),M.wood,x/40,(b+(h-4)/2)/40,-y/40);const target=modelSlots.find(v=>v.file==='terrace-bistro.gltf');target.fallback=[fallback,support];continue;}
+   if(q.heroAsset){const fallback=mesh(new T.BoxGeometry(w/40,3/40,d/40),M.wood,x/40,(b+h-2.5)/40,-y/40);const support=mesh(new T.BoxGeometry(.10,(h-4)/40,.10),M.wood,x/40,(b+(h-4)/2)/40,-y/40);const target=modelSlots.find(v=>v.file==='terrace-bistro.gltf'&&v.position[0]===x/40&&v.position[2]===-y/40);target.fallback=[fallback,support];objects.roofFurniture++;continue;}
    for(const sx of [-1,1])for(const sy of [-1,1])P(sx*(w/2-5),sy*(d/2-5),4,4,h-4,0,'wood');
    P(0,0,w,d,3,h-4,'wood');P(0,0,12,8,.5,h-1,'paper');
   }else if(kind==='sofa'){
