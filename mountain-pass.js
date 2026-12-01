@@ -1,7 +1,7 @@
-// THE MOUNTAIN PASS — V80.3 enclosed district streetscape.
+// THE MOUNTAIN PASS — V81.1 architectural reconstruction.
 // Fictional resort district. Units: 40 game units/metre. Art, props and systems follow later.
 export const mountainPass=(()=>{
-const S=[],D=[],zones=[],landmarks=[],perimeter=[],R=14,X=1560,Y=1760;
+const S=[],D=[],zones=[],landmarks=[],perimeter=[],shells=[],R=14,X=1560,Y=1760;
 const naturalGround=(x,y)=>{let z=y<=-1040?0:y<-600?(y+1040)*96/440:y<=-120?96:y<440?96+(y+120)*96/560:y<=880?192:y<1320?192+(y-880)*96/440:288;
  // Natural side slopes, level building pads in the central district.
  let edge=Math.max(0,Math.abs(x)-1220)/340;z+=edge*(12*Math.sin(y/180)+20*Math.sin(y/390)+18);return Math.floor(z/4)*4;};
@@ -12,7 +12,7 @@ const detail=(x,y,w,d,h,b,k)=>D.push({x,y,w,d,h,b,k});
 const door=(x=0,w=108)=>[x,w,0,94],win=(x=0,w=72)=>[x,w,44,94];
 function wall(x,y,len,axis,b,h,k,gaps=[]){let cursor=-len/2;function seg(a,c,z,hh){if(c-a>.01&&hh>.01)add(x+(axis==='x'?(a+c)/2:0),y+(axis==='y'?(a+c)/2:0),axis==='x'?c-a:12,axis==='y'?c-a:12,hh,b+z,k)}
 for(const [at,w,lo,hi] of [...gaps].sort((a,b)=>a[0]-b[0])){let a=at-w/2,c=at+w/2;seg(cursor,a,0,h);seg(a,c,0,lo);seg(a,c,hi,h-hi);cursor=c}seg(cursor,len/2,0,h)}
-function shell(x,y,w,d,b,h,k,o){wall(x,y-d/2,w,'x',b,h,k,o.s||[]);wall(x,y+d/2,w,'x',b,h,k,o.n||[]);wall(x-w/2,y,d,'y',b,h,k,o.w||[]);wall(x+w/2,y,d,'y',b,h,k,o.e||[])}
+function shell(x,y,w,d,b,h,k,o){shells.push({x,y,w,d,b,h,k,o});wall(x,y-d/2,w,'x',b,h,k,o.s||[]);wall(x,y+d/2,w,'x',b,h,k,o.n||[]);wall(x-w/2,y,d,'y',b,h,k,o.w||[]);wall(x+w/2,y,d,'y',b,h,k,o.e||[])}
 function zone(name,x,y,w,d,z,kind){zones.push({name,x,y,w,d,z,kind});landmarks.push({name,x,y,z});}
 function stairs(x,y,axis,dir,n,b,w=112,rise=12,tread=32){for(let i=0;i<n;i++)add(x+(axis==='x'?dir*i*tread:0),y+(axis==='y'?dir*i*tread:0),axis==='x'?tread:w,axis==='y'?tread:w,(i+1)*rise,b,'concrete',true)}
 // Lower village: three unique footprints and sheltered courtyard. All shells have open access.
@@ -138,7 +138,7 @@ rawCount=nodes.length;let seen=new Set([0]),q=[0];for(let i=0;i<q.length;i++)for
 const spawns=[[-1190,-1550],[70,-1550],[1350,-1500],[-1180,-870],[1250,-850],[-560,-420],[550,-350],[-1250,260],[1250,300],[-650,950],[780,1030],[-900,1480],[400,1480],[1300,1500]].map(([x,y])=>[x,y,ground(x,y)+36]).filter(p=>free(p)&&!free([p[0],p[1],p[2]-1]));
 function assets(){let mapcells=[];for(let x=-1520;x<=1520;x+=80)for(let y=-1720;y<=1720;y+=80)if(surfaces(x,y).length)mapcells.push([x,y,false]);return {start:spawns[0],textures:[],groups:[],atlases:[],ladders:[],brushes:[],crouchBrushes:[],planes:'',clips:'',head:-1,crouchHead:-1,mapcells}}
 function build(T,scene){const walls=[],M={},mat=(c,e={})=>new T.MeshStandardMaterial({color:c,roughness:.86,...e});
-Object.assign(M,{stone:mat(0x9e9583),plaster:mat(0xbfb7a4),hotel:mat(0xb6a58b),station:mat(0x9dadae),concrete:mat(0x969b98),dark:mat(0x343c3b),roof:mat(0x975d47),wood:mat(0x86654c),deck:mat(0xa58a66),water:mat(0x438d99,{roughness:.22,metalness:.15}),planter:mat(0x8d8a72),rock:mat(0x7f8278),vehicle:mat(0x8a9698),linen:mat(0xc9c2b2),metal:mat(0x555e60,{metalness:.55}),lamp:mat(0xffe2b1,{emissive:0xffc074,emissiveIntensity:.7}),mark:mat(0xe1ce96),facadeA:mat(0xb8a68f),facadeB:mat(0xc9c2b2),facadeC:mat(0x9d9c8b),facadeD:mat(0xa99c89),facadeE:mat(0xd0bda0),recess:mat(0x34464a,{roughness:.36}),shutter:mat(0x526653),glass:new T.MeshPhysicalMaterial({color:0x9ec4cc,roughness:.12,transparent:true,opacity:.20,depthWrite:false,side:T.DoubleSide}),road:mat(0x515653),trail:mat(0x9b8b6e),grass:mat(0x78815a,{vertexColors:true})});
+Object.assign(M,{stone:mat(0x9e9583),plaster:mat(0xbfb7a4),hotel:mat(0xb6a58b),station:mat(0x9dadae),concrete:mat(0x969b98),dark:mat(0x343c3b),roof:mat(0x975d47),wood:mat(0x86654c),deck:mat(0xa58a66),water:mat(0x438d99,{roughness:.22,metalness:.15}),planter:mat(0x8d8a72),rock:mat(0x7f8278),vehicle:mat(0x8a9698),linen:mat(0xc9c2b2),metal:mat(0x555e60,{metalness:.55}),lamp:mat(0xffe2b1,{emissive:0xffc074,emissiveIntensity:.7}),mark:mat(0xe1ce96),facadeA:mat(0xb8a68f),facadeB:mat(0xc9c2b2),facadeC:mat(0x9d9c8b),facadeD:mat(0xa99c89),facadeE:mat(0xd0bda0),recess:mat(0x34464a,{roughness:.36}),shutter:mat(0x526653),limestone:mat(0xc1b49c),bronze:mat(0x4b4942,{metalness:.65,roughness:.33}),oak:mat(0x8d6242),tile:mat(0x985c43),soffit:mat(0xb49a79),ceiling:mat(0xe3ded2),roofEdge:mat(0x423d36),glass:new T.MeshPhysicalMaterial({color:0x9ec4cc,roughness:.12,transparent:true,opacity:.20,depthWrite:false,side:T.DoubleSide}),road:mat(0x515653),trail:mat(0x9b8b6e),grass:mat(0x78815a,{vertexColors:true})});
 function mesh(g,m,x=0,y=0,z=0,collision=false){let o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=collision&&!m.transparent;o.receiveShadow=true;scene.add(o);if(collision)walls.push(o);return o}
 function box(q,collision=true){return mesh(new T.BoxGeometry(q.w/40,q.h/40,q.d/40),M[q.k],q.x/40,(q.b+q.h/2)/40,-q.y/40,collision)}
 // Terrain mesh built with fine contour samples and subtle vertex color variation.
@@ -148,6 +148,62 @@ function path(kind,center,width){let p=[],idx=[];for(let y=-Y;y<=Y;y+=20){let x=
 path('road',y=>1260+60*Math.sin(y/310),()=>160);path('trail',y=>-1320+90*Math.sin(y/215),()=>74);path('trail',y=>440+90*Math.sin(y/300),()=>110);
 for(const z of zones.filter(z=>['plaza','hotel','station','village','restaurant','workshop','pool','garage'].includes(z.kind)))box({x:z.x,y:z.y,w:z.w,d:z.d,h:1,b:z.z+.15,k:z.kind==='garage'?'road':'deck'},false);
 for(const q of S)box(q);for(const q of D)box(q,false);
+// V81 architecture layer: unique roof forms, modeled reveals and facade articulation.
+// The underlying collision shells are deliberately unchanged.
+let architecturalParts=0;
+function artBox(x,y,w,d,h,b,k){architecturalParts++;return box({x,y,w,d,h,b,k},false)}
+function gable(x,y,w,d,b,rise,k='tile'){
+ // Closed triangular prism, with separate roof surfaces and gable-end masonry.
+ const P=[-w/2,0,-d/2,w/2,0,-d/2,0,rise,-d/2,-w/2,0,d/2,w/2,0,d/2,0,rise,d/2].map(v=>v/40);
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex([0,2,1,3,4,5,0,3,5,0,5,2,1,2,5,1,5,4,0,1,4,0,4,3]);g.computeVertexNormals();let o=mesh(g,M.limestone,x/40,b/40,-y/40);o.castShadow=true;
+ const angle=Math.atan2(rise,w/2),span=Math.hypot(w/2,rise)+8;
+ for(const s of [-1,1]){let o=mesh(new T.BoxGeometry(span/40,.13,(d+14)/40),M[k],(x+s*w/4)/40,(b+rise/2+3)/40,-y/40);o.rotation.z=-s*angle;o.castShadow=true;}
+ artBox(x,y,9,d+18,7,b+rise+3,'roofEdge');architecturalParts+=3;
+}
+function facade(q,side){
+ const vertical=side==='w'||side==='e',sign=side==='n'||side==='e'?1:-1,len=vertical?q.d:q.w,edge=(vertical?q.x:q.y)+sign*(vertical?q.w:q.d)/2;
+ const along=vertical?q.y:q.x;
+ const place=(u,off,w,d,h,b,k)=>artBox(vertical?edge+sign*off:along+u,vertical?along+u:edge+sign*off,vertical?d:w,vertical?w:d,h,b,k);
+ const gaps=q.o[side]||[],modern=['hotel','station','concrete'].includes(q.k),frame=modern?'bronze':'limestone';
+ // Roof edge and plinth strips split at entrances so no doorway is visually blocked.
+ place(0,9,len+14,6,5,q.b+q.h-7,modern?'roofEdge':'limestone');
+ let cursor=-len/2;for(const [u,w,lo,hi] of [...gaps].sort((a,b)=>a[0]-b[0])){let left=u-w/2,right=u+w/2;if(left>cursor&&lo===0)place((cursor+left)/2,7,left-cursor,3,12,q.b,'limestone');if(lo===0)cursor=right;
+  // Outer trim, reveal, lintel and projecting sill. Keep the aperture clear.
+  for(const s of [-1,1]){place(u+s*(w/2+3),8,6,7,hi-lo+6,q.b+lo-2,frame);place(u+s*(w/2+1),0,2,13,hi-lo,q.b+lo,modern?'dark':'soffit');}
+  place(u,8,w+12,7,6,q.b+hi,frame);
+  if(lo>0){place(u,11,w+16,14,4,q.b+lo-4,'limestone');if(!modern){for(const s of [-1,1])place(u+s*(w/2+12),12,13,3,hi-lo,q.b+lo,'shutter');}}
+  else if(q.k==='hotel'||q.k==='station'){place(u,9,w+18,8,5,q.b+hi+9,'oak');}
+ }
+ if(cursor<len/2)place((cursor+len/2)/2,7,len/2-cursor,3,12,q.b,'limestone');
+ // Modern vertical fins in solid wall intervals only, with room for all existing openings.
+ if(modern){for(let u=-len/2+22;u<len/2-15;u+=32){if(gaps.some(([a,w])=>Math.abs(a-u)<w/2+11))continue;place(u,10,4,8,q.h-25,q.b+14,q.k==='hotel'?'oak':'bronze');}}
+ else for(const u of [-len/2+8,len/2-8])for(let z=16;z<q.h-12;z+=20)place(u,8,17,5,12,q.b+z,'limestone');
+}
+for(const q of shells){for(const side of ['s','n','w','e'])facade(q,side);
+ // Ceiling-level beams and inset luminaires, above the walking envelope.
+ const top=q.b+q.h;for(let x=q.x-q.w/2+35;x<q.x+q.w/2-20;x+=96){artBox(x,q.y,5,q.d-24,3,top-7,q.k==='hotel'?'oak':'ceiling');artBox(x,q.y,28,8,2,top-10,'lamp');}
+ if(q.b===0&&q.x<0)gable(q.x,q.y,q.w+10,q.d+10,top+8,36+(Math.abs(q.x)%3)*8);
+}
+// Hotel: deep timber soffit, dark cantilever edge, upper-level balcony rhythm.
+// The overhangs sit above openings; no added supports inside walkways.
+artBox(-240,478,614,48,5,299,'soffit');artBox(-240,469,628,8,10,306,'roofEdge');
+artBox(-240,660,636,386,7,436,'roofEdge');
+for(let x=-510;x<=30;x+=36)artBox(x,478,4,48,3,296,'oak');
+for(let x=-510;x<=30;x+=38)artBox(x,408,3,7,26,314,'bronze');
+// Station: folded canopy with expressed ribs, boarding signage support and roof lantern.
+artBox(-150,1695,682,102,5,405,'soffit');for(let x=-456;x<=156;x+=51)artBox(x,1695,5,104,6,399,'bronze');
+artBox(-150,1510,530,50,18,428,'roofEdge');artBox(-150,1510,526,42,15,446,'recess');
+for(let x=-390;x<=90;x+=80)artBox(x,1510,4,48,18,446,'bronze');
+// Distinct roof profiles for the restaurant and industrial workshop.
+artBox(-940,-360,398,318,5,218,'roofEdge');for(let y=-480;y<=-240;y+=40)artBox(-1128,y,20,4,4,211,'oak');
+gable(930,-350,396,288,232,30,'metal');
+for(let x=770;x<=1090;x+=40)artBox(x,-490,3,8,18,192,'bronze');
+// Skybridge structural frames and overhead service tunnel soffit.
+for(let y=870;y<=1270;y+=80){artBox(-320,y,164,7,8,418,'bronze');artBox(-320,y,146,12,2,416,'lamp');}
+for(let y=-570;y<=-390;y+=60){artBox(480,y,310,5,3,81,'metal');}
+// Central plaza arcade: beam end details and stone capital blocks.
+for(const x of [-260,-120,20,160]){artBox(x,-180,23,23,7,198,'limestone');artBox(x,-180,24,24,7,96,'limestone');}
+scene.userData.mountainArchitecture={shells:shells.length,parts:architecturalParts};
 // Build the visible street walls as a layered facade rather than a flat fence.
 // Local coordinates: u along the street, v outward from the inward-facing facade.
 for(const q of perimeter){
@@ -177,8 +233,9 @@ for(const q of perimeter){
 }
 // Continuous ground apron behind the masonry; no visible void through alley gaps.
 for(const side of [-1,1]){box({x:side*(X+210),y:0,w:420,d:2*Y+800,h:28,b:-28,k:'stone'},false);box({x:0,y:side*(Y+210),w:2*X+800,d:420,h:28,b:-28,k:'stone'},false);}
-// Distinct signage makes the masterplan legible during blockout tests.
-for(const z of landmarks){let c=document.createElement('canvas');c.width=512;c.height=96;let ctx=c.getContext('2d');ctx.fillStyle='#2c3432';ctx.fillRect(0,0,512,96);ctx.fillStyle='#f1e9d6';ctx.font='bold 32px sans-serif';ctx.textAlign='center';ctx.fillText(z.name.toUpperCase(),256,59,480);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;let m=new T.MeshBasicMaterial({map:t,side:T.DoubleSide});mesh(new T.PlaneGeometry(4,.75),m,z.x/40,(z.z+96)/40,-(z.y-zones.find(q=>q.name===z.name).d/2-14)/40);}
+// Building names are mounted on architectural surfaces instead of floating in open space.
+for(const z of landmarks){const q=shells.find(q=>q.x===z.x&&q.y===z.y&&q.b===z.z)||shells.find(q=>Math.abs(q.x-z.x)<60&&Math.abs(q.y-z.y)<60&&q.b===z.z);
+ if(!q)continue;let c=document.createElement('canvas');c.width=512;c.height=96;let ctx=c.getContext('2d');ctx.fillStyle='#293533';ctx.fillRect(0,0,512,96);ctx.fillStyle='#ede3cf';ctx.font='bold 32px sans-serif';ctx.textAlign='center';ctx.fillText(z.name.toUpperCase(),256,59,480);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;let m=new T.MeshBasicMaterial({map:t,side:T.DoubleSide});mesh(new T.PlaneGeometry(Math.min(4,q.w/40*.7),.27),m,q.x/40,(q.b+q.h-10)/40,-(q.y-q.d/2-13)/40);}
 // Static structural render batches: raycast meshes remain separate, but are not drawn twice.
 const batches=new Map();for(const o of [...scene.children]){if(!o.isMesh||o.geometry.type!=='BoxGeometry'||o.material.transparent||Math.abs(o.rotation.x)+Math.abs(o.rotation.y)+Math.abs(o.rotation.z)>.001)continue;o.updateMatrixWorld(true);let a=batches.get(o.material);if(!a){a=[];batches.set(o.material,a)}a.push(o);}
 const unit=new T.BoxGeometry(1,1,1),mx=new T.Matrix4(),scale=new T.Vector3(),pos=new T.Vector3(),rot=new T.Quaternion();
@@ -187,6 +244,6 @@ for(const [m,list] of batches){const inst=new T.InstancedMesh(unit,m,list.length
 const horizon=new T.Group();scene.add(horizon);scene.userData.cedarPhotoFallback=horizon;
 for(let layer=0;layer<3;layer++){let vertices=[],colors=[],ix=[],N=128,K=8,r0=57+layer*31,r1=r0+52,base=new T.Color([0x536653,0x71827a,0x8c9da3][layer]);for(let j=0;j<=K;j++){let t=j/K;for(let i=0;i<=N;i++){let a=i/N*Math.PI*2,rad=r0+(r1-r0)*t,h=-4+Math.sin(Math.PI*t)*((13+layer*5)*(1+.23*Math.sin(a*5+layer)+.14*Math.sin(a*11-layer)));vertices.push(rad*Math.cos(a),h,rad*Math.sin(a));let color=base.clone().multiplyScalar(.88+.12*Math.sin(a*9+j));colors.push(color.r,color.g,color.b)}}for(let j=0;j<K;j++)for(let i=0;i<N;i++){let n=j*(N+1)+i;ix.push(n,n+N+1,n+1,n+1,n+N+1,n+N+2)}let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(ix);g.computeVertexNormals();horizon.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide})));}
 return walls}
-function diagnostics(){const n=navigation();let counts=Object.fromEntries(zones.map(q=>[q.name,n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2).length]));return {perimeterBuildings:perimeter.length,nodes:n.length,rawNodes:rawCount,edges:n.reduce((a,p)=>a+p[4].length,0),zones:counts,spawns:spawns.length,hotelUpper:n.filter(p=>Math.abs(p[0]+240)<260&&Math.abs(p[1]-660)<145&&p[2]===348).length,extensionUpper:n.filter(p=>Math.abs(p[0]+1010)<150&&Math.abs(p[1]-680)<130&&p[2]===344).length,bridge:n.filter(p=>Math.abs(p[0]+320)<65&&p[1]>860&&p[1]<1300&&p[2]===348).length,tunnel:n.filter(p=>p[0]>340&&p[0]<620&&p[1]>-595&&p[1]<-365&&p[2]===36).length,tunnelRoof:n.filter(p=>p[0]>340&&p[0]<620&&p[1]>-595&&p[1]<-365&&p[2]===132).length,changing:n.filter(p=>Math.abs(p[0]-650)<65&&Math.abs(p[1]-800)<50&&p[2]===228).length,parkingRoof:n.filter(p=>Math.abs(p[0]-720)<250&&Math.abs(p[1]+1350)<150&&p[2]===152).length,levels:[0,96,192,288].map(z=>n.filter(p=>p[2]===z+36).length)}}
+function diagnostics(){const n=navigation();let counts=Object.fromEntries(zones.map(q=>[q.name,n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2).length]));return {architecturalShells:shells.length,perimeterBuildings:perimeter.length,nodes:n.length,rawNodes:rawCount,edges:n.reduce((a,p)=>a+p[4].length,0),zones:counts,spawns:spawns.length,hotelUpper:n.filter(p=>Math.abs(p[0]+240)<260&&Math.abs(p[1]-660)<145&&p[2]===348).length,extensionUpper:n.filter(p=>Math.abs(p[0]+1010)<150&&Math.abs(p[1]-680)<130&&p[2]===344).length,bridge:n.filter(p=>Math.abs(p[0]+320)<65&&p[1]>860&&p[1]<1300&&p[2]===348).length,tunnel:n.filter(p=>p[0]>340&&p[0]<620&&p[1]>-595&&p[1]<-365&&p[2]===36).length,tunnelRoof:n.filter(p=>p[0]>340&&p[0]<620&&p[1]>-595&&p[1]<-365&&p[2]===132).length,changing:n.filter(p=>Math.abs(p[0]-650)<65&&Math.abs(p[1]-800)<50&&p[2]===228).length,parkingRoof:n.filter(p=>Math.abs(p[0]-720)<250&&Math.abs(p[1]+1350)<150&&p[2]===152).length,levels:[0,96,192,288].map(z=>n.filter(p=>p[2]===z+36).length)}}
 return {id:'mountain-pass',name:'The Mountain Pass',label:'THE MOUNTAIN PASS',type:'procedural',online:false,mapView:{width:3200,height:3600,cx:0,cy:0},spawns,rescue:spawns.at(-1),extract:spawns[0],teamSide:(p,t)=>t==='CT'?p[1]<-900:p[1]>900,free,navigation,assets,build,diagnostics,zones};
 })();
