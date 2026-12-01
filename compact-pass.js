@@ -1,10 +1,10 @@
-// V82.3 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V82.4 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
-const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[];
+const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[],masonryWalls=[];
 const ground=()=>0;
 const add=(x,y,w,d,h,b=0,k='stone',walk=false)=>{const q={x,y,w,d,h,b,k,walk};S.push(q);return q};
 const art=(x,y,w,d,h,b,k)=>A.push({x,y,w,d,h,b,k});
-function wall(x,y,len,axis,b,h,k,gaps=[]){let cursor=-len/2;const seg=(a,c,z,hh)=>{if(c>a&&hh>0)add(x+(axis==='x'?(a+c)/2:0),y+(axis==='y'?(a+c)/2:0),axis==='x'?c-a:12,axis==='y'?c-a:12,hh,b+z,k)};
+function wall(x,y,len,axis,b,h,k,gaps=[]){let cursor=-len/2;const seg=(a,c,z,hh)=>{if(c>a&&hh>0){const q=add(x+(axis==='x'?(a+c)/2:0),y+(axis==='y'?(a+c)/2:0),axis==='x'?c-a:12,axis==='y'?c-a:12,hh,b+z,k);if(k==='stone')masonryWalls.push({q,axis,origin:axis==='x'?x:y});}};
  for(const [u,w,lo,hi] of gaps.sort((a,b)=>a[0]-b[0])){seg(cursor,u-w/2,0,h);seg(u-w/2,u+w/2,0,lo);seg(u-w/2,u+w/2,hi,h-hi);cursor=u+w/2}seg(cursor,len/2,0,h);}
 const door=(u=0,w=104)=>[u,w,0,96],window=(u=0,w=64)=>[u,w,44,94];
 function house(name,x,y,w,d,style,roof=false){let k=style==='modern'?'plaster':'stone',h=112;buildings.push({name,x,y,w,d,style,roof});zones.push({name,x,y,w,d});
@@ -55,6 +55,8 @@ function assets(){let mapcells=[];for(let x=-1000;x<=1000;x+=80)for(let y=-1280;
 function build(T,scene){
  const walls=[],draw=[],M={},mat=(c,e={})=>new T.MeshStandardMaterial({color:c,roughness:.8,...e});
  Object.assign(M,{stone:mat(0xb7a58a),plaster:mat(0xd2c7b1),dark:mat(0x494a43),roof:mat(0xa35b3f),wood:mat(0x79533c),glass:mat(0x455b5a,{roughness:.28,metalness:.28}),metal:mat(0x3e4441,{metalness:.4}),pavers:mat(0xada294),road:mat(0x45494a),mark:mat(0xe8ddbe),planter:mat(0x9a8a70),leaf:mat(0x526d39),flower:mat(0x9f3f69),water:mat(0x518d9b,{roughness:.2,metalness:.18}),crate:mat(0x7c8066),truck:mat(0x777777),red:mat(0x9f3429),yellow:mat(0xe2ad39),teal:mat(0x4a827c),rubber:mat(0x242824),curb:mat(0xb5ada0,{roughness:.95}),gutter:mat(0x65615b),joint:mat(0x81796c),drain:mat(0x414747,{metalness:.45,roughness:.75}),drainSlot:mat(0x252927),patch:mat(0x3d4141),lamp:mat(0xffd69a,{emissive:0xffb564,emissiveIntensity:.45})});
+ // The authored ashlar has its own neutral surface: avoid double mortar patterns from the wall photograph.
+ M.ashlar=mat(0xffffff,{vertexColors:true,roughness:.92});M.mortar=mat(0x9b8e79,{roughness:1});M.dressed=mat(0xc5b397,{roughness:.85});
  const cube=new T.BoxGeometry(1,1,1);
  // Photographic materials use metres as UV units, not one repeat per entire wall.
  // Keep separate batches per material; geometry merging preserves real face dimensions.
@@ -129,12 +131,116 @@ function build(T,scene){
  }
  scene.userData.marketStreets=streetStats;
  for(const q of S)box(q,true,q.k!=='truck');for(const q of A)box(q);
+ // V82.4 — Lebanese-style ashlar, recessed mortar and radial voussoirs.
+ // Build two combined vertex-coloured meshes, rather than thousands of separate stone meshes.
+ const masonry={blocks:0,archStones:0,quoinStones:0,windowSurrounds:0,doorSurrounds:0,triangles:0,batches:0};
+ const buffers={ashlar:{p:[],c:[]},mortar:{p:[],c:[]}};
+ const palette=[0xd4c3a4,0xc6b596,0xdac9ae,0xbca98a,0xcfc0a5,0xd0b89b];
+ const hash=(a,b,c=0)=>{let n=Math.sin(a*12.9898+b*78.233+c*19.19)*43758.5453;return n-Math.floor(n)};
+ function polygon(key,pts,color,reverse=false){
+  const buf=buffers[key];for(let i=1;i<pts.length-1;i++){const tri=reverse?[pts[0],pts[i+1],pts[i]]:[pts[0],pts[i],pts[i+1]];
+   for(const p of tri){buf.p.push(...p.map(v=>v/40));buf.c.push(color.r,color.g,color.b);}}
+ }
+ function face(axis,side,plane){return (u,v,d=0)=>axis==='x'?[u,v,-(plane+side*d)]:[plane+side*d,v,-u]}
+ const reversed=(axis,side)=>axis==='x'?side===1:side===-1;
+ const rect=(l,b,r,t)=>[[l,b],[r,b],[r,t],[l,t]];
+ // An ashlar block has a shallow projecting bevel; no geometry is added to collision arrays.
+ function stone(poly,project,rev,seed,depth=.8,edge=.45){
+  const cu=poly.reduce((n,p)=>n+p[0],0)/poly.length,cv=poly.reduce((n,p)=>n+p[1],0)/poly.length;
+  const baseColor=new T.Color(palette[Math.floor(hash(cu,cv,seed)*palette.length)]);
+  const weather=.83+.17*Math.min(1,Math.max(0,cv/36));baseColor.multiplyScalar(weather);
+  const rim=poly.map(([u,v])=>project(u,v,.15));
+  const inner=poly.map(([u,v])=>{const d=Math.hypot(cu-u,cv-v)||1,f=Math.min(.18,edge/d);return project(u+(cu-u)*f,v+(cv-v)*f,depth);});
+  polygon('ashlar',inner,baseColor,rev);
+  for(let i=0;i<rim.length;i++){const j=(i+1)%rim.length;polygon('ashlar',[rim[i],rim[j],inner[j],inner[i]],baseColor.clone().multiplyScalar(i===2?1.06:.87),rev);}
+ }
+ function courseFace(axis,side,plane,l,r,b,t,origin,seed){
+  if(r-l<1||t-b<1)return;
+  const project=face(axis,side,plane),rev=reversed(axis,side);
+  polygon('mortar',rect(l,b,r,t).map(([u,v])=>project(u,v,.07)),new T.Color(0xffffff),rev);
+  // 30 cm high courses, approximately 60 cm long, with staggered half bonds.
+  for(let row=Math.floor(b/12);row*12<t;row++){
+   const lo=Math.max(b,row*12)+.24,hi=Math.min(t,(row+1)*12)-.24;if(hi-lo<.4)continue;
+   const shift=origin+(row%2?12:0);
+   for(let col=Math.floor((l-shift)/24);shift+col*24<r;col++){
+    const left=Math.max(l,shift+col*24)+.25,right=Math.min(r,shift+(col+1)*24)-.25;
+    if(right-left<.4)continue;
+    stone(rect(left,lo,right,hi),project,rev,seed,.6+hash(col,row,seed)*.48,.48);masonry.blocks++;
+   }
+  }
+ }
+ for(const {q,axis,origin} of masonryWalls){
+  const u=axis==='x'?q.x:q.y,half=(axis==='x'?q.w:q.d)/2;
+  for(const side of [-1,1]){
+   const plane=axis==='x'?q.y+side*q.d/2:q.x+side*q.w/2;
+   courseFace(axis,side,plane,u-half+.08,u+half-.08,q.b+.08,q.b+q.h-.08,origin,q.x+q.y);
+  }
+ }
+ // Alternate longer and shorter corner quoins, dressed lintels and open jamb surrounds.
+ for(const {x,y,w,d,style} of buildings){
+  if(style==='old')for(const sx of [-1,1])for(const sy of [-1,1])for(let row=0;row<9;row++){
+   const b=row*12+.35,h=11.3,wx=row%2?13:22,wy=row%2?22:13;
+   const px=x+sx*w/2,py=y+sy*d/2;
+   part(px-sx*(wx/2-1),py+sy*6.9,wx,2.1,h,b,'dressed');
+   part(px+sx*6.9,py-sy*(wy/2-1),2.1,wy,h,b,'dressed');masonry.quoinStones+=2;
+  }
+  for(const side of [-1,1]){
+   const yy=y+side*(d/2+7.8),doorX=x+side*w*.22,winX=x-side*w*.22;
+   // These pieces are outside the original opening, not across it.
+   for(const s of [-1,1])part(doorX+s*55,yy,6,3,98,0,'dressed');
+   part(doorX,yy,116,4,8,96,'dressed');masonry.doorSurrounds++;
+   for(const s of [-1,1])part(winX+s*37,yy,7,4,58,40,'dressed');
+   part(winX,yy,82,7,4,40,'dressed');part(winX,yy,81,5,6,94,'dressed');masonry.windowSurrounds++;
+   const xx=x+side*(w/2+7.8);
+   for(const s of [-1,1])part(xx,y+s*55,3,6,98,0,'dressed');
+   part(xx,y,4,116,8,96,'dressed');masonry.doorSurrounds++;
+  }
+ }
+ // Individual radial wedge blocks on both faces of each existing street arch.
+ // Keep the original stepped collision shape and structural backing unchanged.
+ for(const {x,y,w,h} of arches){
+  const r=w/2,base=h-r,outer=r+15,count=w>180?17:13;
+  for(const side of [-1,1]){
+   const plane=y+side*17.5,project=face('x',side,plane),rev=reversed('x',side);
+   for(const sx of [-1,1])courseFace('x',side,plane,x+sx*(r+18)-17.8,x+sx*(r+18)+17.8,0,base+11,x,x+y);
+   for(let i=0;i<count;i++){
+    const gap=.007,a=i*Math.PI/count+gap,b=(i+1)*Math.PI/count-gap;
+    const point=(rad,t)=>[x+rad*Math.cos(t),base+rad*Math.sin(t)];
+    // Split the curved wedge into three facets along the arc, rather than using a single chord.
+    const angles=[a,a+(b-a)/3,a+2*(b-a)/3,b];
+    // Concave annular wedges: use three convex sub-quads for the front, continuous radial seams.
+    const color=new T.Color(palette[Math.floor(hash(x+i,y,side)*palette.length)]);
+    for(let j=0;j<3;j++){
+     const q=[point(r+.5,angles[j]),point(outer,angles[j]),point(outer,angles[j+1]),point(r+.5,angles[j+1])];
+     polygon('ashlar',q.map(([u,v])=>project(u,v,1.4)),color,rev);
+     for(const [rad,mul] of [[r+.5,.82],[outer,.92]]){
+      const p=point(rad,angles[j]),n=point(rad,angles[j+1]);
+      polygon('ashlar',[project(...p,.18),project(...n,.18),project(...n,1.4),project(...p,1.4)],color.clone().multiplyScalar(mul),rad===outer?rev:!rev);
+     }
+    }
+    for(const theta of [a,b]){const p=point(r+.5,theta),q=point(outer,theta);polygon('ashlar',[project(...p,.18),project(...q,.18),project(...q,1.4),project(...p,1.4)],color.clone().multiplyScalar(.8),theta===a?!rev:rev);}
+    masonry.archStones++;
+   }
+   // Slightly larger central keystone and a horizontal impost band above each jamb.
+   const a=Math.PI/2-.045,b=Math.PI/2+.045,point=(rad,t)=>[x+rad*Math.cos(t),base+rad*Math.sin(t)];
+   stone([point(r-.3,a),point(outer+2,a),point(outer+2,b),point(r-.3,b)],project,rev,77,2.1,.35);
+   for(const sx of [-1,1])part(x+sx*(r+18),y+side*18.5,38,4,4,base-3,'dressed');
+  }
+ }
+ for(const [key,b] of Object.entries(buffers)){
+  if(!b.p.length)continue;
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));
+  if(key==='ashlar')g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));
+  g.computeVertexNormals();g.computeBoundingSphere();const o=mesh(g,M[key],0,0,0);o.castShadow=false;o.name='Market masonry '+key;
+  masonry.triangles+=b.p.length/9;masonry.batches++;
+ }
+ scene.userData.marketMasonry=masonry;
  // Architectural language: limestone bands, shutters, timber pergolas and tiled roof volumes.
  for(const q of buildings){
  const {x,y,w,d,roof,style}=q;
  for(const side of [-1,1]){
  for(const u of [-w*.22,w*.22]){const u0=side===-1?-w*.22:w*.22;if(u===u0)continue;
- let xx=x+u,yy=y+side*(d/2+5);part(xx,yy,76,5,57,41,'stone');part(xx,yy+side*4,62,3,46,46,'glass');for(const s of [-1,1])part(xx+s*40,yy+side*4,10,4,52,43,'wood');part(xx,yy+side*5,3,3,46,46,'metal');}
+ let xx=x+u,yy=y+side*(d/2+5);part(xx,yy+side*4,62,3,46,46,'glass');for(const s of [-1,1])part(xx+s*40,yy+side*4,10,4,52,43,'wood');part(xx,yy+side*5,3,3,46,46,'metal');}
  part(x,y+side*(d/2+4),w+12,8,7,106,'stone');
  }
  if(!roof&&style==='old'){const span=Math.hypot(w/2,46),angle=Math.atan2(46,w/2);for(const s of [-1,1]){let o=mesh(new T.BoxGeometry(span/40,.16,(d+22)/40),M.roof,(x+s*w/4)/40,143/40,-y/40);o.rotation.z=-s*angle;}part(x,y,8,d+24,9,165,'roof');}
