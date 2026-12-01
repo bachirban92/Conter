@@ -1,10 +1,12 @@
-// THE MOUNTAIN PASS — V80.1 structural masterplan.
+// THE MOUNTAIN PASS — V80.2 connected structural environment.
 // Fictional resort district. Units: 40 game units/metre. Art, props and systems follow later.
 export const mountainPass=(()=>{
 const S=[],D=[],zones=[],landmarks=[],R=14,X=1560,Y=1760;
-const ground=(x,y)=>{let z=y<=-1040?0:y<-600?(y+1040)*96/440:y<=-120?96:y<440?96+(y+120)*96/560:y<=880?192:y<1320?192+(y-880)*96/440:288;
+const naturalGround=(x,y)=>{let z=y<=-1040?0:y<-600?(y+1040)*96/440:y<=-120?96:y<440?96+(y+120)*96/560:y<=880?192:y<1320?192+(y-880)*96/440:288;
  // Natural side slopes, level building pads in the central district.
  let edge=Math.max(0,Math.abs(x)-1220)/340;z+=edge*(12*Math.sin(y/180)+20*Math.sin(y/390)+18);return Math.floor(z/4)*4;};
+const trench=(x,y)=>x>=320&&x<=640&&y>=-1040&&y<=-120;
+const ground=(x,y)=>trench(x,y)?0:naturalGround(x,y);
 const add=(x,y,w,d,h,b,k='stone',walk=false)=>{let q={x,y,w,d,h,b,k,walk};S.push(q);return q};
 const detail=(x,y,w,d,h,b,k)=>D.push({x,y,w,d,h,b,k});
 const door=(x=0,w=108)=>[x,w,0,94],win=(x=0,w=72)=>[x,w,44,94];
@@ -48,7 +50,7 @@ add(1045,-415,90,34,42,96,'wood');add(775,-275,54,52,66,96,'wood');add(1170,-485
 zone('Mountain Hotel',-240,660,650,360,192,'hotel');
 shell(-240,660,580,340,192,116,'hotel',{s:[door(-155),door(0,132),win(164)],n:[door(-150),door(120)],w:[door()],e:[door()]});
 wall(-240,660,312,'y',192,116,'plaster',[door(-55,120)]);add(-240,660,580,340,8,304,'concrete',true);
-shell(-240,660,580,340,312,112,'hotel',{s:[door(-155),win(0,116),win(155)],n:[door(-150),win(120)],w:[door()],e:[door()]});
+shell(-240,660,580,340,312,112,'hotel',{s:[door(-155),win(0,116),win(155)],n:[door(-80,136),win(120)],w:[door()],e:[door()]});
 wall(-240,660,310,'y',312,112,'plaster',[door(0,116)]);add(-240,660,614,368,12,424,'dark');
 add(-240,448,580,84,8,304,'concrete',true);
 stairs(-850,660,'x',1,9,192,120,12,32);add(-548,660,50,120,120,192,'concrete',true);
@@ -70,8 +72,39 @@ shell(-150,1510,650,280,288,128,'station',{s:[door(-170,136),door(145,132)],n:[d
 wall(-150,1510,258,'y',288,128,'concrete',[door(0,128)]);add(-150,1510,680,314,12,416,'dark');
 for(const x of [-400,-150,100])add(x,1700,16,16,112,288,'dark');detail(-150,1700,650,88,10,400,'dark');
 add(-315,1560,100,42,40,288,'wood');add(60,1450,78,42,38,288,'wood');
-// Future skybridge footprint; current walkable open-air graded connector.
-zone('Summit Connector',440,1110,210,460,240,'bridge');
+// Covered skybridge: walkable elevated hotel-to-station route with a separate ground route below.
+zone('Summit Connector',-320,1100,180,540,312,'bridge');
+add(-320,1070,152,480,10,302,'concrete',true);
+for(const x of [-396,-244]){
+ wall(x,1070,480,'y',312,40,'dark',[]);
+ for(let y=870;y<1300;y+=80)add(x,y,8,8,74,352,'dark');
+}
+add(-320,1070,168,480,10,426,'dark');
+for(const y of [906,1130])for(const x of [-396,-244]){let b=naturalGround(x,y);add(x,y,14,14,302-b,b,'concrete')}
+add(-320,1326,152,32,10,290,'concrete',true);add(-320,1358,152,32,10,278,'concrete',true);
+// Cut-and-cover service tunnel under the middle terrace, open at its lower end.
+// Independent surface roads and underground floor are both represented in the nav graph.
+add(480,-480,320,240,12,84,'concrete',true);
+for(const x of [320,640])for(let y=-1020;y<=-140;y+=40){let h=Math.max(4,naturalGround(x,y+20),naturalGround(x,y-20));add(x,y,12,40,h,0,'concrete')}
+for(let i=0;i<8;i++)add(480,-344+i*32,152,32,(i+1)*12,0,'concrete',true);
+for(const x of [370,590]){add(x,-505,16,16,84,0,'concrete');add(x,-402,16,16,84,0,'concrete');}
+for(let y=-575;y<=-380;y+=55)detail(480,y,72,8,2,81,'lamp');
+detail(480,-720,18,100,1,0,'mark');detail(480,-835,18,100,1,0,'mark');
+// Hotel reception, guest suites, and restaurant/service fit-out (physical structural placeholders).
+wall(-240,700,290,'x',312,112,'plaster',[door(62,112)]);
+wall(-390,695,180,'y',312,112,'plaster',[door(-25,100)]);
+add(-455,615,58,92,30,312,'linen');add(-125,770,72,40,34,312,'wood');
+add(-95,555,102,32,42,192,'wood');add(-455,760,42,64,30,192,'linen');
+add(-1030,-270,96,34,40,96,'wood');add(-835,-420,62,36,34,96,'wood');
+add(-690,-1450,58,38,42,0,'wood');add(-410,-1550,74,32,42,0,'wood');
+add(-115,-1280,54,30,34,0,'wood');
+add(1010,-285,52,34,52,96,'metal');add(825,-425,44,50,38,96,'metal');
+// Small changing pavilion and real walkable pool recess within the raised deck.
+shell(670,800,148,120,192,102,'plaster',{s:[door(0,92)],n:[door(0,92)],e:[win(0,50)]});
+add(670,800,162,134,8,294,'dark');add(625,804,28,52,30,192,'wood');
+// Low parapets along upper floors, leaving stair and door access intact.
+for(const [x,y,w,d,b] of [[720,-1518,540,10,116],[720,-1182,540,10,116],[-1010,550,300,10,308],[-1010,810,300,10,308],[-240,408,580,10,312]])add(x,y,w,d,32,b,'dark');
+
 // Western trail and eastern road connect every ground terrace.
 zone('Forest Trail',-1380,0,260,2800,96,'trail');zone('Mountain Road',1370,0,250,2800,96,'road');
 // Retaining walls follow contour edges with continuous openings; do not cut off routes.
@@ -92,12 +125,11 @@ rawCount=nodes.length;let seen=new Set([0]),q=[0];for(let i=0;i<q.length;i++)for
 const spawns=[[-1190,-1550],[70,-1550],[1350,-1500],[-1180,-870],[1250,-850],[-560,-420],[550,-350],[-1250,260],[1250,300],[-650,950],[780,1030],[-900,1480],[400,1480],[1300,1500]].map(([x,y])=>[x,y,ground(x,y)+36]).filter(p=>free(p)&&!free([p[0],p[1],p[2]-1]));
 function assets(){let mapcells=[];for(let x=-1520;x<=1520;x+=80)for(let y=-1720;y<=1720;y+=80)if(surfaces(x,y).length)mapcells.push([x,y,false]);return {start:spawns[0],textures:[],groups:[],atlases:[],ladders:[],brushes:[],crouchBrushes:[],planes:'',clips:'',head:-1,crouchHead:-1,mapcells}}
 function build(T,scene){const walls=[],M={},mat=(c,e={})=>new T.MeshStandardMaterial({color:c,roughness:.86,...e});
-Object.assign(M,{stone:mat(0x9e9583),plaster:mat(0xbfb7a4),hotel:mat(0xb6a58b),station:mat(0x9dadae),concrete:mat(0x969b98),dark:mat(0x343c3b),roof:mat(0x975d47),wood:mat(0x86654c),deck:mat(0xa58a66),water:mat(0x438d99,{roughness:.22,metalness:.15}),planter:mat(0x8d8a72),rock:mat(0x7f8278),vehicle:mat(0x8a9698),road:mat(0x515653),trail:mat(0x9b8b6e),grass:mat(0x78815a,{vertexColors:true})});
+Object.assign(M,{stone:mat(0x9e9583),plaster:mat(0xbfb7a4),hotel:mat(0xb6a58b),station:mat(0x9dadae),concrete:mat(0x969b98),dark:mat(0x343c3b),roof:mat(0x975d47),wood:mat(0x86654c),deck:mat(0xa58a66),water:mat(0x438d99,{roughness:.22,metalness:.15}),planter:mat(0x8d8a72),rock:mat(0x7f8278),vehicle:mat(0x8a9698),linen:mat(0xc9c2b2),metal:mat(0x555e60,{metalness:.55}),lamp:mat(0xffe2b1,{emissive:0xffc074,emissiveIntensity:.7}),mark:mat(0xe1ce96),road:mat(0x515653),trail:mat(0x9b8b6e),grass:mat(0x78815a,{vertexColors:true})});
 function mesh(g,m,x=0,y=0,z=0,collision=false){let o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=collision;o.receiveShadow=true;scene.add(o);if(collision)walls.push(o);return o}
 function box(q,collision=true){return mesh(new T.BoxGeometry(q.w/40,q.h/40,q.d/40),M[q.k],q.x/40,(q.b+q.h/2)/40,-q.y/40,collision)}
 // Terrain mesh built with fine contour samples and subtle vertex color variation.
-let p=[],color=[],idx=[],N=78,K=88;for(let j=0;j<=K;j++)for(let i=0;i<=N;i++){let x=-X+2*X*i/N,y=-Y+2*Y*j/K,z=ground(x,y);p.push(x/40,z/40,-y/40);let v=.86+.09*Math.sin(x*.014+y*.009)+.06*Math.sin(y*.037-x*.023);color.push(v,v,Math.min(1,v*.97))}
-for(let j=0;j<K;j++)for(let i=0;i<N;i++){let k=j*(N+1)+i;idx.push(k,k+1,k+N+2,k,k+N+2,k+N+1)}
+let p=[],color=[],idx=[],N=78,K=88;for(let j=0;j<K;j++)for(let i=0;i<N;i++){let x=-X+i*40,y=-Y+j*40,cut=trench(x+20,y+20),k=p.length/3;for(const [xx,yy] of [[x,y],[x+40,y],[x+40,y+40],[x,y+40]]){let z=cut?0:naturalGround(xx,yy);p.push(xx/40,z/40,-yy/40);let v=.86+.09*Math.sin(xx*.014+yy*.009)+.06*Math.sin(yy*.037-xx*.023);color.push(v,v,Math.min(1,v*.97))}idx.push(k,k+1,k+2,k,k+2,k+3)}
 let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(color,3));g.setIndex(idx);g.computeVertexNormals();mesh(g,M.grass,0,0,0,true);
 function path(kind,center,width){let p=[],idx=[];for(let y=-Y;y<=Y;y+=20){let x=center(y),w=width(y);for(const v of [x-w/2,x+w/2])p.push(v/40,(ground(v,y)+.7)/40,-y/40)}for(let i=0;i<p.length/3-2;i+=2)idx.push(i,i+1,i+3,i,i+3,i+2);let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();mesh(g,M[kind]);}
 path('road',y=>1260+60*Math.sin(y/310),()=>160);path('trail',y=>-1320+90*Math.sin(y/215),()=>74);path('trail',y=>440+90*Math.sin(y/300),()=>110);
@@ -115,6 +147,6 @@ for(const [m,list] of batches){const inst=new T.InstancedMesh(unit,m,list.length
 const horizon=new T.Group();scene.add(horizon);scene.userData.cedarPhotoFallback=horizon;
 for(let layer=0;layer<3;layer++){let vertices=[],colors=[],ix=[],N=128,K=8,r0=57+layer*31,r1=r0+52,base=new T.Color([0x536653,0x71827a,0x8c9da3][layer]);for(let j=0;j<=K;j++){let t=j/K;for(let i=0;i<=N;i++){let a=i/N*Math.PI*2,rad=r0+(r1-r0)*t,h=-4+Math.sin(Math.PI*t)*((13+layer*5)*(1+.23*Math.sin(a*5+layer)+.14*Math.sin(a*11-layer)));vertices.push(rad*Math.cos(a),h,rad*Math.sin(a));let color=base.clone().multiplyScalar(.88+.12*Math.sin(a*9+j));colors.push(color.r,color.g,color.b)}}for(let j=0;j<K;j++)for(let i=0;i<N;i++){let n=j*(N+1)+i;ix.push(n,n+N+1,n+1,n+1,n+N+1,n+N+2)}let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(ix);g.computeVertexNormals();horizon.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide})));}
 return walls}
-function diagnostics(){const n=navigation();let counts=Object.fromEntries(zones.map(q=>[q.name,n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2).length]));return {nodes:n.length,rawNodes:rawCount,edges:n.reduce((a,p)=>a+p[4].length,0),zones:counts,spawns:spawns.length,hotelUpper:n.filter(p=>Math.abs(p[0]+240)<260&&Math.abs(p[1]-660)<145&&p[2]===348).length,extensionUpper:n.filter(p=>Math.abs(p[0]+1010)<150&&Math.abs(p[1]-680)<130&&p[2]===344).length,parkingRoof:n.filter(p=>Math.abs(p[0]-720)<250&&Math.abs(p[1]+1350)<150&&p[2]===152).length,levels:[0,96,192,288].map(z=>n.filter(p=>p[2]===z+36).length)}}
+function diagnostics(){const n=navigation();let counts=Object.fromEntries(zones.map(q=>[q.name,n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2).length]));return {nodes:n.length,rawNodes:rawCount,edges:n.reduce((a,p)=>a+p[4].length,0),zones:counts,spawns:spawns.length,hotelUpper:n.filter(p=>Math.abs(p[0]+240)<260&&Math.abs(p[1]-660)<145&&p[2]===348).length,extensionUpper:n.filter(p=>Math.abs(p[0]+1010)<150&&Math.abs(p[1]-680)<130&&p[2]===344).length,bridge:n.filter(p=>Math.abs(p[0]+320)<65&&p[1]>860&&p[1]<1300&&p[2]===348).length,tunnel:n.filter(p=>p[0]>340&&p[0]<620&&p[1]>-595&&p[1]<-365&&p[2]===36).length,tunnelRoof:n.filter(p=>p[0]>340&&p[0]<620&&p[1]>-595&&p[1]<-365&&p[2]===132).length,parkingRoof:n.filter(p=>Math.abs(p[0]-720)<250&&Math.abs(p[1]+1350)<150&&p[2]===152).length,levels:[0,96,192,288].map(z=>n.filter(p=>p[2]===z+36).length)}}
 return {id:'mountain-pass',name:'The Mountain Pass',label:'THE MOUNTAIN PASS',type:'procedural',online:false,mapView:{width:3200,height:3600,cx:0,cy:0},spawns,rescue:spawns.at(-1),extract:spawns[0],teamSide:(p,t)=>t==='CT'?p[1]<-900:p[1]>900,free,navigation,assets,build,diagnostics,zones};
 })();
