@@ -1,4 +1,4 @@
-import {selectMap} from './map-registry.js?v=80.2';
+import {selectMap} from './map-registry.js?v=80.3';
 import {cedarAtmospheres,makeCedarSky} from './cedar-lighting.js?v=77';
 const mapConfig=selectMap(location.href);let mapWallMeshes=null;
 const mountainLighting=['cedar-ridge','mountain-pass'].includes(mapConfig.id);const cedarPhotoPreview=mountainLighting&&new URL(location.href).searchParams.get('scenery')==='photo';let cedarPhotoController=null;
