@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "complete": false,
+  "bytes": 0,
+  "materials": {},
+  "errors": [
+    {
+      "key": "bundle",
+      "error": "Photographic bundle not yet built"
+    }
+  ]
+}
