@@ -1,4 +1,4 @@
-import {selectMap,validateMap} from './map-registry.js?v=90.1';
+import {selectMap,validateMap} from './map-registry.js?v=90.2';
 const selectedMap=selectMap(location.href);
 // Conter hosted startup: sequential asset downloads with byte progress and retry.
 const files = [
@@ -107,5 +107,5 @@ try{
  window.conterLoadStage(cacheHits===files.length?"All assets loaded from this device · preparing arena…":"Preparing arena · "+cacheHits+" cached, "+cacheSaved+" newly saved…");
  console.info("Conter asset cache",{cacheHits,cacheSaved,total:files.length});
  const watch=setTimeout(()=>{if(!loading?.hidden)window.conterStartupFailed(new Error("3D initialization timed out. Retry loading."));},120000);
- try{await import("./game.js?v=90.1");}finally{clearTimeout(watch);}
+ try{await import("./game.js?v=90.2");}finally{clearTimeout(watch);}
 }catch(e){window.conterStartupFailed(e);}

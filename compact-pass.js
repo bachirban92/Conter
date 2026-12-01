@@ -1,4 +1,4 @@
-// V90.1 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V90.2 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[];
 const ground=()=>0;
@@ -436,7 +436,7 @@ function build(T,scene){
  for(const side of [-1,1])slot('wall-lantern.gltf',hero.x-hero.w/2-13,hero.y+side*76,71,-Math.PI/2);
  // Reuse the existing terrace table collision footprint, replacing its primitive visual.
  for(const {kind,q} of furnishings)if(kind==='roofTable'&&Math.abs(q.x-hero.x)<hero.w/2&&Math.abs(q.y-hero.y)<hero.d/2){
-  slot('terrace-bistro.gltf',q.x,q.y,q.b,0,[.96,1,.96]);q.heroAsset=true;
+  slot('terrace-bistro.gltf',q.x,q.y,q.b,0,[.96,1,.96]);Object.assign(modelSlots.at(-1),{external:'outdoor_table_chair_set_01',fit:[q.w/40,q.h/40,q.d/40]});q.heroAsset=true;
  }
  identityStats.modelSlots=modelSlots.length;scene.userData.marketIdentity=identityStats;scene.userData.marketModelSlots=modelSlots;
  // V84: procedural vehicle and furniture kits, with batched repeated cylinders.
@@ -624,7 +624,16 @@ function build(T,scene){
   const o=mesh(g,new T.MeshBasicMaterial({color:col,side:T.DoubleSide}),0,0,0);o.castShadow=false;o.receiveShadow=false;o.name='Market distant ridge '+i;atmosphere.mountainLayers++;
  }
  scene.userData.marketAtmosphere=atmosphere;
- for(const [x,y] of [[230,-500],[240,280],[-240,-230],[-240,640],[255,960],[-260,-1070]]){mesh(new T.CylinderGeometry(.035,.055,2.4,8),M.metal,x/40,1.2,-y/40);part(x,y,12,12,18,92,'lamp');part(x,y,17,17,4,110,'dark');objects.lamps++;}
+ for(const [x,y] of [[230,-500],[240,280],[-240,-230],[-240,640],[255,960],[-260,-1070]]){
+ const fallback=[mesh(new T.CylinderGeometry(.035,.055,2.4,8),M.metal,x/40,1.2,-y/40),mesh(new T.BoxGeometry(.3,.45,.3),M.lamp,x/40,2.525,-y/40),mesh(new T.BoxGeometry(.425,.1,.425),M.dark,x/40,2.8,-y/40)];
+ slot(null,x,y,0,0,null,fallback);Object.assign(modelSlots.at(-1),{external:'street_lamp_01',fit:[.55,2.85,.55]});objects.lamps++;
+ }
+ // Small terracotta pots on the existing plaza planter soil; no new obstruction.
+ for(const q of S.filter(q=>q.k==='planter'&&q.x>0)){
+ const x=q.x-q.w*.29,y=q.y;const pot=mesh(new T.CylinderGeometry(.115,.075,.20,12),M.roof,x/40,(q.h+4)/40,-y/40);
+ slot(null,x,y,q.h,0,null,[pot]);Object.assign(modelSlots.at(-1),{external:'planter_pot_clay',fit:[.26,.25,.26]});
+ }
+ identityStats.modelSlots=modelSlots.length;
  // V83 — varied surrounding town blocks. These are scenery behind the existing perimeter collision.
  let outer=0;
  const outerPalette=['cream','sand','warmPlaster','palePlaster','stone'];

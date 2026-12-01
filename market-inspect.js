@@ -1,10 +1,10 @@
-import {loadMarketModels} from './market-models.js?v=90.1';
-import {calibrateMarket,marketDiagnostic} from './market-calibration.js?v=90.1';
-import {createMarketRenderer} from './market-render.js?v=90.1';
+import {loadMarketModels} from './market-models.js?v=90.2';
+import {calibrateMarket,marketDiagnostic} from './market-calibration.js?v=90.2';
+import {createMarketRenderer} from './market-render.js?v=90.2';
 import * as T from './vendor/three.module.min.js';
-import {compactPass} from './compact-pass.js?v=90.1';
+import {compactPass} from './compact-pass.js?v=90.2';
 import {makeCedarSky,cedarAtmospheres} from './cedar-lighting.js?v=77';
-import {loadMarketAssets,applyMarketMaterials,showMarketPhotos} from './market-assets.js?v=90.1';
+import {loadMarketAssets,applyMarketMaterials,showMarketPhotos} from './market-assets.js?v=90.2';
 const $=id=>document.getElementById(id);
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.AgXToneMapping;renderer.toneMappingExposure=1.1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -55,11 +55,11 @@ $('renderQuality').onchange=e=>{fxQuality=Number(e.target.value);scene.userData.
   requestAnimationFrame(step);
  };
  $('view').onchange=e=>choose(Number(e.target.value));$('reset').onclick=()=>choose(current);
-$('capture').onclick=()=>{render();renderer.domElement.toBlob(b=>{if(!b)return;let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='market-v90.1-view-'+(current+1)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png')};
+$('capture').onclick=()=>{render();renderer.domElement.toBlob(b=>{if(!b)return;let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='market-v90.2-view-'+(current+1)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png')};
 const cv=renderer.domElement;cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!drag||sampleScene)return;yaw-=(e.clientX-drag[0])*.004;pitch=Math.max(-1.55,Math.min(1.5,pitch-(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY];camera.rotation.set(pitch,yaw,0,'YXZ');render()});for(const type of ['pointerup','pointercancel'])cv.addEventListener(type,()=>drag=null);
 $('diagnostics').onclick=()=>{const out=$('diagnosticResult');out.hidden=!out.hidden;const d=marketDiagnostic(scene,renderer,marketFX,fxQuality,renderer.getPixelRatio());window.marketDiagnostics=d;out.textContent=JSON.stringify(d,null,2);};
 window.addEventListener('resize',resize);const requestedView=Number(new URL(location.href).searchParams.get('view')||1);choose(Math.max(0,Math.min(views.length-1,requestedView-1)));resize();
-loadMarketModels(T,scene,r=>{$('modelStatus').textContent='glTF models: '+r.ready+'/'+r.total+' · '+(r.errors.length?r.errors.join(' | '):'loaded');scene.userData.invalidateMarketReflection?.();render();});
+loadMarketModels(T,scene,r=>{$('modelStatus').textContent='Models: '+r.ready+'/'+r.total+' · Professional '+r.professional+'/'+r.professionalSlots+' · '+r.bundle+(r.errors.length?' · '+r.errors.join(' | '):'');scene.userData.invalidateMarketReflection?.();render();});
 loadMarketAssets(T,r=>{$('assets').textContent='Photographic bundle: '+r.ready+'/'+r.total+' · '+r.state;$('errors').textContent=r.errors.join(' | ');window.marketAssetReport=r;if(r.state==='verified'){$('sample').disabled=false;}}).then(r=>{
  const applied=applyMarketMaterials(T,scene,r,renderer);scene.userData.setMarketTextureQuality?.(fxQuality);scene.userData.invalidateMarketReflection?.();window.marketMaterialResult=applied;
  $('assets').textContent='Photographic materials applied: '+applied.applied+'/'+applied.total+' · '+r.state;

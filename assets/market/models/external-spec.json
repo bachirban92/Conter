@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "outdoor_table_chair_set_01",
+      "author": "James Ray Cock",
+      "license": "CC0",
+      "resolution": "1k",
+      "maxBytes": 12000000
+    },
+    {
+      "id": "street_lamp_01",
+      "author": "Josh Dean",
+      "license": "CC0",
+      "resolution": "1k",
+      "maxBytes": 8000000
+    },
+    {
+      "id": "planter_pot_clay",
+      "author": "Amal Kumar",
+      "license": "CC0",
+      "resolution": "1k",
+      "maxBytes": 5000000
+    }
+  ]
+}
