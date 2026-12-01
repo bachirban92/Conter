@@ -22,7 +22,7 @@ const compact=registry.validateMap(registry.compactPass);assert.equal(compact.no
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketStreets=streetStats'));
 assert.ok(files['compact-pass.js'].includes('const crossings=[-700,0,800]'));
 assert.ok(files['compact-pass.js'].includes('curbHeightMetres:.125'));
-assert.ok(files['map-registry.js'].includes('compact-pass.js?v=92'));
+assert.ok(files['map-registry.js'].includes('compact-pass.js?v=93'));
 
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketMasonry=masonry'));
 assert.ok(files['market-inspect.js'].includes('Limestone close-up'));
@@ -64,3 +64,6 @@ assert.ok(files['compact-pass.js'].includes('scene.userData.marketHero=heroStats
 
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketDistrictDesign=districtStats'));
 assert.ok(files['market-inspect.js'].includes('Atelier 07 service bay'));
+
+assert.ok(files['compact-pass.js'].includes('scene.userData.marketUrban=urban'));
+assert.ok(files['market-inspect.js'].includes('V93 Fountain square'));

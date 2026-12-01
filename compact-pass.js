@@ -1,4 +1,4 @@
-// V92 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V93 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[];
 const ground=()=>0;
@@ -73,7 +73,7 @@ house('Guest house',740,-910,350,340,'old');
 house('North workshops',700,1020,420,300,'modern');
 // Central square, service court, food-truck pockets. Ground remains at zero.
 zones.push({name:'Fountain square',x:490,y:-120,w:470,d:480},{name:'Food truck lane',x:-290,y:-100,w:320,d:460},{name:'Main street',x:0,y:0,w:220,d:2400});
-add(475,-120,138,138,28,0,'stone');art(475,-120,116,116,2,28,'water');add(475,-120,30,30,52,28,'stone');
+add(475,-120,138,138,28,0,'stone').fountainBase=true;art(475,-120,116,116,2,28,'water');add(475,-120,30,30,52,28,'stone').fountainColumn=true;
 for(const [x,y,w,d] of [[275,-360,88,42],[680,-350,86,48],[715,65,68,52],[315,115,86,44],[-375,-480,70,42],[-400,690,72,44],[-365,-1050,68,46],[710,-675,72,44]])add(x,y,w,d,36,0,'planter');
 function truck(x,y,color){const q=add(x,y,94,208,88,0,'truck');trucks.push({q,color});}
 truck(-350,-565,'red');truck(-365,105,'yellow');truck(500,765,'teal');
@@ -99,6 +99,10 @@ for(const {name,x,y,w,d,roof} of buildings){
 }
 for(const [x,y] of [[560,-315],[635,35],[340,225],[-520,-475],[-505,635],[810,850]])furnish('concreteBench',x,y,66,22,19);
 for(const [x,y] of [[580,-350],[665,65],[-490,-460],[-475,655]])furnish('bin',x,y,18,18,30);
+// V93: small, intentional dining pockets. All furniture is included in collision and navigation.
+for(const [x,y] of [[-420,-247],[-420,-155],[605,-216],[630,-112]])furnish('outdoorTable',x,y,74,64,42);
+for(const [x,y] of [[-280,-355],[565,-40]])furnish('bollard',x,y,12,12,30);
+zones.push({name:'Cedar Cafe forecourt',x:-415,y:-250,w:150,d:220},{name:'Fountain dining court',x:630,y:-165,w:165,d:230},{name:'Market approach',x:-350,y:360,w:220,d:310},{name:'Service lane',x:345,y:1020,w:250,d:360});
 // Continuous perimeter collision, with realistic town buildings behind it.
 for(const side of [-1,1]){add(side*1032,0,16,2640,146,0,'stone');add(0,side*1312,2080,16,146,0,'stone');}
 const buckets=new Map(),B=128;
@@ -137,6 +141,7 @@ function build(T,scene){
  M.heroLimestone=mat(0xd7c4a5,{roughness:.88});M.heroTimber=mat(0x67472e,{roughness:.73});M.heroGlass=mat(0x455c56,{roughness:.19,metalness:.18});M.heroFabric=mat(0x963e35,{roughness:.91,side:T.DoubleSide});M.heroBrass=mat(0xc3a46e,{metalness:.55,roughness:.36});M.heroCeiling=mat(0xa58b68);M.heroLight=mat(0xffdfaa,{emissive:0xffc47a,emissiveIntensity:1.4});
 
  const slot=(file,x,y,b,rotation=0,scale=null,fallback=[])=>modelSlots.push({file,position:[x/40,b/40,-y/40],rotation,scale,fallback});
+ M.plazaLight=mat(0xc6b8a1,{roughness:.95});M.plazaDark=mat(0xa99b85,{roughness:.95});M.plazaBorder=mat(0x817963,{roughness:.95});M.courtStone=mat(0xbeb09a,{roughness:.93});M.servicePave=mat(0x8f8c80,{roughness:.96});
  const roadX=y=>75*Math.sin(y/420)-25*Math.sin(y/180);
  const groundGeo=new T.PlaneGeometry(2*X/40,2*Y/40);{const uv=groundGeo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2*X/40,uv.getY(i)*2*Y/40);uv.needsUpdate=true;}let base=mesh(groundGeo,M.pavers,0,0,0,true);base.rotation.x=-Math.PI/2;
  // V82.3 — street reconstruction. These low visual features preserve the flat collision/nav baseline.
@@ -160,8 +165,8 @@ function build(T,scene){
  strip(-124,-116,'curb',level,level);strip(116,124,'curb',level,level);
  strip(-116,-115.7,'curb',level,constant(.36));strip(115.7,116,'curb',constant(.36),level);
  // Wider textured footways transition gently into the existing flat plaza.
- strip(-149,-124,'pavers',level,level);strip(124,149,'pavers',level,level);
- strip(-157,-149,'pavers',constant(.03),level);strip(149,157,'pavers',level,constant(.03));
+ strip(-180,-124,'pavers',level,level);strip(124,180,'pavers',level,level);
+ strip(-190,-180,'pavers',constant(.03),level);strip(180,190,'pavers',level,constant(.03));
  // Narrow joints at regular intervals define individual curb stones and sidewalk bands.
  for(let y=-1290;y<Y;y+=42)for(const side of [-1,1]){
   if(ramp(y)<.98)continue;
@@ -170,7 +175,7 @@ function build(T,scene){
  }
  for(let y=-1280;y<Y;y+=28)for(const side of [-1,1]){
   if(ramp(y)<.98)continue;
-  part(roadX(y)+side*137,y,24,.55,.08,level(y)+.04,'joint');streetStats.pavingJoints++;
+  part(roadX(y)+side*152,y,55,.55,.08,level(y)+.04,'joint');streetStats.pavingJoints++;
  }
  // Markings are short world-aligned strips, with deterministic chips rather than pristine paint.
  // Batch marking fragments as small boxes to keep draw calls bounded.
@@ -194,13 +199,42 @@ function build(T,scene){
  }
  // Subtle asphalt repairs at the road margin and patterned plaza paving joints.
  for(const [off,y,w,d] of [[-75,-1050,20,35],[65,-520,17,25],[-78,210,18,34],[76,980,17,26]])part(roadX(y)+off,y,w,d,.06,.72,'patch');
- for(let y=-280;y<=80;y+=40)for(let x=300;x<=680;x+=40){
-  if(Math.abs(x-475)<85&&Math.abs(y+120)<85)continue;
-  part(x,y,39,.45,.055,.06,'joint');part(x-20,y+20,.45,39,.055,.06,'joint');streetStats.pavingJoints+=2;
+ // V93: distinct public spaces. All paving relief remains visual; the ground collision is flat.
+ const urban={sidewalkWidthMetres:1.4,plazaPavers:0,forecourtPavers:0,connectingWalks:0,publicDining:4,bollards:2,plazaBorders:0,fountainRebuilt:true};
+ // Patterned paver panels merged per material by the existing batching system.
+ function pavedCourt(x0,x1,y0,y1,size,style){
+  for(let y=y0;y<y1;y+=size)for(let x=x0;x<x1;x+=size){
+   const w=Math.min(size,x1-x),d=Math.min(size,y1-y);
+   const edge=x===x0||y===y0||x+w===x1||y+d===y1;
+   const k=edge?'plazaBorder':style==='service'?'servicePave':((Math.floor((x-x0)/size)+Math.floor((y-y0)/size))%5===0?'plazaDark':'plazaLight');
+   part(x+w/2,y+d/2,w-.42,d-.42,.09,.16,k);
+   if(style==='plaza')urban.plazaPavers++;else urban.forecourtPavers++;
+  }
  }
+ pavedCourt(240,760,-380,190,20,'plaza');
+ pavedCourt(-510,-280,-420,-130,20,'cafe');
+ pavedCourt(-470,-220,205,515,22,'market');
+ pavedCourt(230,485,840,1200,28,'service');
+ // Four connected pedestrian approaches, aligned from the existing road edge into each court.
+ function walkLink(y0,y1,side,edge){
+  const p=[],idx=[],steps=Math.ceil((y1-y0)/12);
+  for(let i=0;i<=steps;i++){const y=y0+(y1-y0)*i/steps,a=roadX(y)+side*188,l=Math.min(a,edge),r=Math.max(a,edge);p.push(l/40,.003,-y/40,r/40,.003,-y/40);}
+  for(let i=0;i<p.length/3-2;i+=2)idx.push(i,i+1,i+3,i,i+3,i+2);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();const o=mesh(g,M.courtStone,0,0,0);o.castShadow=false;urban.connectingWalks++;
+ }
+ walkLink(-255,-175,1,240);walkLink(-325,-245,-1,-280);walkLink(320,400,-1,-220);walkLink(970,1050,1,230);
+ // Inlaid circular plaza mosaic, laid flat under the fountain and within the square.
+ function mosaic(r0,r1,col){const g=new T.RingGeometry(r0,r1,80),o=mesh(g,M[col],475/40,.009,120/40);o.rotation.x=-Math.PI/2;o.castShadow=false;urban.plazaBorders++;}
+ mosaic(1.82,1.94,'plazaBorder');mosaic(2.34,2.43,'plazaDark');mosaic(2.55,2.64,'plazaBorder');
+ for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
+  const r=2.15,xx=475/40+Math.cos(a)*r,zz=120/40+Math.sin(a)*r;
+  const o=mesh(new T.PlaneGeometry(.29,.29),M.plazaBorder,xx,.011,zz);o.rotation.set(-Math.PI/2,0,a+Math.PI/4);o.castShadow=false;
+ }
+ scene.userData.marketUrban=urban;
  scene.userData.marketStreets=streetStats;
  for(const q of S){
  if(q.heroGuard){box(q,true,false);part(q.x,q.y,q.w,q.d,9,120,'heroLimestone');}
+ else if(q.fountainBase||q.fountainColumn){box(q,true,false);}
  else if(q.heroStep){box(q,true,false);part(q.x,q.y,q.w,q.d,q.h,q.b,'heroLimestone');}
  else box(q,true,q.k!=='truck'&&q.k!=='furniture');
  }for(const q of A)if(q.k!=='water')box(q);
@@ -603,8 +637,8 @@ function build(T,scene){
  sign('BEIT EL JABAL','RESTAURANT & TERRACE',hero.x-hero.w/2-10,hero.y,126,-Math.PI/2,3.05,.42);
  for(const side of [-1,1])slot('wall-lantern.gltf',hero.x-hero.w/2-13,hero.y+side*76,71,-Math.PI/2);
  // Reuse the existing terrace table collision footprint, replacing its primitive visual.
- for(const {kind,q} of furnishings)if(kind==='roofTable'&&q.b===120){
-  slot('terrace-bistro.gltf',q.x,q.y,q.b,0,[Math.min(.96,q.w/48),Math.min(1,q.h/32),Math.min(.96,q.d/34)]);Object.assign(modelSlots.at(-1),{external:'outdoor_table_chair_set_01',fit:[q.w/40,q.h/40,q.d/40]});q.heroAsset=true;if(Math.abs(q.x-hero.x)<hero.w/2&&Math.abs(q.y-hero.y)<hero.d/2)heroStats.terraceTables++;
+ for(const {kind,q} of furnishings)if((kind==='roofTable'&&q.b===120)||kind==='outdoorTable'){
+  slot('terrace-bistro.gltf',q.x,q.y,q.b,0,[Math.min(.96,q.w/48),Math.min(1,q.h/32),Math.min(.96,q.d/34)]);Object.assign(modelSlots.at(-1),{external:'outdoor_table_chair_set_01',fit:[q.w/40,q.h/40,q.d/40]});q.heroAsset=true;if(kind==='roofTable'&&Math.abs(q.x-hero.x)<hero.w/2&&Math.abs(q.y-hero.y)<hero.d/2)heroStats.terraceTables++;
  }
  identityStats.modelSlots=modelSlots.length;scene.userData.marketIdentity=identityStats;scene.userData.marketModelSlots=modelSlots;
  // V84: procedural vehicle and furniture kits, with batched repeated cylinders.
@@ -648,8 +682,10 @@ function build(T,scene){
    P(0,0,w,d,4,h-4,'concrete');if(kind==='concreteBench')objects.publicBenches++;
   }else if(kind==='bin'){
    P(0,0,w-2,d-2,h-3,0,'metal');P(0,0,w,d,3,h-3,'concrete');P(0,-d/2,w*.7,1,6,h-10,'frame');objects.bins++;
-  }else if(kind==='table'||kind==='roofTable'){
-   if(q.heroAsset){const fallback=mesh(new T.BoxGeometry(w/40,3/40,d/40),M.wood,x/40,(b+h-2.5)/40,-y/40);const support=mesh(new T.BoxGeometry(.10,(h-4)/40,.10),M.wood,x/40,(b+(h-4)/2)/40,-y/40);const target=modelSlots.find(v=>v.file==='terrace-bistro.gltf'&&v.position[0]===x/40&&v.position[2]===-y/40);target.fallback=[fallback,support];objects.roofFurniture++;continue;}
+  }else if(kind==='bollard'){
+   round('metal',x,y,b+14,4.8,28,'y',16);round('dressed',x,y,b+2,6,4,'y',16);round('chrome',x,y,b+25,5,2,'y',16);round('metal',x,y,b+29,5.5,2,'y',16);
+  }else if(kind==='table'||kind==='roofTable'||kind==='outdoorTable'){
+   if(q.heroAsset){const fallback=mesh(new T.BoxGeometry(w/40,3/40,d/40),M.wood,x/40,(b+h-2.5)/40,-y/40);const support=mesh(new T.BoxGeometry(.10,(h-4)/40,.10),M.wood,x/40,(b+(h-4)/2)/40,-y/40);const target=modelSlots.find(v=>v.file==='terrace-bistro.gltf'&&v.position[0]===x/40&&v.position[2]===-y/40);target.fallback=[fallback,support];if(kind==='roofTable')objects.roofFurniture++;continue;}
    for(const sx of [-1,1])for(const sy of [-1,1])P(sx*(w/2-5),sy*(d/2-5),4,4,h-4,0,'wood');
    P(0,0,w,d,3,h-4,'wood');P(0,0,12,8,.5,h-1,'paper');
   }else if(kind==='sofa'){
@@ -767,6 +803,13 @@ function build(T,scene){
  const fountainStone=mat(0xc1b299,{roughness:.83});
  function disk(r,y,m){const o=mesh(new T.CircleGeometry(r,48),m,cx,y,cz);o.rotation.x=-Math.PI/2;o.castShadow=false;return o;}
  function rim(r,y,t){const o=mesh(new T.TorusGeometry(r,t,8,48),fountainStone,cx,y,cz);o.rotation.x=Math.PI/2;return o;}
+ // Circular carved basin on the original conservative square collision footprint.
+ // The low square plinth visually explains the collision corners; a turned stone pedestal supports the upper bowls.
+ const plinth=mesh(new T.BoxGeometry(3.45,.11,3.45),fountainStone,cx,.055,cz);
+ const baseProfile=[[0,0],[1.58,0],[1.62,.10],[1.57,.16],[1.49,.20],[1.48,.61],[1.55,.66],[1.57,.72],[1.43,.76],[1.32,.68],[1.32,.26],[0,.26]];
+ mesh(new T.LatheGeometry(baseProfile.map(v=>new T.Vector2(...v)),64),fountainStone,cx,.10,cz);
+ const columnProfile=[[0,.25],[.38,.25],[.38,.34],[.27,.39],[.22,.50],[.22,1.16],[.34,1.22],[.34,1.30],[.19,1.35],[.15,1.77],[.26,1.85],[.26,1.94],[0,1.94]];
+ mesh(new T.LatheGeometry(columnProfile.map(v=>new T.Vector2(...v)),40),fountainStone,cx,0,cz);
  disk(1.36,.735,M.water);rim(1.40,.79,.10);
  for(const [r,y] of [[.69,1.30],[.33,1.94]]){mesh(new T.CylinderGeometry(r*.96,r*.72,.13,32),fountainStone,cx,y-.075,cz);disk(r*.89,y+.001,M.water);rim(r,y,.047);}
  const rippleMaterial=new T.MeshBasicMaterial({color:0xaedce2,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide});
@@ -854,6 +897,7 @@ function build(T,scene){
  lighting.reflectionMaterials=4;
  const rooms=buildings.map(q=>({x:q.x/40,z:-q.y/40,w:q.w/80,d:q.d/80,color:q.name==='North workshops'?0xe6eeff:0xffd5a1,power:q.name==='North workshops'?20:17}));
  for(const q of buildings){
+  if(q.design?.type==='court')continue;
   for(const dx of [-q.w*.22,q.w*.22]){
    part(q.x+dx,q.y,32,10,3,108,'metal');part(q.x+dx,q.y,27,7,1.5,106.5,'fixture');lighting.fixtures++;
   }

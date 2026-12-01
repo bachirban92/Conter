@@ -1,10 +1,10 @@
-import {loadMarketModels} from './market-models.js?v=92';
-import {calibrateMarket,marketDiagnostic} from './market-calibration.js?v=92';
-import {createMarketRenderer} from './market-render.js?v=92';
+import {loadMarketModels} from './market-models.js?v=93';
+import {calibrateMarket,marketDiagnostic} from './market-calibration.js?v=93';
+import {createMarketRenderer} from './market-render.js?v=93';
 import * as T from './vendor/three.module.min.js';
-import {compactPass} from './compact-pass.js?v=92';
+import {compactPass} from './compact-pass.js?v=93';
 import {makeCedarSky,cedarAtmospheres} from './cedar-lighting.js?v=77';
-import {loadMarketAssets,applyMarketMaterials,showMarketPhotos} from './market-assets.js?v=92';
+import {loadMarketAssets,applyMarketMaterials,showMarketPhotos} from './market-assets.js?v=93';
 const $=id=>document.getElementById(id);
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.AgXToneMapping;renderer.toneMappingExposure=1.1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -23,6 +23,7 @@ views.push({name:'19 · Benchmark — restaurant exterior',p:[5.8,1.75,-3.4],t:[
 views.push({name:'21 · Restaurant stair & entrance',p:[5.3,1.75,-10.7],t:[15.4,2.2,-9.6]},{name:'22 · Beit el Jabal roof terrace',p:[13.5,4.8,-8.2],t:[18.1,3.9,-11.5]});
 views.push({name:'23 · V91 Restaurant facade',p:[5.7,1.7,-10.7],t:[12.4,2.4,-11]},{name:'24 · V91 Dining pavilion',p:[13.8,4.7,-10.1],t:[19,4.2,-13.5]},{name:'25 · V91 Restaurant & plaza',p:[5.5,7.4,-2.5],t:[17.4,2.7,-11]});
 views.push({name:'26 · Cedar Cafe storefront',p:[-8,1.7,8],t:[-13,2,7.1]},{name:'27 · Souk El Jabal market',p:[-3,2,-8.8],t:[-12,2,-9]},{name:'28 · South Arcade',p:[-6,2,22],t:[-13,2.5,21.75]},{name:'29 · Courtyard House',p:[-16.9,9,-23],t:[-17,0,-23.1]},{name:'30 · Dar El Jabal guesthouse',p:[8,2,22.7],t:[14.2,2.5,22.7]},{name:'31 · Atelier 07 service bay',p:[6.4,1.8,-25.5],t:[12.1,2,-25.5]});
+views.push({name:'32 · V93 Fountain square',p:[5.7,2.1,8.6],t:[12.4,1.1,3]},{name:'33 · V93 Cafe forecourt',p:[-5.4,1.8,6.5],t:[-12,1.4,6.2]},{name:'34 · V93 Urban overview',p:[2,16,14],t:[0,0,-6]},{name:'35 · V93 Market approach',p:[-3,1.8,-7],t:[-11,1.8,-9]});
 let benchmarkRunning=false,benchmarkGeneration=0;
 let current=0,drag=null,yaw=0,pitch=0,sampleScene=null,sampleCamera=null;const target=new T.Vector3();
 function choose(i){sampleScene=null;sampleCamera=null;$('sample').textContent='Material swatches';current=i;const v=views[i];camera.position.set(...v.p);target.set(...v.t);camera.lookAt(target);camera.rotation.order='YXZ';yaw=camera.rotation.y;pitch=camera.rotation.x;$('view').value=String(i);render();}
@@ -57,7 +58,7 @@ $('renderQuality').onchange=e=>{fxQuality=Number(e.target.value);scene.userData.
   requestAnimationFrame(step);
  };
  $('view').onchange=e=>choose(Number(e.target.value));$('reset').onclick=()=>choose(current);
-$('capture').onclick=()=>{render();renderer.domElement.toBlob(b=>{if(!b)return;let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='market-v92-view-'+(current+1)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png')};
+$('capture').onclick=()=>{render();renderer.domElement.toBlob(b=>{if(!b)return;let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='market-v93-view-'+(current+1)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png')};
 const cv=renderer.domElement;cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!drag||sampleScene)return;yaw-=(e.clientX-drag[0])*.004;pitch=Math.max(-1.55,Math.min(1.5,pitch-(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY];camera.rotation.set(pitch,yaw,0,'YXZ');render()});for(const type of ['pointerup','pointercancel'])cv.addEventListener(type,()=>drag=null);
 $('diagnostics').onclick=()=>{const out=$('diagnosticResult');out.hidden=!out.hidden;const d=marketDiagnostic(scene,renderer,marketFX,fxQuality,renderer.getPixelRatio());window.marketDiagnostics=d;out.textContent=JSON.stringify(d,null,2);};
 window.addEventListener('resize',resize);const requestedView=Number(new URL(location.href).searchParams.get('view')||1);choose(Math.max(0,Math.min(views.length-1,requestedView-1)));resize();
