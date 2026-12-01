@@ -1,4 +1,4 @@
-// V82.0 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V82.2 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[];
 const ground=()=>0;
@@ -56,18 +56,22 @@ function build(T,scene){
  const walls=[],draw=[],M={},mat=(c,e={})=>new T.MeshStandardMaterial({color:c,roughness:.8,...e});
  Object.assign(M,{stone:mat(0xb7a58a),plaster:mat(0xd2c7b1),dark:mat(0x494a43),roof:mat(0xa35b3f),wood:mat(0x79533c),glass:mat(0x455b5a,{roughness:.28,metalness:.28}),metal:mat(0x3e4441,{metalness:.4}),pavers:mat(0xada294),road:mat(0x45494a),mark:mat(0xe8ddbe),planter:mat(0x9a8a70),leaf:mat(0x526d39),flower:mat(0x9f3f69),water:mat(0x518d9b,{roughness:.2,metalness:.18}),crate:mat(0x7c8066),truck:mat(0x777777),red:mat(0x9f3429),yellow:mat(0xe2ad39),teal:mat(0x4a827c),rubber:mat(0x242824),lamp:mat(0xffd69a,{emissive:0xffb564,emissiveIntensity:.45})});
  const cube=new T.BoxGeometry(1,1,1);
- function mesh(g,m,x,y,z,collision=false){let o=new T.Mesh(g,m);o.position.set(x,y,z);o.receiveShadow=true;o.castShadow=true;scene.add(o);if(collision)walls.push(o);return o}
+ // Photographic materials use metres as UV units, not one repeat per entire wall.
+ // Keep separate batches per material; geometry merging preserves real face dimensions.
+ const photoKeys=['stone','road','pavers','roof','wood','planter'],photoSet=new Set(photoKeys.map(k=>M[k]));
+ const meterUV=(g)=>{const pos=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv;if(!uv||!n)return;
+ for(let i=0;i<pos.count;i++){let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),nx=n.getX(i),ny=n.getY(i),nz=n.getZ(i),u,v;
+ if(Math.abs(nx)>.5){u=-Math.sign(nx)*z;v=y;}else if(Math.abs(ny)>.5){u=x;v=-Math.sign(ny)*z;}else{u=Math.sign(nz)*x;v=y;}uv.setXY(i,u,v);}uv.needsUpdate=true;};
+ 
+ function mesh(g,m,x,y,z,collision=false){if(photoSet.has(m)&&g.type==='BoxGeometry')meterUV(g);let o=new T.Mesh(g,m);o.position.set(x,y,z);o.receiveShadow=true;o.castShadow=true;scene.add(o);if(collision)walls.push(o);return o}
  function box(q,collision=false,visible=true){const o=mesh(new T.BoxGeometry(q.w/40,q.h/40,q.d/40),M[q.k],q.x/40,(q.b+q.h/2)/40,-q.y/40,collision);if(!visible){scene.remove(o);o.updateMatrixWorld(true)}else draw.push(o);return o}
  const part=(x,y,w,d,h,b,k)=>box({x,y,w,d,h,b,k});
  const roadX=y=>75*Math.sin(y/420)-25*Math.sin(y/180);
- const groundGeo=new T.PlaneGeometry(2*X/40,2*Y/40);let base=mesh(groundGeo,M.pavers,0,0,0,true);base.rotation.x=-Math.PI/2;
- function ribbon(offset,width,k,lift){const p=[],idx=[];for(let y=-Y;y<=Y;y+=20){let x=roadX(y)+offset;p.push((x-width/2)/40,lift/40,-y/40,(x+width/2)/40,lift/40,-y/40)}for(let i=0;i<p.length/3-2;i+=2)idx.push(i,i+1,i+3,i,i+3,i+2);let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();mesh(g,M[k],0,0,0);}
+ const groundGeo=new T.PlaneGeometry(2*X/40,2*Y/40);{const uv=groundGeo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2*X/40,uv.getY(i)*2*Y/40);uv.needsUpdate=true;}let base=mesh(groundGeo,M.pavers,0,0,0,true);base.rotation.x=-Math.PI/2;
+ function ribbon(offset,width,k,lift){const p=[],idx=[];for(let y=-Y;y<=Y;y+=20){let x=roadX(y)+offset;p.push((x-width/2)/40,lift/40,-y/40,(x+width/2)/40,lift/40,-y/40)}for(let i=0;i<p.length/3-2;i+=2)idx.push(i,i+1,i+3,i,i+3,i+2);let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();const uv=[];for(let i=0;i<p.length;i+=3)uv.push(p[i],-p[i+2]);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));mesh(g,M[k],0,0,0);}
  ribbon(0,242,'stone',.35);ribbon(0,210,'road',.65);ribbon(-101,3,'mark',.85);ribbon(101,3,'mark',.85);
  for(let y=-1250;y<1250;y+=108)part(roadX(y),y,3,45,.35,.9,'mark');
  for(const y of [-700,0,800])for(let x=-80;x<=80;x+=20)part(roadX(y)+x,y,10,56,.35,1,'mark');
- // Fine paving grid, flush to ground; roads stay unobstructed.
- const lp=[],li=[];for(let x=-1000;x<=1000;x+=40)for(let y=-1280;y<1280;y+=80){if(Math.abs(x-roadX(y))<140)continue;const i=lp.length/3;lp.push(x/40,.018,-y/40,(x+1.2)/40,.018,-y/40,(x+1.2)/40,.018,-(y+80)/40,x/40,.018,-(y+80)/40);li.push(i,i+1,i+2,i,i+2,i+3)}
- let grid=new T.BufferGeometry();grid.setAttribute('position',new T.Float32BufferAttribute(lp,3));grid.setIndex(li);grid.computeVertexNormals();mesh(grid,M.stone,0,0,0);
  for(const q of S)box(q,true,q.k!=='truck');for(const q of A)box(q);
  // Architectural language: limestone bands, shutters, timber pergolas and tiled roof volumes.
  for(const q of buildings){
@@ -87,13 +91,26 @@ function build(T,scene){
  for(const q of S.filter(q=>q.k==='planter')){for(let i=0;i<5;i++){let x=q.x+(i-2)*q.w/6,y=q.y+Math.sin(i*2.2)*q.d*.25;mesh(new T.IcosahedronGeometry(.28,1),M.leaf,x/40,(q.h+8)/40,-y/40);if(i%2===0)mesh(new T.IcosahedronGeometry(.13,1),M.flower,x/40,(q.h+18)/40,-y/40);}}
  for(const q of S.filter(q=>q.k==='crate')){for(const s of [-1,1]){part(q.x+s*q.w*.35,q.y,3,q.d+2,q.h,0,'wood');part(q.x,q.y+s*q.d*.35,q.w+2,3,3,q.h-6,'dark');}}
  // Layered fountain basin, railings and warm street lanterns.
- for(const [r,z] of [[1.4,.72],[.75,1.3],[.34,1.85]])mesh(new T.CylinderGeometry(r,r,.12,28),M.stone,475/40,z,120/40);
+ const fountainStone=M.stone.clone();for(const [r,z] of [[1.4,.72],[.75,1.3],[.34,1.85]])mesh(new T.CylinderGeometry(r,r,.12,28),fountainStone,475/40,z,120/40);
  for(const [x,y] of [[230,-500],[240,280],[-240,-230],[-240,640],[255,960],[-260,-1070]]){mesh(new T.CylinderGeometry(.035,.055,2.4,8),M.metal,x/40,1.2,-y/40);part(x,y,12,12,18,92,'lamp');part(x,y,17,17,4,110,'dark');}
  // Continuous surrounding streetscape, visible through the whole district.
  let outer=0;for(const side of [-1,1])for(const axis of ['x','y']){const lim=axis==='x'?Y:X;for(let u=-lim;u<lim;u+=240){const x=axis==='x'?side*(X+130):u+120,y=axis==='x'?u+120:side*(Y+130),w=axis==='x'?240:230,d=axis==='x'?230:240,h=200+40*(outer%3);part(x,y,w,d,h,0,outer%2?'stone':'plaster');part(x,y,w+12,d+12,9,h,'dark');for(let f=65;f<h-20;f+=85)for(let j=-1;j<=1;j++){const xx=axis==='x'?side*(X+8):x+j*62,yy=axis==='x'?y+j*62:side*(Y+8);part(xx,yy,axis==='x'?6:45,axis==='x'?45:6,49,f,'glass');}outer++;}}
  // Batch opaque boxes to reduce draw calls while retaining exact separate collision meshes.
  let batches=new Map(),matrix=new T.Matrix4(),scale=new T.Vector3(),quat=new T.Quaternion();for(const o of draw){o.updateMatrixWorld(true);if(!batches.has(o.material))batches.set(o.material,[]);batches.get(o.material).push(o);}
- for(const [m,list] of batches){let inst=new T.InstancedMesh(cube,m,list.length);for(let i=0;i<list.length;i++){const o=list[i],q=o.geometry.parameters;matrix.compose(o.position,quat,scale.set(q.width,q.height,q.depth));inst.setMatrixAt(i,matrix);scene.remove(o);}inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.castShadow=true;inst.receiveShadow=true;scene.add(inst);}
+ for(const [m,list] of batches){
+ if(photoSet.has(m)){
+  const p=[],n=[],uv=[],idx=[];
+  for(const o of list){const g=o.geometry,pos=g.attributes.position,norm=g.attributes.normal,tex=g.attributes.uv,start=p.length/3;
+   for(let i=0;i<pos.count;i++){const x=pos.getX(i)+o.position.x,y=pos.getY(i)+o.position.y,z=pos.getZ(i)+o.position.z,nx=norm.getX(i),ny=norm.getY(i),nz=norm.getZ(i);p.push(x,y,z);n.push(nx,ny,nz);
+    // Align horizontal stone courses across adjoining wall segments.
+    if(Math.abs(nx)>.5)uv.push(-Math.sign(nx)*z,y);else if(Math.abs(ny)>.5)uv.push(x,-Math.sign(ny)*z);else uv.push(Math.sign(nz)*x,y);
+   }
+   for(let i=0;i<g.index.count;i++)idx.push(start+g.index.getX(i));scene.remove(o);
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeBoundingSphere();mesh(g,m,0,0,0);continue;
+ }
+ let inst=new T.InstancedMesh(cube,m,list.length);for(let i=0;i<list.length;i++){const o=list[i],q=o.geometry.parameters;matrix.compose(o.position,quat,scale.set(q.width,q.height,q.depth));inst.setMatrixAt(i,matrix);scene.remove(o);}inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.castShadow=true;inst.receiveShadow=true;scene.add(inst);}
+ scene.userData.marketMaterialTargets={stone:[M.stone,M.planter],road:[M.road],pavers:[M.pavers],roof:[M.roof],wood:[M.wood]};
  scene.userData.compactPass={outerBuildings:outer,trucks:trucks.length,stairs:stairsList.length,arches:arches.length};return walls;
 }
 function diagnostics(){let n=navigation();return {area:3432,flat:true,buildings:buildings.length,trucks:trucks.length,stairs:stairsList.length,arches:arches.length,nodes:n.length,rawNodes:rawCount,spawns:spawns.length,roofAccess:buildings.filter(q=>q.roof).map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2&&p[2]===156).length})),interiors:buildings.map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2-20&&Math.abs(p[1]-q.y)<q.d/2-20&&p[2]===36).length}))}}
