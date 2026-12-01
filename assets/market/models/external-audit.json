@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "complete": true,
+  "assets": {
+    "outdoor_table_chair_set_01": {
+      "path": "external/outdoor_table_chair_set_01/model.gltf",
+      "source": "https://polyhaven.com/a/outdoor_table_chair_set_01",
+      "author": "James Ray Cock",
+      "license": "CC0",
+      "resolution": "1k",
+      "bytes": 1242380,
+      "files": [
+        {
+          "path": "outdoor_table_chair_set_01.bin",
+          "bytes": 456856,
+          "sha256": "d62458c79c6c902d1195bff875e42bf7579c6b309c6b96f9cd7543af43170220"
+        },
+        {
+          "path": "textures/outdoor_table_chair_set_01_chair_nor_gl_1k.jpg",
+          "bytes": 46772,
+          "sha256": "9b57cd67775146b0865f3e5409b54661080625789042846569f7f65ab37258b3"
+        },
+        {
+          "path": "textures/outdoor_table_chair_set_01_chair_diff_1k.jpg",
+          "bytes": 155372,
+          "sha256": "60ed02a2c36098069235ad82937b2602e8940346f1d6a75c6386e78e03dbacb3"
+        },
+        {
+          "path": "textures/outdoor_table_chair_set_01_chair_arm_1k.jpg",
+          "bytes": 179920,
+          "sha256": "71ac20bb124af45c3ff2fc5eee11d7c9d277ac245ac14ee4ba87291bb768937d"
+        },
+        {
+          "path": "textures/outdoor_table_chair_set_01_table_nor_gl_1k.jpg",
+          "bytes": 43095,
+          "sha256": "e30e3f639bea22013149e73bcbaeb95805bf831c7b93b80ab83a33e42672b044"
+        },
+        {
+          "path": "textures/outdoor_table_chair_set_01_table_diff_1k.jpg",
+          "bytes": 151897,
+          "sha256": "7743a55a3a646ebdd9969e72594cb8b94e318d38956f2172a5e6934609a68bf4"
+        },
+        {
+          "path": "textures/outdoor_table_chair_set_01_table_arm_1k.jpg",
+          "bytes": 201642,
+          "sha256": "fecbe0e42db83d6f0ee8186afece1fd5c3a5834ff07926c00ac18468757d4377"
+        },
+        {
+          "path": "model.gltf",
+          "bytes": 6826,
+          "sha256": "1b718deb56a9f07b260a5f95926fb7caa5fd27918cacca283414c840e46415f2"
+        }
+      ]
+    },
+    "street_lamp_01": {
+      "path": "external/street_lamp_01/model.gltf",
+      "source": "https://polyhaven.com/a/street_lamp_01",
+      "author": "Josh Dean",
+      "license": "CC0",
+      "resolution": "1k",
+      "bytes": 2166163,
+      "files": [
+        {
+          "path": "street_lamp_01.bin",
+          "bytes": 748908,
+          "sha256": "c283db9b6d95835d9e8fc1692829acadcb21a0623b2daaa7231cec1440488401"
+        },
+        {
+          "path": "textures/street_lamp_01_nor_gl_1k.jpg",
+          "bytes": 438623,
+          "sha256": "172af0fd7ed4999e9f520b9f56e1f357a6dba87adbd7b8aa87e0a0b95840c63d"
+        },
+        {
+          "path": "textures/street_lamp_01_diff_1k.jpg",
+          "bytes": 307889,
+          "sha256": "3e9d3471b33eb1f8075ed741c2b1932103598626d057ca12ef38005ea5fcb165"
+        },
+        {
+          "path": "textures/street_lamp_01_arm_1k.jpg",
+          "bytes": 664324,
+          "sha256": "4b5487a6c7ee300c3cf5449629e01c35409e5c7ac1695edb9fe69d4821853c7c"
+        },
+        {
+          "path": "model.gltf",
+          "bytes": 6419,
+          "sha256": "5d0358ede168b5e04547780b99d8e6d651cbe644e468e67cb505019047cbd5c8"
+        }
+      ]
+    },
+    "planter_pot_clay": {
+      "path": "external/planter_pot_clay/model.gltf",
+      "source": "https://polyhaven.com/a/planter_pot_clay",
+      "author": "Amal Kumar",
+      "license": "CC0",
+      "resolution": "1k",
+      "bytes": 1797158,
+      "files": [
+        {
+          "path": "planter_pot_clay.bin",
+          "bytes": 78096,
+          "sha256": "effd0a038a75a054e55e2f5f71a84c57c1c6efc4e453ae3e62d4ce5167a2913c"
+        },
+        {
+          "path": "textures/planter_pot_clay_nor_gl_1k.jpg",
+          "bytes": 506446,
+          "sha256": "25a564e55b247a94863b513853b1aeaad5c894dd78e92e1fd89e794b83b483c4"
+        },
+        {
+          "path": "textures/planter_pot_clay_diff_1k.jpg",
+          "bytes": 596319,
+          "sha256": "4f2962fd238401e49fd400596fdccd1ee9e2cca9ed21e44bb924dca3076f524c"
+        },
+        {
+          "path": "textures/planter_pot_clay_arm_1k.jpg",
+          "bytes": 613484,
+          "sha256": "68e9e509db4e330b48924c606d4a9a99b54e105c1fe1690ff2811a05d95a0def"
+        },
+        {
+          "path": "model.gltf",
+          "bytes": 2813,
+          "sha256": "f2989068dcff9737c9f3d49d435b70e36d553822ac87134daac055ae9706af1e"
+        }
+      ]
+    }
+  },
+  "errors": []
+}
