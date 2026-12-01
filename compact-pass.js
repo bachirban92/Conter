@@ -1,0 +1,101 @@
+// V82.0 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+export const compactPass=(()=>{
+const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[];
+const ground=()=>0;
+const add=(x,y,w,d,h,b=0,k='stone',walk=false)=>{const q={x,y,w,d,h,b,k,walk};S.push(q);return q};
+const art=(x,y,w,d,h,b,k)=>A.push({x,y,w,d,h,b,k});
+function wall(x,y,len,axis,b,h,k,gaps=[]){let cursor=-len/2;const seg=(a,c,z,hh)=>{if(c>a&&hh>0)add(x+(axis==='x'?(a+c)/2:0),y+(axis==='y'?(a+c)/2:0),axis==='x'?c-a:12,axis==='y'?c-a:12,hh,b+z,k)};
+ for(const [u,w,lo,hi] of gaps.sort((a,b)=>a[0]-b[0])){seg(cursor,u-w/2,0,h);seg(u-w/2,u+w/2,0,lo);seg(u-w/2,u+w/2,hi,h-hi);cursor=u+w/2}seg(cursor,len/2,0,h);}
+const door=(u=0,w=104)=>[u,w,0,96],window=(u=0,w=64)=>[u,w,44,94];
+function house(name,x,y,w,d,style,roof=false){let k=style==='modern'?'plaster':'stone',h=112;buildings.push({name,x,y,w,d,style,roof});zones.push({name,x,y,w,d});
+ wall(x,y-d/2,w,'x',0,h,k,[door(-w*.22),window(w*.22)]);wall(x,y+d/2,w,'x',0,h,k,[door(w*.22),window(-w*.22)]);wall(x-w/2,y,d,'y',0,h,k,[door()]);wall(x+w/2,y,d,'y',0,h,k,[door()]);
+ add(x,y,w+12,d+12,8,112,'dark',roof);
+ if(roof){for(const sy of [-1,1])add(x,y+sy*(d/2+2),w+12,7,34,120,'stone');
+ // The stair enters through the east or west edge; leave that edge open.
+ for(const sx of [-1,1])for(const sy of [-1,1])add(x+sx*(w/2+2),y+sy*(d/2-26),7,46,34,120,'stone');
+ }
+}
+function stairs(x,y,axis,dir,n=10){stairsList.push({x,y,axis,dir,n});for(let i=0;i<n;i++){add(x+(axis==='x'?i*28*dir:0),y+(axis==='y'?i*28*dir:0),axis==='x'?28:100,axis==='y'?28:100,(i+1)*12,0,'stone',true);}}
+house('South arcade',-700,-870,350,350,'old',true);
+stairs(-220,-870,'x',-1);add(-490,-870,58,100,120,0,'stone',true);
+house('Corner cafe',-700,-285,350,300,'modern');
+house('Market hall',-675,360,400,340,'old',true);
+stairs(-180,360,'x',-1);add(-446,360,62,100,120,0,'stone',true);
+house('North courtyard',-680,925,400,350,'old');
+house('Restaurant arcade',700,440,420,420,'modern',true);
+stairs(185,440,'x',1);add(465,440,58,100,120,0,'stone',true);
+house('Guest house',740,-910,350,340,'old');
+house('North workshops',700,1020,420,300,'modern');
+// Central square, service court, food-truck pockets. Ground remains at zero.
+zones.push({name:'Fountain square',x:490,y:-120,w:470,d:480},{name:'Food truck lane',x:-290,y:-100,w:320,d:460},{name:'Main street',x:0,y:0,w:220,d:2400});
+add(475,-120,138,138,28,0,'stone');art(475,-120,116,116,2,28,'water');add(475,-120,30,30,52,28,'stone');
+for(const [x,y,w,d] of [[275,-360,88,42],[680,-350,86,48],[715,65,68,52],[315,115,86,44],[-375,-480,70,42],[-400,690,72,44],[-365,-1050,68,46],[710,-675,72,44]])add(x,y,w,d,36,0,'planter');
+function truck(x,y,color){const q=add(x,y,94,208,88,0,'truck');trucks.push({q,color});}
+truck(-350,-565,'red');truck(-365,105,'yellow');truck(500,765,'teal');
+for(const [x,y,w,d,h] of [[-145,-1140,70,48,40],[290,-1040,62,55,52],[-420,-75,52,48,46],[310,-630,80,42,44],[410,150,48,48,44],[-465,825,58,55,52],[935,735,54,50,45],[310,1130,62,52,44],[-900,650,64,52,42],[800,-560,65,42,38]])add(x,y,w,d,h,0,'crate');
+// Street arches are real openings, formed by masonry jambs and stepped curved voussoirs.
+function arch(x,y,w,h){arches.push({x,y,w,h});let r=w/2,base=h-r;add(x-w/2-18,y,36,35,base+12,0,'stone');add(x+w/2+18,y,36,35,base+12,0,'stone');for(let i=0;i<12;i++){let a=-r+(i+.5)*w/12,z=base+Math.sqrt(Math.max(0,r*r-a*a));add(x+a,y,w/12+1,35,h+18-z,z,'stone');}add(x,y,w+72,44,12,h+18,'dark');}
+arch(0,1140,220,168);arch(-690,-610,132,132);arch(725,705,144,144);
+// Continuous perimeter collision, with realistic town buildings behind it.
+for(const side of [-1,1]){add(side*1032,0,16,2640,146,0,'stone');add(0,side*1312,2080,16,146,0,'stone');}
+const buckets=new Map(),B=128;
+for(const q of S)for(let i=Math.floor((q.x-q.w/2-R)/B);i<=Math.floor((q.x+q.w/2+R)/B);i++)for(let j=Math.floor((q.y-q.d/2-R)/B);j<=Math.floor((q.y+q.d/2+R)/B);j++){let k=i+','+j;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(q)}
+const near=(x,y)=>buckets.get(Math.floor(x/B)+','+Math.floor(y/B))||[],over=(q,x,y)=>Math.abs(x-q.x)<q.w/2+R&&Math.abs(y-q.y)<q.d/2+R;
+function free(p,duck=false){if(p.length!==3||!p.every(Number.isFinite))return false;let [x,y,z]=p;if(Math.abs(x)>X||Math.abs(y)>Y||z<ground(x,y)+36||z>580)return false;return !near(x,y).some(q=>over(q,x,y)&&z-36<q.b+q.h-.0001&&z+(duck?15:36)>q.b+.0001)}
+function surfaces(x,y){const v=new Set([ground(x,y)+36]);for(const q of near(x,y))if(q.walk&&over(q,x,y))v.add(q.b+q.h+36);return [...v].filter(z=>free([x,y,z])&&!free([x,y,z-1]))}
+function move(p,x,y){for(let h=0;h<=18;h++){let z=p[2]+h;if(!free([x,y,z]))continue;if(h&&!free([p[0],p[1],z]))break;while(z>p[2]-25&&free([x,y,z-1]))z--;return z>p[2]-25?[x,y,z]:null}return null}
+function connect(a,b){let p=a.slice(0,3),n=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/5);for(let i=1;i<=n;i++){p=move(p,a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n);if(!p)return false}return Math.abs(p[2]-b[2])<=1}
+let cache,rawCount=0;
+function navigation(){if(cache)return cache;const nodes=[],by=new Map(),s=40;for(let x=-1000;x<=1000;x+=s)for(let y=-1280;y<=1280;y+=s)for(const z of surfaces(x,y)){let k=x+','+y;if(!by.has(k))by.set(k,[]);by.get(k).push(nodes.length);nodes.push([x,y,z,0,[]])}
+for(let i=0;i<nodes.length;i++){const a=nodes[i];for(const [dx,dy] of [[s,0],[0,s]])for(const j of by.get((a[0]+dx)+','+(a[1]+dy))||[]){const b=nodes[j];if(Math.abs(a[2]-b[2])<=24&&connect(a,b)&&connect(b,a)){a[4].push([j,0]);b[4].push([i,0])}}}
+rawCount=nodes.length;let seen=new Set([0]),q=[0];for(let i=0;i<q.length;i++)for(const [j] of nodes[q[i]][4])if(!seen.has(j)){seen.add(j);q.push(j)}let remap=new Map(q.map((n,i)=>[n,i]));return cache=q.map(i=>[...nodes[i].slice(0,4),nodes[i][4].filter(([j])=>remap.has(j)).map(([j,m])=>[remap.get(j),m])])}
+
+const spawns=[[-910,-1160],[130,-1190],[870,-1160],[-920,-510],[135,-460],[870,-420],[-890,100],[95,100],[885,205],[-920,780],[100,950],[850,795],[150,1200]].map(([x,y])=>[x,y,36]).filter(p=>free(p)&&!free([p[0],p[1],p[2]-1]));
+function assets(){let mapcells=[];for(let x=-1000;x<=1000;x+=80)for(let y=-1280;y<=1280;y+=80)if(surfaces(x,y).length)mapcells.push([x,y,false]);return {start:spawns[0],textures:[],groups:[],atlases:[],ladders:[],brushes:[],crouchBrushes:[],planes:'',clips:'',head:-1,crouchHead:-1,mapcells}}
+function build(T,scene){
+ const walls=[],draw=[],M={},mat=(c,e={})=>new T.MeshStandardMaterial({color:c,roughness:.8,...e});
+ Object.assign(M,{stone:mat(0xb7a58a),plaster:mat(0xd2c7b1),dark:mat(0x494a43),roof:mat(0xa35b3f),wood:mat(0x79533c),glass:mat(0x455b5a,{roughness:.28,metalness:.28}),metal:mat(0x3e4441,{metalness:.4}),pavers:mat(0xada294),road:mat(0x45494a),mark:mat(0xe8ddbe),planter:mat(0x9a8a70),leaf:mat(0x526d39),flower:mat(0x9f3f69),water:mat(0x518d9b,{roughness:.2,metalness:.18}),crate:mat(0x7c8066),truck:mat(0x777777),red:mat(0x9f3429),yellow:mat(0xe2ad39),teal:mat(0x4a827c),rubber:mat(0x242824),lamp:mat(0xffd69a,{emissive:0xffb564,emissiveIntensity:.45})});
+ const cube=new T.BoxGeometry(1,1,1);
+ function mesh(g,m,x,y,z,collision=false){let o=new T.Mesh(g,m);o.position.set(x,y,z);o.receiveShadow=true;o.castShadow=true;scene.add(o);if(collision)walls.push(o);return o}
+ function box(q,collision=false,visible=true){const o=mesh(new T.BoxGeometry(q.w/40,q.h/40,q.d/40),M[q.k],q.x/40,(q.b+q.h/2)/40,-q.y/40,collision);if(!visible){scene.remove(o);o.updateMatrixWorld(true)}else draw.push(o);return o}
+ const part=(x,y,w,d,h,b,k)=>box({x,y,w,d,h,b,k});
+ const roadX=y=>75*Math.sin(y/420)-25*Math.sin(y/180);
+ const groundGeo=new T.PlaneGeometry(2*X/40,2*Y/40);let base=mesh(groundGeo,M.pavers,0,0,0,true);base.rotation.x=-Math.PI/2;
+ function ribbon(offset,width,k,lift){const p=[],idx=[];for(let y=-Y;y<=Y;y+=20){let x=roadX(y)+offset;p.push((x-width/2)/40,lift/40,-y/40,(x+width/2)/40,lift/40,-y/40)}for(let i=0;i<p.length/3-2;i+=2)idx.push(i,i+1,i+3,i,i+3,i+2);let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();mesh(g,M[k],0,0,0);}
+ ribbon(0,242,'stone',.35);ribbon(0,210,'road',.65);ribbon(-101,3,'mark',.85);ribbon(101,3,'mark',.85);
+ for(let y=-1250;y<1250;y+=108)part(roadX(y),y,3,45,.35,.9,'mark');
+ for(const y of [-700,0,800])for(let x=-80;x<=80;x+=20)part(roadX(y)+x,y,10,56,.35,1,'mark');
+ // Fine paving grid, flush to ground; roads stay unobstructed.
+ const lp=[],li=[];for(let x=-1000;x<=1000;x+=40)for(let y=-1280;y<1280;y+=80){if(Math.abs(x-roadX(y))<140)continue;const i=lp.length/3;lp.push(x/40,.018,-y/40,(x+1.2)/40,.018,-y/40,(x+1.2)/40,.018,-(y+80)/40,x/40,.018,-(y+80)/40);li.push(i,i+1,i+2,i,i+2,i+3)}
+ let grid=new T.BufferGeometry();grid.setAttribute('position',new T.Float32BufferAttribute(lp,3));grid.setIndex(li);grid.computeVertexNormals();mesh(grid,M.stone,0,0,0);
+ for(const q of S)box(q,true,q.k!=='truck');for(const q of A)box(q);
+ // Architectural language: limestone bands, shutters, timber pergolas and tiled roof volumes.
+ for(const q of buildings){
+ const {x,y,w,d,roof,style}=q;
+ for(const side of [-1,1]){
+ for(const u of [-w*.22,w*.22]){const u0=side===-1?-w*.22:w*.22;if(u===u0)continue;
+ let xx=x+u,yy=y+side*(d/2+5);part(xx,yy,76,5,57,41,'stone');part(xx,yy+side*4,62,3,46,46,'glass');for(const s of [-1,1])part(xx+s*40,yy+side*4,10,4,52,43,'wood');part(xx,yy+side*5,3,3,46,46,'metal');}
+ part(x,y+side*(d/2+4),w+12,8,7,106,'stone');
+ }
+ if(!roof&&style==='old'){const span=Math.hypot(w/2,46),angle=Math.atan2(46,w/2);for(const s of [-1,1]){let o=mesh(new T.BoxGeometry(span/40,.16,(d+22)/40),M.roof,(x+s*w/4)/40,143/40,-y/40);o.rotation.z=-s*angle;}part(x,y,8,d+24,9,165,'roof');}
+ if(roof){for(const sx of [-1,1])for(const sy of [-1,1])part(x+sx*(w/2-26),y+sy*(d/2-26),8,8,88,120,'wood');for(let i=-w/2+18;i<w/2;i+=28)part(x+i,y,5,d-28,6,208,'wood');}
+ }
+ // Food trucks: modeled bodywork, service opening, awning, tires and counter.
+ for(const {q,color} of trucks){let {x,y,w,d}=q;part(x,y,w-4,d-6,64,16,color);part(x,y+d*.30,w-8,54,20,72,'glass');part(x,y-d*.15,w+4,90,5,80,'dark');part(x+w/2-1,y-30,4,86,34,41,'glass');part(x+w/2+10,y-30,24,88,5,39,'wood');part(x+w/2+14,y-30,32,98,5,79,color);
+ for(const sx of [-1,1])for(const sy of [-1,1]){let o=mesh(new T.CylinderGeometry(.32,.32,.18,16),M.rubber,(x+sx*(w/2-1))/40,.32,-(y+sy*d*.32)/40);o.rotation.z=Math.PI/2;}part(x,y,w+2,d-8,4,12,'metal');}
+ // Plantings and decorative details confined to existing planter footprints.
+ for(const q of S.filter(q=>q.k==='planter')){for(let i=0;i<5;i++){let x=q.x+(i-2)*q.w/6,y=q.y+Math.sin(i*2.2)*q.d*.25;mesh(new T.IcosahedronGeometry(.28,1),M.leaf,x/40,(q.h+8)/40,-y/40);if(i%2===0)mesh(new T.IcosahedronGeometry(.13,1),M.flower,x/40,(q.h+18)/40,-y/40);}}
+ for(const q of S.filter(q=>q.k==='crate')){for(const s of [-1,1]){part(q.x+s*q.w*.35,q.y,3,q.d+2,q.h,0,'wood');part(q.x,q.y+s*q.d*.35,q.w+2,3,3,q.h-6,'dark');}}
+ // Layered fountain basin, railings and warm street lanterns.
+ for(const [r,z] of [[1.4,.72],[.75,1.3],[.34,1.85]])mesh(new T.CylinderGeometry(r,r,.12,28),M.stone,475/40,z,120/40);
+ for(const [x,y] of [[230,-500],[240,280],[-240,-230],[-240,640],[255,960],[-260,-1070]]){mesh(new T.CylinderGeometry(.035,.055,2.4,8),M.metal,x/40,1.2,-y/40);part(x,y,12,12,18,92,'lamp');part(x,y,17,17,4,110,'dark');}
+ // Continuous surrounding streetscape, visible through the whole district.
+ let outer=0;for(const side of [-1,1])for(const axis of ['x','y']){const lim=axis==='x'?Y:X;for(let u=-lim;u<lim;u+=240){const x=axis==='x'?side*(X+130):u+120,y=axis==='x'?u+120:side*(Y+130),w=axis==='x'?240:230,d=axis==='x'?230:240,h=200+40*(outer%3);part(x,y,w,d,h,0,outer%2?'stone':'plaster');part(x,y,w+12,d+12,9,h,'dark');for(let f=65;f<h-20;f+=85)for(let j=-1;j<=1;j++){const xx=axis==='x'?side*(X+8):x+j*62,yy=axis==='x'?y+j*62:side*(Y+8);part(xx,yy,axis==='x'?6:45,axis==='x'?45:6,49,f,'glass');}outer++;}}
+ // Batch opaque boxes to reduce draw calls while retaining exact separate collision meshes.
+ let batches=new Map(),matrix=new T.Matrix4(),scale=new T.Vector3(),quat=new T.Quaternion();for(const o of draw){o.updateMatrixWorld(true);if(!batches.has(o.material))batches.set(o.material,[]);batches.get(o.material).push(o);}
+ for(const [m,list] of batches){let inst=new T.InstancedMesh(cube,m,list.length);for(let i=0;i<list.length;i++){const o=list[i],q=o.geometry.parameters;matrix.compose(o.position,quat,scale.set(q.width,q.height,q.depth));inst.setMatrixAt(i,matrix);scene.remove(o);}inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.castShadow=true;inst.receiveShadow=true;scene.add(inst);}
+ scene.userData.compactPass={outerBuildings:outer,trucks:trucks.length,stairs:stairsList.length,arches:arches.length};return walls;
+}
+function diagnostics(){let n=navigation();return {area:3432,flat:true,buildings:buildings.length,trucks:trucks.length,stairs:stairsList.length,arches:arches.length,nodes:n.length,rawNodes:rawCount,spawns:spawns.length,roofAccess:buildings.filter(q=>q.roof).map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2&&p[2]===156).length})),interiors:buildings.map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2-20&&Math.abs(p[1]-q.y)<q.d/2-20&&p[2]===36).length}))}}
+return {id:'mountain-pass-compact',name:'Mountain Pass — Market District',label:'MOUNTAIN PASS · MARKET DISTRICT',type:'procedural',online:false,mapView:{width:2160,height:2720,cx:0,cy:0},spawns,rescue:spawns.at(-1),extract:spawns[0],teamSide:(p,t)=>t==='CT'?p[1]<-650:p[1]>650,free,navigation,assets,build,diagnostics,zones};
+})();
