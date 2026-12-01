@@ -1,4 +1,4 @@
-// V87 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V88 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[];
 const ground=()=>0;
@@ -525,13 +525,24 @@ function build(T,scene){
   }
   atmosphere.vines++;
  }
+ // V88 — spatially grouped foliage. Stable shuffled instance prefixes implement distance LOD.
+ const vegetationGroups=[];
  function instances(g,m,data,name,shadow){
   const o=new T.InstancedMesh(g,m,data.length);for(let i=0;i<data.length;i++){o.setMatrixAt(i,data[i].m);o.setColorAt(i,data[i].color);}
   o.instanceMatrix.needsUpdate=true;o.instanceColor.needsUpdate=true;o.computeBoundingSphere();o.castShadow=shadow;o.receiveShadow=true;o.name=name;scene.add(o);return o;
  }
+ function foliageGroups(g,m,data,name,kind){
+  const cells=new Map();
+  for(const item of data){const e=item.m.elements,key=Math.floor(e[12]/9)+','+Math.floor(e[14]/9);if(!cells.has(key))cells.set(key,[]);cells.get(key).push(item);}
+  for(const [key,list] of cells){
+   // Deterministic permutation avoids losing an entire crown when reducing the instance count.
+   const ordered=list.map((item,i)=>({item,rank:(Math.imul(i+1,2654435761)>>>0)})).sort((a,b)=>a.rank-b.rank).map(x=>x.item);
+   const o=instances(g,m,ordered,name+' '+key,false);vegetationGroups.push({o,total:ordered.length,kind});
+  }
+ }
  instances(new T.CylinderGeometry(.65,1,1,8),barkMat,branchData,'Market olive trunks and branches',true);
- instances(leafGeometry,leafMat,leafData,'Market olive and vine leaves',false);
- instances(blossomGeometry,flowerMat,flowerData,'Market flowering plants',false);
+ foliageGroups(leafGeometry,leafMat,leafData,'Market olive and vine leaves','leaf');
+ foliageGroups(blossomGeometry,flowerMat,flowerData,'Market flowering plants','flower');
  atmosphere.leafInstances=leafData.length;atmosphere.flowerInstances=flowerData.length;atmosphere.branchInstances=branchData.length;
  // Fountain: circular water surface on the existing basin, concentric rim and animated droplets.
  const cx=475/40,cz=120/40;
@@ -675,21 +686,53 @@ function build(T,scene){
   finally{for(const o of hidden)o.visible=true;if(probe)scene.remove(probe);renderer.setRenderTarget(previous);renderer.shadowMap.autoUpdate=oldShadow;renderer.shadowMap.needsUpdate=oldUpdate;}
  };
  scene.userData.marketLighting=lighting;
- // Batch opaque boxes to reduce draw calls while retaining exact separate collision meshes.
- let batches=new Map(),matrix=new T.Matrix4(),scale=new T.Vector3(),quat=new T.Quaternion();for(const o of draw){o.updateMatrixWorld(true);if(!batches.has(o.material))batches.set(o.material,[]);batches.get(o.material).push(o);}
- for(const [m,list] of batches){
- if(photoSet.has(m)){
-  const p=[],n=[],uv=[],idx=[];
-  for(const o of list){const g=o.geometry,pos=g.attributes.position,norm=g.attributes.normal,tex=g.attributes.uv,start=p.length/3;
-   for(let i=0;i<pos.count;i++){const x=pos.getX(i)+o.position.x,y=pos.getY(i)+o.position.y,z=pos.getZ(i)+o.position.z,nx=norm.getX(i),ny=norm.getY(i),nz=norm.getZ(i);p.push(x,y,z);n.push(nx,ny,nz);
-    // Align horizontal stone courses across adjoining wall segments.
-    if(Math.abs(nx)>.5)uv.push(-Math.sign(nx)*z,y);else if(Math.abs(ny)>.5)uv.push(x,-Math.sign(ny)*z);else uv.push(Math.sign(nz)*x,y);
+ // V88 — spatial batching for large groups. Small material groups remain combined.
+ const optimization={materialGroups:0,spatialBatches:0,mergedBatches:0,instancedBatches:0,vegetationGroups:vegetationGroups.length,disposedSourceGeometries:0,foliageTotal:leafData.length+flowerData.length,foliageActive:leafData.length+flowerData.length};
+ const collisionSet=new Set(walls);
+ let byMaterial=new Map(),matrix=new T.Matrix4(),scale=new T.Vector3(),quat=new T.Quaternion();
+ for(const o of draw){o.updateMatrixWorld(true);if(!byMaterial.has(o.material))byMaterial.set(o.material,[]);byMaterial.get(o.material).push(o);}
+ optimization.materialGroups=byMaterial.size;
+ function removeSource(o){scene.remove(o);if(!collisionSet.has(o)){o.geometry.dispose();optimization.disposedSourceGeometries++;}}
+ function createBatch(m,list){
+  if(photoSet.has(m)){
+   const p=[],n=[],uv=[],idx=[];
+   for(const o of list){const g=o.geometry,pos=g.attributes.position,norm=g.attributes.normal,start=p.length/3;
+    for(let i=0;i<pos.count;i++){const x=pos.getX(i)+o.position.x,y=pos.getY(i)+o.position.y,z=pos.getZ(i)+o.position.z,nx=norm.getX(i),ny=norm.getY(i),nz=norm.getZ(i);p.push(x,y,z);n.push(nx,ny,nz);
+     if(Math.abs(nx)>.5)uv.push(-Math.sign(nx)*z,y);else if(Math.abs(ny)>.5)uv.push(x,-Math.sign(ny)*z);else uv.push(Math.sign(nz)*x,y);
+    }
+    for(let i=0;i<g.index.count;i++)idx.push(start+g.index.getX(i));removeSource(o);
    }
-   for(let i=0;i<g.index.count;i++)idx.push(start+g.index.getX(i));scene.remove(o);
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeBoundingSphere();mesh(g,m,0,0,0);optimization.mergedBatches++;return;
   }
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeBoundingSphere();mesh(g,m,0,0,0);continue;
+  const inst=new T.InstancedMesh(cube,m,list.length);
+  for(let i=0;i<list.length;i++){const o=list[i],q=o.geometry.parameters;matrix.compose(o.position,quat,scale.set(q.width,q.height,q.depth));inst.setMatrixAt(i,matrix);removeSource(o);}
+  inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.castShadow=true;inst.receiveShadow=true;scene.add(inst);optimization.instancedBatches++;
  }
- let inst=new T.InstancedMesh(cube,m,list.length);for(let i=0;i<list.length;i++){const o=list[i],q=o.geometry.parameters;matrix.compose(o.position,quat,scale.set(q.width,q.height,q.depth));inst.setMatrixAt(i,matrix);scene.remove(o);}inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.castShadow=true;inst.receiveShadow=true;scene.add(inst);}
+ for(const [m,list] of byMaterial){
+  if(list.length<90){createBatch(m,list);continue;}
+  const cells=new Map();for(const o of list){const k=(o.position.x<0?0:1)+','+(o.position.z<-11?0:o.position.z>11?2:1);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(o);}
+  if(cells.size<2){createBatch(m,list);continue;}
+  for(const group of cells.values()){createBatch(m,group);optimization.spatialBatches++;}
+ }
+ // Clear build-only arrays; collision meshes remain referenced by the game and keep their geometry.
+ draw.length=0;byMaterial.clear();
+ let lastLOD=-Infinity,lastQuality=-1,lastScale=-1;
+ scene.userData.updateMarketLOD=(camera,seconds,quality=1,renderScale=1,force=false)=>{
+  if(!force&&quality===lastQuality&&renderScale===lastScale&&seconds-lastLOD<.18)return optimization.foliageActive;
+  lastLOD=seconds;lastQuality=quality;lastScale=renderScale;let active=0;
+  const p=camera.position||camera;
+  for(const group of vegetationGroups){
+   const {o,total,kind}=group,b=o.boundingSphere;
+   const distance=Math.max(0,p.distanceTo(b.center)-b.radius);
+   const near=quality>=2?15:quality===1?11:8,mid=quality>=2?30:quality===1?23:16;
+   const ratio=distance<near?1:distance<mid?.65:kind==='leaf'?.34:.24;
+   const boost=renderScale<.9?.72:1;
+   const count=Math.max(1,Math.round(total*ratio*boost));
+   o.count=count;active+=count;
+  }
+  optimization.foliageActive=active;return active;
+ };
+ scene.userData.marketOptimization=optimization;
  scene.userData.marketMaterialTargets={stone:[M.stone,M.planter,M.plaster],road:[M.road],pavers:[M.pavers],roof:[M.roof],wood:[M.wood]};
  scene.userData.compactPass={outerBuildings:outer,trucks:trucks.length,stairs:stairsList.length,arches:arches.length};return walls;
 }

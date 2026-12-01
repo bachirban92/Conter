@@ -103,6 +103,7 @@ export function createMarketRenderer(T){
    if(!state)init();const p=state;renderer.getDrawingBufferSize(size);const w=Math.max(1,size.x|0),h=Math.max(1,size.y|0),bw=Math.max(1,w>>1),bh=Math.max(1,h>>1);
    if(p.color.width!==w||p.color.height!==h)p.color.setSize(w,h);
    if(profile.bloom>0&&(p.glow.width!==bw||p.glow.height!==bh))p.glow.setSize(bw,bh);
+   else if(profile.bloom===0&&(p.glow.width!==1||p.glow.height!==1))p.glow.setSize(1,1);
    const u=p.final.uniforms;u.texel.value.set(1/w,1/h);u.bloomTexel.value.set(1/bw,1/bh);u.invProjection.value.copy(view.projectionMatrixInverse);u.aoStrength.value=profile.ao;u.bloomStrength.value=profile.bloom;u.aaStrength.value=profile.aa;u.high.value=profile.samples===12?1:0;
    p.bright.uniforms.texel.value.set(1/w,1/h);
    debug.onShaderError=(...args)=>{shaderError=true;if(oldError)oldError(...args);};

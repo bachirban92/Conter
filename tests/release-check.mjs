@@ -22,7 +22,7 @@ const compact=registry.validateMap(registry.compactPass);assert.equal(compact.no
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketStreets=streetStats'));
 assert.ok(files['compact-pass.js'].includes('const crossings=[-700,0,800]'));
 assert.ok(files['compact-pass.js'].includes('curbHeightMetres:.125'));
-assert.ok(files['map-registry.js'].includes('compact-pass.js?v=87'));
+assert.ok(files['map-registry.js'].includes('compact-pass.js?v=88'));
 
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketMasonry=masonry'));
 assert.ok(files['market-inspect.js'].includes('Limestone close-up'));
@@ -43,3 +43,7 @@ assert.ok(files['market-inspect.html'].includes('id="lighting"'));
 const profile=new Function(files['market-render.js'].replace(/^export /gm,'')+';return marketRenderProfile')();
 assert.equal(profile(0).enabled,false);assert.equal(profile(1,.8).enabled,false);assert.equal(profile(1).samples,6);assert.equal(profile(2).samples,12);assert.equal(profile(1).bloom,0);assert.ok(profile(2).bloom>0);
 assert.ok(files['market-inspect.html'].includes('id="renderQuality"'));assert.ok(files['game.js'].includes('marketFX.render(renderer,scene,camera'));
+
+assert.ok(files['compact-pass.js'].includes('scene.userData.marketOptimization=optimization'));
+assert.ok(files['market-inspect.html'].includes('id="benchmark"'));
+assert.ok(files['game.js'].includes('scene.userData.updateMarketLOD(camera,now/1000,quality,scale)'));
