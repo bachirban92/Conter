@@ -1,0 +1,14 @@
+# Market District visual baseline
+Approved concept: compact Lebanese/Mediterranean stone market street, curved asphalt, fountain plaza, colorful food trucks, stone arches, terraces, shutters, warm timber, flowers and dense enclosing architecture. Reference is a concept render, not an existing game screenshot.
+
+## Frozen layout
+52 x 66 m, flat ground, seven accessible buildings, three roof terraces, three trucks, surrounding city facades. Preserve other maps. No native installation.
+
+## Quality gates
+1. Verified same-origin asset bundles with explicit missing-asset status.
+2. Real-world material scale, normals/roughness and photographic surface detail.
+3. Authored architecture and props, detailed vegetation, baked illumination.
+4. Fixed inspection viewpoints in market-inspect.html; compare captures against approved image.
+5. Confirm mobile rendering and measured frame rates before declaring visual acceptance.
+
+V82.1: infrastructure and inspection page committed; photographic bundle not yet verified; V82.2 material application remains outstanding.
