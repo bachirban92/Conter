@@ -1,4 +1,4 @@
-// V88 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V89 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[];
 const ground=()=>0;
@@ -72,9 +72,9 @@ const spawns=[[-910,-1160],[130,-1190],[870,-1160],[-920,-510],[135,-460],[870,-
 function assets(){let mapcells=[];for(let x=-1000;x<=1000;x+=80)for(let y=-1280;y<=1280;y+=80)if(surfaces(x,y).length)mapcells.push([x,y,false]);return {start:spawns[0],textures:[],groups:[],atlases:[],ladders:[],brushes:[],crouchBrushes:[],planes:'',clips:'',head:-1,crouchHead:-1,mapcells}}
 function build(T,scene){
  const walls=[],draw=[],M={},mat=(c,e={})=>new T.MeshStandardMaterial({color:c,roughness:.8,...e});
- Object.assign(M,{stone:mat(0xb7a58a),plaster:mat(0xd2c7b1),dark:mat(0x494a43),roof:mat(0xa35b3f),wood:mat(0x79533c),glass:mat(0x455b5a,{roughness:.28,metalness:.28}),metal:mat(0x3e4441,{metalness:.4}),pavers:mat(0xada294),road:mat(0x45494a),mark:mat(0xe8ddbe),planter:mat(0x9a8a70),leaf:mat(0x526d39),flower:mat(0x9f3f69),water:mat(0x518d9b,{roughness:.2,metalness:.18}),crate:mat(0x7c8066),truck:mat(0x777777),red:mat(0x9f3429),yellow:mat(0xe2ad39),teal:mat(0x4a827c),rubber:mat(0x242824),curb:mat(0xb5ada0,{roughness:.95}),gutter:mat(0x65615b),joint:mat(0x81796c),drain:mat(0x414747,{metalness:.45,roughness:.75}),drainSlot:mat(0x252927),patch:mat(0x3d4141),lamp:mat(0xffd69a,{emissive:0xffb564,emissiveIntensity:.45})});
+ Object.assign(M,{stone:mat(0xcbb89a),plaster:mat(0xe0d1b9),dark:mat(0x494a43),roof:mat(0xa35b3f),wood:mat(0x79533c),glass:mat(0x455b5a,{roughness:.28,metalness:.28}),metal:mat(0x3e4441,{metalness:.4}),pavers:mat(0xada294),road:mat(0x45494a),mark:mat(0xe8ddbe),planter:mat(0x9a8a70),leaf:mat(0x526d39),flower:mat(0x9f3f69),water:mat(0x518d9b,{roughness:.2,metalness:.18}),crate:mat(0x7c8066),truck:mat(0x777777),red:mat(0x9f3429),yellow:mat(0xe2ad39),teal:mat(0x4a827c),rubber:mat(0x242824),curb:mat(0xb5ada0,{roughness:.95}),gutter:mat(0x65615b),joint:mat(0x81796c),drain:mat(0x414747,{metalness:.45,roughness:.75}),drainSlot:mat(0x252927),patch:mat(0x3d4141),lamp:mat(0xffd69a,{emissive:0xffb564,emissiveIntensity:.45})});
  // The authored ashlar has its own neutral surface: avoid double mortar patterns from the wall photograph.
- M.ashlar=mat(0xffffff,{vertexColors:true,roughness:.92});M.mortar=mat(0x9b8e79,{roughness:1});M.dressed=mat(0xc5b397,{roughness:.85});
+ M.ashlar=mat(0xffffff,{vertexColors:true,roughness:.92});M.mortar=mat(0xb8a990,{roughness:1});M.dressed=mat(0xc5b397,{roughness:.85});
  // V83 — architectural palette. Shared materials keep facade detailing batched.
  Object.assign(M,{cream:mat(0xd5c7b2),sand:mat(0xbfb098),warmPlaster:mat(0xc6a98c),palePlaster:mat(0xdad4c1),frame:mat(0x353a37),bronze:mat(0x665747,{metalness:.45}),shutterGreen:mat(0x52635a),shutterBlue:mat(0x516875),canvasCream:mat(0xcab99a),canvasGreen:mat(0x687e69),canvasRed:mat(0x9d5344),canvasBlue:mat(0x617b89),roofEdge:mat(0x81523c),soffit:mat(0xa28c70),shadowRecess:mat(0x343b3b),signBoard:mat(0x474b3d),signTrim:mat(0xd8b98b)});
  Object.assign(M,{furniture:mat(0x777777),concrete:mat(0xb1aea3),steel:mat(0x9da6a3,{metalness:.65,roughness:.36}),chrome:mat(0xb8c1bd,{metalness:.75,roughness:.26}),upholstery:mat(0x746755),cushion:mat(0xbda88c),whitePaint:mat(0xe2dfd2),headlamp:mat(0xffecd0,{emissive:0xffd49a,emissiveIntensity:.15}),tailLamp:mat(0xa72b21),tireHub:mat(0x777d79,{metalness:.45}),produceGreen:mat(0x6d873e),produceOrange:mat(0xd89135),produceRed:mat(0xa64031),cardboard:mat(0xa98960),screen:mat(0x293b3a),counterTop:mat(0x565b53),paper:mat(0xe1d6b7)});
@@ -169,7 +169,7 @@ function build(T,scene){
  function stone(poly,project,rev,seed,depth=.8,edge=.45){
   const cu=poly.reduce((n,p)=>n+p[0],0)/poly.length,cv=poly.reduce((n,p)=>n+p[1],0)/poly.length;
   const baseColor=new T.Color(palette[Math.floor(hash(cu,cv,seed)*palette.length)]);
-  const weather=.83+.17*Math.min(1,Math.max(0,cv/36));baseColor.multiplyScalar(weather);
+  const weather=.94+.06*Math.min(1,Math.max(0,cv/36));baseColor.multiplyScalar(weather);
   const rim=poly.map(([u,v])=>project(u,v,.15));
   const inner=poly.map(([u,v])=>{const d=Math.hypot(cu-u,cv-v)||1,f=Math.min(.18,edge/d);return project(u+(cu-u)*f,v+(cv-v)*f,depth);});
   polygon('ashlar',inner,baseColor,rev);
@@ -264,7 +264,7 @@ function build(T,scene){
    const height=(x,y)=>.30*Math.sin(x*Math.PI/8+y*Math.PI/16)+.18*Math.sin(y*Math.PI/4-x*Math.PI/8)+.13*Math.sin((x+y)*Math.PI/2);
    for(let y=0;y<nsize;y++)for(let x=0;x<nsize;x++){let nx=(height(x-1,y)-height(x+1,y))*.34,ny=(height(x,y-1)-height(x,y+1))*.34,zz=1,l=Math.hypot(nx,ny,zz),i=(y*nsize+x)*4;data[i]=Math.round((nx/l*.5+.5)*255);data[i+1]=Math.round((ny/l*.5+.5)*255);data[i+2]=Math.round((zz/l*.5+.5)*255);data[i+3]=255;}
    const tex=new T.DataTexture(data,nsize,nsize,T.RGBAFormat);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(4,4);tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;
-   M.ashlar.normalMap=tex;M.ashlar.normalScale.set(.24,.24);scene.userData.marketMicroNormal=tex;
+   M.ashlar.normalMap=tex;M.ashlar.normalScale.set(.17,.17);scene.userData.marketMicroNormal=tex;
   }
   g.computeBoundingSphere();const o=mesh(g,M[key],0,0,0);o.castShadow=false;o.name='Market masonry '+key;
   masonry.triangles+=b.p.length/9;masonry.batches++;
@@ -706,7 +706,7 @@ function build(T,scene){
   }
   const inst=new T.InstancedMesh(cube,m,list.length);
   for(let i=0;i<list.length;i++){const o=list[i],q=o.geometry.parameters;matrix.compose(o.position,quat,scale.set(q.width,q.height,q.depth));inst.setMatrixAt(i,matrix);removeSource(o);}
-  inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.castShadow=true;inst.receiveShadow=true;scene.add(inst);optimization.instancedBatches++;
+  inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.castShadow=![M.mark,M.joint,M.drainSlot,M.patch].includes(m);inst.receiveShadow=true;scene.add(inst);optimization.instancedBatches++;
  }
  for(const [m,list] of byMaterial){
   if(list.length<90){createBatch(m,list);continue;}
@@ -733,7 +733,7 @@ function build(T,scene){
   optimization.foliageActive=active;return active;
  };
  scene.userData.marketOptimization=optimization;
- scene.userData.marketMaterialTargets={stone:[M.stone,M.planter,M.plaster],road:[M.road],pavers:[M.pavers],roof:[M.roof],wood:[M.wood]};
+ scene.userData.marketMaterialTargets={stone:[M.stone,M.planter],road:[M.road],pavers:[M.pavers],roof:[M.roof],wood:[M.wood]};
  scene.userData.compactPass={outerBuildings:outer,trucks:trucks.length,stairs:stairsList.length,arches:arches.length};return walls;
 }
 function diagnostics(){let n=navigation();return {area:3432,flat:true,buildings:buildings.length,trucks:trucks.length,stairs:stairsList.length,arches:arches.length,nodes:n.length,rawNodes:rawCount,spawns:spawns.length,roofAccess:buildings.filter(q=>q.roof).map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2&&p[2]===156).length})),interiors:buildings.map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2-20&&Math.abs(p[1]-q.y)<q.d/2-20&&p[2]===36).length}))}}

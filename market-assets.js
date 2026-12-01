@@ -29,12 +29,31 @@ export async function loadMarketAssets(T,onStatus=()=>{}){
 
 // V82.2 — apply verified photographs to actual map surfaces. UVs are in metres.
 // Texture objects are shared across the related materials; no extra per-building downloads.
-const tuning={stone:{meters:2,normal:.85,tint:0xf4eee4},road:{meters:8,normal:.48,tint:0xd0d0d0},pavers:{meters:1.8,normal:.72,tint:0xffffff},roof:{meters:2,normal:.85,tint:0xffffff},wood:{meters:2,normal:.60,tint:0xffffff}};
+const tuning={stone:{meters:2,normal:.54,tint:0xffffff},road:{meters:8,normal:.40,tint:0xe0e0e0},pavers:{meters:1.8,normal:.72,tint:0xffffff},roof:{meters:2,normal:.85,tint:0xffffff},wood:{meters:2,normal:.60,tint:0xffffff}};
+// Normalize dark stone albedo towards warm local limestone, retaining the photographic grain.
+function calibratedStone(T,source,scene){
+ try{
+  const canvas=document.createElement('canvas');canvas.width=source.image.width;canvas.height=source.image.height;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(source.image,0,0);
+  const image=ctx.getImageData(0,0,canvas.width,canvas.height),data=image.data;
+  let total=0,count=0;
+  for(let i=0;i<data.length;i+=64){total+=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];count++;}
+  const mean=total/count,gain=Math.max(.92,Math.min(1.85,178/Math.max(1,mean)));
+  for(let i=0;i<data.length;i+=4){
+   const lum=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];
+   const target=Math.max(55,Math.min(237,178+(lum*gain-178)*.77));
+   data[i]=Math.min(255,target*1.055+(data[i]-lum)*.18);data[i+1]=Math.min(255,target*.995+(data[i+1]-lum)*.18);data[i+2]=Math.min(255,target*.90+(data[i+2]-lum)*.18);
+  }
+  ctx.putImageData(image,0,0);
+  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;
+  scene.userData.marketStoneCalibration={sourceMean:Math.round(mean),gain:+gain.toFixed(2),derived:true};return tex;
+ }catch(e){scene.userData.marketStoneCalibration={derived:false,error:String(e.message||e)};return source;}
+}
 export function applyMarketMaterials(T,scene,report,renderer){
- const targets=scene.userData.marketMaterialTargets;if(!targets)return {applied:0,total:required.length,errors:['No market material targets']};
+ scene.userData.marketAssetReport=report;const targets=scene.userData.marketMaterialTargets;if(!targets)return {applied:0,total:required.length,errors:['No market material targets']};
  const result={applied:0,total:required.length,errors:[]};
  for(const key of required){const item=report.materials[key],materials=targets[key];if(!item||!materials?.length){result.errors.push('Missing '+key);continue;}
-  const {textures:t}=item,settings=tuning[key];if(!t.diff?.isTexture||!t.nor_gl?.isTexture||!t.rough?.isTexture){result.errors.push('Invalid '+key);continue;}
+  const settings=tuning[key],t={...item.textures};if(key==='stone'&&t.diff?.isTexture)t.diff=calibratedStone(T,t.diff,scene);if(!t.diff?.isTexture||!t.nor_gl?.isTexture||!t.rough?.isTexture){result.errors.push('Invalid '+key);continue;}
   for(const tex of Object.values(t)){tex.repeat.set(1/settings.meters,1/settings.meters);tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.generateMipmaps=true;tex.anisotropy=Math.min(8,renderer?.capabilities?.getMaxAnisotropy?.()||1);tex.needsUpdate=true;}
   for(const mat of materials){if(!mat.userData.marketOriginal)mat.userData.marketOriginal={color:mat.color.getHex(),roughness:mat.roughness,metalness:mat.metalness};
    mat.userData.marketPhoto={maps:t,tint:settings.tint,normal:settings.normal};
@@ -44,7 +63,7 @@ export function applyMarketMaterials(T,scene,report,renderer){
  scene.userData.marketMaterialResult=result;
  scene.userData.setMarketTextureQuality=(quality)=>{
   const cap=renderer?.capabilities?.getMaxAnisotropy?.()||1,desired=Math.min(cap,[2,8,16][Math.max(0,Math.min(2,quality|0))]);
-  for(const item of Object.values(report.materials))for(const tex of Object.values(item.textures))if(tex.anisotropy!==desired){tex.anisotropy=desired;tex.needsUpdate=true;}
+  const textures=new Set(Object.values(report.materials).flatMap(item=>Object.values(item.textures)));for(const group of Object.values(targets))for(const mat of group)for(const tex of Object.values(mat.userData.marketPhoto?.maps||{}))textures.add(tex);for(const tex of textures)if(tex.anisotropy!==desired){tex.anisotropy=desired;tex.needsUpdate=true;}
   const micro=scene.userData.marketMicroNormal;if(micro&&micro.anisotropy!==desired){micro.anisotropy=desired;micro.needsUpdate=true;}
  };
  return result;

@@ -1,0 +1,22 @@
+// V89 — common Market District visual calibration and diagnostic snapshot.
+export const marketPresets=[
+ {ambient:1.18,environment:.90,sun:3.65,sunColor:0xffe3bd,sky:0xe1ebff,ground:0xb7a58a,exposure:1.12,fog:0xb6c5cc,offset:[-10,15,10]},
+ {ambient:1.10,environment:.82,sun:3.35,sunColor:0xffd5a2,sky:0xe5edff,ground:0xb4a18a,exposure:1.13,fog:0xbfc8ca,offset:[-13,9,6]},
+ {ambient:.72,environment:.66,sun:2.25,sunColor:0xffad70,sky:0xb9c9ef,ground:0xa58a71,exposure:1.17,fog:0xb6a5a7,offset:[10,4,-11]},
+ {ambient:.40,environment:.43,sun:.43,sunColor:0xb7d0ff,sky:0x8dabe4,ground:0x686674,exposure:1.22,fog:0x465571,offset:[-8,13,-7]}
+];
+export function calibrateMarket(scene,renderer,hemi,sun,index=0){
+ const p=marketPresets[index]||marketPresets[0];
+ hemi.color.setHex(p.sky);hemi.groundColor.setHex(p.ground);hemi.intensity=p.ambient;
+ sun.color.setHex(p.sunColor);sun.intensity=p.sun;
+ scene.environmentIntensity=p.environment;renderer.toneMappingExposure=p.exposure;
+ if(scene.fog){scene.fog.color.setHex(p.fog);scene.fog.near=60;scene.fog.far=165;}
+ scene.userData.marketCalibration={index,preset:p};return p;
+}
+export function marketDiagnostic(scene,renderer,fx,quality,scale){
+ const size=renderer.getDrawingBufferSize({x:0,y:0,set(x,y){this.x=x;this.y=y;return this},floor(){this.x=Math.floor(this.x);this.y=Math.floor(this.y);return this}});
+ const targets=scene.userData.marketMaterialTargets||{},materialGroups={};
+ for(const [key,group] of Object.entries(targets))materialGroups[key]={targets:group.length,photo:group.filter(m=>!!m.map&&!!m.userData.marketPhoto).length,normal:group.filter(m=>!!m.normalMap).length};
+ const report=scene.userData.marketAssetReport||null,result=scene.userData.marketMaterialResult||null;
+ return {version:89,quality,renderScale:scale,pixelRatio:renderer.getPixelRatio(),buffer:[size.x,size.y],cssSize:[renderer.domElement.clientWidth,renderer.domElement.clientHeight],renderer:fx?.status||'Classic',fallback:fx?.reason||'',hdr:renderer.extensions.has('EXT_color_buffer_float'),maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),photographic:{state:report?.state||'checking',verified:report?.ready||0,applied:result?.applied||0,total:report?.total||5,errors:[...(report?.errors||[]),...(result?.errors||[])],groups:materialGroups},environment:!!scene.environment,environmentIntensity:scene.environmentIntensity,exposure:renderer.toneMappingExposure,lighting:scene.userData.marketCalibration||null,stoneCalibration:scene.userData.marketStoneCalibration||null,geometry:scene.userData.marketOptimization||null};
+}
