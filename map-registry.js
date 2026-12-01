@@ -1,3 +1,4 @@
+import {compactPass} from './compact-pass.js?v=82.0';
 import {mountainPass} from './mountain-pass.js?v=81.2';
 import {cedarRidge} from './cedar-ridge.js?v=77';
 // CONTER map adapters. Existing engine units, no real-world geography.
@@ -97,5 +98,5 @@ build(T,scene){
  return walls;
 }
 };
-export function selectMap(url){try{const id=new URL(url).searchParams.get('map');return id==='mountain-pass'?mountainPass:id==='cedar-ridge'?cedarRidge:id==='old-beirut'?beirut:assault;}catch{return assault;}}
+export function selectMap(url){try{const id=new URL(url).searchParams.get('map');return id==='mountain-pass-compact'?compactPass:id==='mountain-pass'?mountainPass:id==='cedar-ridge'?cedarRidge:id==='old-beirut'?beirut:assault;}catch{return assault;}}
 export function validateMap(map){if(!map.spawns.length||!map.spawns.every(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)))throw Error('Invalid spawn configuration');if(map.type==='procedural'){const n=map.navigation();if(!n.length||!map.spawns.every(p=>map.free(p)&&!map.free([p[0],p[1],p[2]-1])))throw Error('Invalid procedural spawn');const seen=new Set([0]),q=[0];for(let k=0;k<q.length;k++)for(const [j] of n[q[k]][4])if(!seen.has(j)){seen.add(j);q.push(j);}if(seen.size!==n.length)throw Error('Disconnected navigation');if(![map.rescue,map.extract].every(p=>map.free(p)))throw Error('Invalid objective');return {nodes:n.length,reachable:seen.size,edges:n.reduce((s,x)=>s+x[4].length,0)};}return {spawns:map.spawns.length};}
