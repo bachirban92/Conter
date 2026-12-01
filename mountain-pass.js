@@ -27,7 +27,7 @@ add(720,-1350,552,352,12,104,'concrete',true);
 for(const x of [555,885])for(const y of [-1450,-1250])add(x,y,24,24,104,0,'concrete');
 for(const y of [-1405,-1295])add(790,y,110,52,42,0,'vehicle');
 stairs(132,-1350,'x',1,9,0,112,12,32);add(414,-1350,60,112,116,0,'concrete',true);
-stairs(720,-1720,'y',1,6,0,108,12,32); // outer approach to lower service deck, not a roof route
+stairs(1320,-1350,'x',-1,9,0,112,12,32);add(1012,-1350,60,112,116,0,'concrete',true);
 // Central plaza: distinct public space with fountain, arcade, and lateral connections.
 zone('Central Plaza',-90,-370,600,360,96,'plaza');
 add(-90,-370,140,140,34,96,'stone');detail(-90,-370,116,116,2,130,'water');add(-90,-370,34,34,62,96,'stone');
@@ -62,7 +62,7 @@ for(const s of [-1,1]){add(940+s*114,660,10,114,7,200,'stone');add(940,660+s*57,
 zone('Resort Extension',-1010,680,350,340,192,'extension');
 for(const x of [-1140,-880])for(const y of [560,800])add(x,y,22,22,108,192,'concrete');
 add(-1010,680,300,260,8,300,'concrete',true);wall(-1150,680,240,'y',192,108,'concrete',[door()]);
-stairs(-1010,360,'y',1,9,176,108,12,32);add(-1010,550,100,40,116,192,'concrete',true);
+stairs(-600,680,'x',-1,9,192,112,12,32);add(-866,680,32,112,116,192,'concrete',true);
 add(-920,720,52,52,46,192,'wood');
 // Summit station: large ticket hall and covered boarding platform, open rear access.
 zone('Cable Station',-150,1510,800,370,288,'station');
@@ -101,13 +101,13 @@ for(let j=0;j<K;j++)for(let i=0;i<N;i++){let k=j*(N+1)+i;idx.push(k,k+1,k+N+2,k,
 let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(color,3));g.setIndex(idx);g.computeVertexNormals();mesh(g,M.grass,0,0,0,true);
 function path(kind,center,width){let p=[],idx=[];for(let y=-Y;y<=Y;y+=20){let x=center(y),w=width(y);for(const v of [x-w/2,x+w/2])p.push(v/40,(ground(v,y)+.7)/40,-y/40)}for(let i=0;i<p.length/3-2;i+=2)idx.push(i,i+1,i+3,i,i+3,i+2);let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();mesh(g,M[kind]);}
 path('road',y=>1260+60*Math.sin(y/310),()=>160);path('trail',y=>-1320+90*Math.sin(y/215),()=>74);path('trail',y=>440+90*Math.sin(y/300),()=>110);
-for(const z of zones.filter(z=>['plaza','hotel','station','village','restaurant','workshop','pool','garage'].includes(z.kind)))detail(z.x,z.y,z.w,z.d,1,z.z+.15,z.kind==='garage'?'road':'deck');
+for(const z of zones.filter(z=>['plaza','hotel','station','village','restaurant','workshop','pool','garage'].includes(z.kind)))box({x:z.x,y:z.y,w:z.w,d:z.d,h:1,b:z.z+.15,k:z.kind==='garage'?'road':'deck'},false);
 for(const q of S)box(q);for(const q of D)box(q,false);
 // Site boundary and scenic edge are intentionally non-playable beyond the collision bounds.
 const rail=mat(0x666b62);for(const side of [-1,1]){for(let y=-1680;y<=1680;y+=80){let x=side*1548,b=ground(x,y);mesh(new T.BoxGeometry(.16,.9,.16),rail,x/40,b/40+.45,-y/40);if(y<1680)mesh(new T.BoxGeometry(.10,.10,2.05),rail,x/40,b/40+.8,-(y+40)/40)}}
 // Distinct signage makes the masterplan legible during blockout tests.
 for(const z of landmarks){let c=document.createElement('canvas');c.width=512;c.height=96;let ctx=c.getContext('2d');ctx.fillStyle='#2c3432';ctx.fillRect(0,0,512,96);ctx.fillStyle='#f1e9d6';ctx.font='bold 32px sans-serif';ctx.textAlign='center';ctx.fillText(z.name.toUpperCase(),256,59,480);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;let m=new T.MeshBasicMaterial({map:t,side:T.DoubleSide});mesh(new T.PlaneGeometry(4,.75),m,z.x/40,(z.z+96)/40,-(z.y-zones.find(q=>q.name===z.name).d/2-14)/40);}
 return walls}
-function diagnostics(){const n=navigation();let counts=Object.fromEntries(zones.map(q=>[q.name,n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2).length]));return {nodes:n.length,rawNodes:rawCount,edges:n.reduce((a,p)=>a+p[4].length,0),zones:counts,spawns:spawns.length,hotelUpper:n.filter(p=>Math.abs(p[0]+240)<260&&Math.abs(p[1]-660)<145&&p[2]===348).length,parkingRoof:n.filter(p=>Math.abs(p[0]-720)<250&&Math.abs(p[1]+1350)<150&&p[2]===152).length,levels:[0,96,192,288].map(z=>n.filter(p=>p[2]===z+36).length)}}
+function diagnostics(){const n=navigation();let counts=Object.fromEntries(zones.map(q=>[q.name,n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2).length]));return {nodes:n.length,rawNodes:rawCount,edges:n.reduce((a,p)=>a+p[4].length,0),zones:counts,spawns:spawns.length,hotelUpper:n.filter(p=>Math.abs(p[0]+240)<260&&Math.abs(p[1]-660)<145&&p[2]===348).length,extensionUpper:n.filter(p=>Math.abs(p[0]+1010)<150&&Math.abs(p[1]-680)<130&&p[2]===344).length,parkingRoof:n.filter(p=>Math.abs(p[0]-720)<250&&Math.abs(p[1]+1350)<150&&p[2]===152).length,levels:[0,96,192,288].map(z=>n.filter(p=>p[2]===z+36).length)}}
 return {id:'mountain-pass',name:'The Mountain Pass',label:'THE MOUNTAIN PASS',type:'procedural',online:false,mapView:{width:3200,height:3600,cx:0,cy:0},spawns,rescue:spawns.at(-1),extract:spawns[0],teamSide:(p,t)=>t==='CT'?p[1]<-900:p[1]>900,free,navigation,assets,build,diagnostics,zones};
 })();
