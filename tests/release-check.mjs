@@ -22,10 +22,13 @@ const compact=registry.validateMap(registry.compactPass);assert.equal(compact.no
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketStreets=streetStats'));
 assert.ok(files['compact-pass.js'].includes('const crossings=[-700,0,800]'));
 assert.ok(files['compact-pass.js'].includes('curbHeightMetres:.125'));
-assert.ok(files['map-registry.js'].includes('compact-pass.js?v=83'));
+assert.ok(files['map-registry.js'].includes('compact-pass.js?v=84'));
 
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketMasonry=masonry'));
 assert.ok(files['market-inspect.js'].includes('Limestone close-up'));
 
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketArchitecture=architecture'));
 assert.ok(files['market-inspect.js'].includes('Restaurant roof terrace'));
+
+assert.ok(files['compact-pass.js'].includes('scene.userData.marketObjects=objects'));
+assert.equal(cp.nodes,cp.rawNodes);assert.equal(cp.spawns,13);

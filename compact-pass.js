@@ -1,6 +1,6 @@
-// V83 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V84 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
-const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[],masonryWalls=[];
+const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[];
 const ground=()=>0;
 const add=(x,y,w,d,h,b=0,k='stone',walk=false)=>{const q={x,y,w,d,h,b,k,walk};S.push(q);return q};
 const art=(x,y,w,d,h,b,k)=>A.push({x,y,w,d,h,b,k});
@@ -36,6 +36,24 @@ for(const [x,y,w,d,h] of [[-145,-1140,70,48,40],[290,-1040,62,55,52],[-420,-75,5
 // Street arches are real openings, formed by masonry jambs and stepped curved voussoirs.
 function arch(x,y,w,h){arches.push({x,y,w,h});let r=w/2,base=h-r;add(x-w/2-18,y,36,35,base+12,0,'stone');add(x+w/2+18,y,36,35,base+12,0,'stone');for(let i=0;i<12;i++){let a=-r+(i+.5)*w/12,z=base+Math.sqrt(Math.max(0,r*r-a*a));add(x+a,y,w/12+1,35,h+18-z,z,'stone');}add(x,y,w+72,44,12,h+18,'dark');}
 arch(0,1140,220,168);arch(-690,-610,132,132);arch(725,705,144,144);
+// V84: furnishings occupy corner pockets; collision and navigation share their footprints.
+function furnish(kind,x,y,w,d,h,b=0){furnishings.push({kind,q:add(x,y,w,d,h,b,'furniture')});}
+const roomPlans={
+ 'South arcade':['shelf','bench','rack','cabinet'],
+ 'Corner cafe':['counter','sofa','table','shelf'],
+ 'Market hall':['produce','counter','rack','shelf'],
+ 'North courtyard':['bench','table','cabinet','shelf'],
+ 'Restaurant arcade':['counter','sofa','table','cabinet'],
+ 'Guest house':['sofa','table','cabinet','shelf'],
+ 'North workshops':['workbench','toolRack','rack','cabinet']
+};
+const specs={shelf:[56,25,70],bench:[58,23,20],rack:[54,30,46],cabinet:[52,29,61],counter:[66,35,49],sofa:[66,32,35],table:[46,38,33],produce:[62,36,46],workbench:[64,34,41],toolRack:[54,28,70]};
+for(const {name,x,y,w,d,roof} of buildings){
+ for(let i=0;i<4;i++){const k=roomPlans[name][i],v=specs[k];furnish(k,x+(i%2?1:-1)*(w/2-51),y+(i<2?-1:1)*(d/2-52),...v);}
+ if(roof){furnish('roofBench',x-w*.20,y-d*.30,56,22,20,120);furnish('roofTable',x+w*.20,y-d*.30,44,34,31,120);}
+}
+for(const [x,y] of [[560,-315],[635,35],[340,225],[-520,-475],[-505,635],[810,850]])furnish('concreteBench',x,y,66,22,19);
+for(const [x,y] of [[580,-350],[665,65],[-490,-460],[-475,655]])furnish('bin',x,y,18,18,30);
 // Continuous perimeter collision, with realistic town buildings behind it.
 for(const side of [-1,1]){add(side*1032,0,16,2640,146,0,'stone');add(0,side*1312,2080,16,146,0,'stone');}
 const buckets=new Map(),B=128;
@@ -59,6 +77,7 @@ function build(T,scene){
  M.ashlar=mat(0xffffff,{vertexColors:true,roughness:.92});M.mortar=mat(0x9b8e79,{roughness:1});M.dressed=mat(0xc5b397,{roughness:.85});
  // V83 — architectural palette. Shared materials keep facade detailing batched.
  Object.assign(M,{cream:mat(0xd5c7b2),sand:mat(0xbfb098),warmPlaster:mat(0xc6a98c),palePlaster:mat(0xdad4c1),frame:mat(0x353a37),bronze:mat(0x665747,{metalness:.45}),shutterGreen:mat(0x52635a),shutterBlue:mat(0x516875),canvasCream:mat(0xcab99a),canvasGreen:mat(0x687e69),canvasRed:mat(0x9d5344),canvasBlue:mat(0x617b89),roofEdge:mat(0x81523c),soffit:mat(0xa28c70),shadowRecess:mat(0x343b3b),signBoard:mat(0x474b3d),signTrim:mat(0xd8b98b)});
+ Object.assign(M,{furniture:mat(0x777777),concrete:mat(0xb1aea3),steel:mat(0x9da6a3,{metalness:.65,roughness:.36}),chrome:mat(0xb8c1bd,{metalness:.75,roughness:.26}),upholstery:mat(0x746755),cushion:mat(0xbda88c),whitePaint:mat(0xe2dfd2),headlamp:mat(0xffecd0,{emissive:0xffd49a,emissiveIntensity:.15}),tailLamp:mat(0xa72b21),tireHub:mat(0x777d79,{metalness:.45}),produceGreen:mat(0x6d873e),produceOrange:mat(0xd89135),produceRed:mat(0xa64031),cardboard:mat(0xa98960),screen:mat(0x293b3a),counterTop:mat(0x565b53),paper:mat(0xe1d6b7)});
  const cube=new T.BoxGeometry(1,1,1);
  // Photographic materials use metres as UV units, not one repeat per entire wall.
  // Keep separate batches per material; geometry merging preserves real face dimensions.
@@ -132,7 +151,7 @@ function build(T,scene){
   part(x,y,39,.45,.055,.06,'joint');part(x-20,y+20,.45,39,.055,.06,'joint');streetStats.pavingJoints+=2;
  }
  scene.userData.marketStreets=streetStats;
- for(const q of S)box(q,true,q.k!=='truck');for(const q of A)box(q);
+ for(const q of S)box(q,true,q.k!=='truck'&&q.k!=='furniture');for(const q of A)box(q);
  // V82.4 — Lebanese-style ashlar, recessed mortar and radial voussoirs.
  // Build two combined vertex-coloured meshes, rather than thousands of separate stone meshes.
  const masonry={blocks:0,archStones:0,quoinStones:0,windowSurrounds:0,doorSurrounds:0,triangles:0,batches:0};
@@ -357,15 +376,85 @@ function build(T,scene){
    architecture.pergolas++;architecture.roofTerraces++;
   }
  }
- // Food trucks: modeled bodywork, service opening, awning, tires and counter.
- for(const {q,color} of trucks){let {x,y,w,d}=q;part(x,y,w-4,d-6,64,16,color);part(x,y+d*.30,w-8,54,20,72,'glass');part(x,y-d*.15,w+4,90,5,80,'dark');part(x+w/2-1,y-30,4,86,34,41,'glass');part(x+w/2+10,y-30,24,88,5,39,'wood');part(x+w/2+14,y-30,32,98,5,79,color);
- for(const sx of [-1,1])for(const sy of [-1,1]){let o=mesh(new T.CylinderGeometry(.32,.32,.18,16),M.rubber,(x+sx*(w/2-1))/40,.32,-(y+sy*d*.32)/40);o.rotation.z=Math.PI/2;}part(x,y,w+2,d-8,4,12,'metal');}
+ // V84: procedural vehicle and furniture kits, with batched repeated cylinders.
+ const objects={trucks:0,wheels:0,interiors:buildings.length,furniture:furnishings.length,publicBenches:0,bins:0,roofFurniture:0,produceItems:0,crateDetails:0,lamps:0};
+ const rounds=new Map();
+ function round(k,x,y,z,r,h,axis='y',segments=16){
+  const id=k+':'+segments;if(!rounds.has(id))rounds.set(id,{g:new T.CylinderGeometry(1,1,1,segments),m:M[k],items:[]});
+  const rot=new T.Quaternion();if(axis==='x')rot.setFromAxisAngle(new T.Vector3(0,0,1),Math.PI/2);
+  const matrix=new T.Matrix4();matrix.compose(new T.Vector3(x/40,z/40,-y/40),rot,new T.Vector3(r/40,h/40,r/40));rounds.get(id).items.push(matrix);
+ }
+ for(const {q,color} of trucks){
+  const {x,y,w,d}=q,P=(u,v,ww,dd,hh,b,k)=>part(x+u,y+v,ww,dd,hh,b,k);
+  // Separate cab and kitchen with an open-looking recessed hatch within the original solid hull.
+  P(0,0,w-10,d-12,7,13,'metal');P(0,67,w-10,64,43,20,color);
+  P(0,-29,w-8,137,8,20,'steel');P(0,-29,w-6,137,7,80,'whitePaint');
+  P(-w/2+5,-29,6,136,52,28,color);P(0,-96,w-10,5,52,28,color);P(0,39,w-10,5,52,28,color);
+  P(w/2-5,-29,5,136,13,28,color);P(w/2-5,-29,5,136,7,73,color);
+  for(const sy of [-1,1])P(w/2-5,-29+sy*54,5,28,32,41,color);
+  P(w/2-12,-29,3,79,32,41,'shadowRecess');P(w/2-1,-29,5,82,3,40,'steel');P(w/2-2,-29,5,84,3,73,'steel');
+  P(w/2-8,-29,12,80,3,43,'counterTop');
+  for(let j=-1;j<=1;j++)P(w/2-12,-29+j*23,4,16,14,47,'steel');
+  P(w/2-3,-29,5,84,3,77,color);P(0,91,w-19,3,19,62,'glass');P(0,91,3,4,19,62,'frame');
+  for(const side of [-1,1]){
+   P(side*(w/2-6),67,3,36,19,62,'glass');P(side*(w/2-5),66,4,2,21,60,'frame');
+   P(side*(w/2-4),78,4,7,3,45,'chrome');P(side*(w/2-5),89,4,7,5,70,'frame');
+   P(side*30,99,17,4,8,29,'headlamp');P(side*31,-99,12,4,7,25,'tailLamp');
+   for(const sy of [-1,1]){const xx=x+side*(w/2-7),yy=y+sy*65;
+    round('rubber',xx,yy,13,13,11,'x',20);round('tireHub',xx+side*5.6,yy,13,7.5,1.3,'x');round('chrome',xx+side*6.4,yy,13,3.2,1.2,'x',12);objects.wheels++;
+   }
+  }
+  P(0,99,w-5,5,5,16,'chrome');P(0,-99,w-5,5,5,16,'metal');P(0,97,27,3,9,24,'frame');
+  for(let j=-10;j<=10;j+=5)P(j,99,1.4,1,8,24,'chrome');
+  P(0,66,w-11,54,5,81,color);P(-16,-48,23,28,4,87,'steel');P(-16,-48,17,22,2,91,'dark');
+  P(-w/2+1,-31,2,68,16,51,'whitePaint');for(let j=-2;j<=2;j++)P(-w/2+.2,-31+j*11,1,7,2.3,58,'signBoard');
+  P(-w/2+1,-31,2,120,3,36,'whitePaint');objects.trucks++;
+ }
+ for(const {kind,q} of furnishings){
+  const {x,y,w,d,h,b}=q,P=(u,v,ww,dd,hh,z,k)=>part(x+u,y+v,ww,dd,hh,b+z,k);
+  if(kind==='bench'||kind==='roofBench'||kind==='concreteBench'){
+   for(const side of [-1,1])P(side*w*.31,0,11,d-3,h-4,0,'concrete');
+   P(0,0,w,d,4,h-4,'concrete');if(kind==='concreteBench')objects.publicBenches++;
+  }else if(kind==='bin'){
+   P(0,0,w-2,d-2,h-3,0,'metal');P(0,0,w,d,3,h-3,'concrete');P(0,-d/2,w*.7,1,6,h-10,'frame');objects.bins++;
+  }else if(kind==='table'||kind==='roofTable'){
+   for(const sx of [-1,1])for(const sy of [-1,1])P(sx*(w/2-5),sy*(d/2-5),4,4,h-4,0,'wood');
+   P(0,0,w,d,3,h-4,'wood');P(0,0,12,8,.5,h-1,'paper');
+  }else if(kind==='sofa'){
+   P(0,0,w-2,d-2,12,0,'wood');P(0,0,w-6,d-5,8,12,'upholstery');P(0,-d/2+4,w,8,h-20,20,'upholstery');
+   for(const side of [-1,1]){P(side*(w/2-4),0,8,d-4,11,16,'upholstery');P(side*w*.22,0,w*.42,d-13,3,20,'cushion');}
+  }else if(['counter','workbench','produce'].includes(kind)){
+   const top=kind==='counter'?34:kind==='workbench'?36:40;
+   P(0,0,w-4,d-4,top-4,0,kind==='workbench'?'metal':'wood');P(0,0,w,d,4,top-4,'counterTop');
+   for(const side of [-1,1])P(side*w*.22,d/2-1,w*.38,2,top-11,3,'dressed');
+   if(kind==='counter'){P(-w*.24,0,18,14,9,top,'steel');P(-w*.24,0,13,4,6,top+9,'screen');P(w*.25,0,17,14,12,top,'steel');}
+   if(kind==='workbench')for(let j=-1;j<=1;j++)P(j*15,0,10,7,5,top,'steel');
+   if(kind==='produce')for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){round(['produceGreen','produceOrange','produceRed'][(i+4)%3],x+i*15,y+j*9,b+top+2,3.8,4,'y',8);objects.produceItems++;}
+  }else{
+   const material=kind==='toolRack'?'metal':'wood';
+   for(const side of [-1,1])P(side*(w/2-2),0,4,d,h,0,material);P(0,-d/2+1,w,2,h,0,material);
+   for(let z=0;z<h-3;z+=Math.max(14,Math.floor(h/3))){
+    P(0,0,w,d,3,z,material);
+    if(z+13<h)for(const side of [-1,1]){P(side*w*.22,0,w*.36,d*.68,10,z+3,kind==='toolRack'?'steel':kind==='cabinet'?'dressed':'cardboard');P(side*w*.22,d*.35,5,1,2,z+7,'paper');}
+   }P(0,0,w,d,3,h-3,material);
+  }
+  if(kind==='roofBench'||kind==='roofTable')objects.roofFurniture++;
+ }
+ for(const q of S.filter(q=>q.k==='crate')){
+  for(const side of [-1,1]){
+   for(let z=6;z<q.h-4;z+=9){part(q.x,q.y+side*(q.d/2+.2),q.w,1.2,1,z,'wood');part(q.x+side*(q.w/2+.2),q.y,1.2,q.d,1,z,'wood');}
+   part(q.x+side*(q.w/2-2),q.y,4,q.d+1,4,q.h-4,'wood');
+  }
+  for(let u=-q.w/2+9;u<q.w/2;u+=12)part(q.x+u,q.y,.8,q.d-3,.25,q.h,'dark');objects.crateDetails++;
+ }
+ for(const {g,m,items} of rounds.values()){const inst=new T.InstancedMesh(g,m,items.length);items.forEach((a,i)=>inst.setMatrixAt(i,a));inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.castShadow=true;inst.receiveShadow=true;scene.add(inst);}
+ scene.userData.marketObjects=objects;
  // Plantings and decorative details confined to existing planter footprints.
  for(const q of S.filter(q=>q.k==='planter')){for(let i=0;i<5;i++){let x=q.x+(i-2)*q.w/6,y=q.y+Math.sin(i*2.2)*q.d*.25;mesh(new T.IcosahedronGeometry(.28,1),M.leaf,x/40,(q.h+8)/40,-y/40);if(i%2===0)mesh(new T.IcosahedronGeometry(.13,1),M.flower,x/40,(q.h+18)/40,-y/40);}}
- for(const q of S.filter(q=>q.k==='crate')){for(const s of [-1,1]){part(q.x+s*q.w*.35,q.y,3,q.d+2,q.h,0,'wood');part(q.x,q.y+s*q.d*.35,q.w+2,3,3,q.h-6,'dark');}}
+ 
  // Layered fountain basin, railings and warm street lanterns.
  const fountainStone=M.stone.clone();for(const [r,z] of [[1.4,.72],[.75,1.3],[.34,1.85]])mesh(new T.CylinderGeometry(r,r,.12,28),fountainStone,475/40,z,120/40);
- for(const [x,y] of [[230,-500],[240,280],[-240,-230],[-240,640],[255,960],[-260,-1070]]){mesh(new T.CylinderGeometry(.035,.055,2.4,8),M.metal,x/40,1.2,-y/40);part(x,y,12,12,18,92,'lamp');part(x,y,17,17,4,110,'dark');}
+ for(const [x,y] of [[230,-500],[240,280],[-240,-230],[-240,640],[255,960],[-260,-1070]]){mesh(new T.CylinderGeometry(.035,.055,2.4,8),M.metal,x/40,1.2,-y/40);part(x,y,12,12,18,92,'lamp');part(x,y,17,17,4,110,'dark');objects.lamps++;}
  // V83 — varied surrounding town blocks. These are scenery behind the existing perimeter collision.
  let outer=0;
  const outerPalette=['cream','sand','warmPlaster','palePlaster','stone'];
