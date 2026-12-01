@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "complete": true,
+  "bytes": 8893477,
+  "materials": {
+    "stone": {
+      "asset": "stone_wall_02",
+      "meters": 2,
+      "license": "CC0",
+      "maps": {
+        "diff": {
+          "path": "assets/market/bundle/stone-diff.jpg",
+          "bytes": 621925,
+          "sha256": "546c51130575b57db1c9690766c55df19e80bf122bd3630f25f82f2832998fa8",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_wall_02/stone_wall_02_diff_1k.jpg"
+        },
+        "nor_gl": {
+          "path": "assets/market/bundle/stone-nor_gl.jpg",
+          "bytes": 981733,
+          "sha256": "47c4ee16834a755da49feafe920161db2fd5147be97dd9d24f3b659d9b462c1e",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_wall_02/stone_wall_02_nor_gl_1k.jpg"
+        },
+        "rough": {
+          "path": "assets/market/bundle/stone-rough.jpg",
+          "bytes": 264278,
+          "sha256": "b857cb67f7dd2c439f8e6d31ef3e279fa18ae2cec66b320382d03a83593178e5",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_wall_02/stone_wall_02_rough_1k.jpg"
+        }
+      }
+    },
+    "road": {
+      "asset": "aerial_asphalt_01",
+      "meters": 30,
+      "license": "CC0",
+      "maps": {
+        "diff": {
+          "path": "assets/market/bundle/road-diff.jpg",
+          "bytes": 635143,
+          "sha256": "28bfd71288b364f825e0feb750e487410422d80bf3c31d32da01cae3bf085b58",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_asphalt_01/aerial_asphalt_01_diff_1k.jpg"
+        },
+        "nor_gl": {
+          "path": "assets/market/bundle/road-nor_gl.jpg",
+          "bytes": 560227,
+          "sha256": "7a58cb4460f75b66359b8e19bc92585554a79c2b0009e2b9e21eccac0a58d3f6",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_asphalt_01/aerial_asphalt_01_nor_gl_1k.jpg"
+        },
+        "rough": {
+          "path": "assets/market/bundle/road-rough.jpg",
+          "bytes": 312445,
+          "sha256": "19ca745417e36a1cd1114411801933b3144a351d1409d0d9caa1046b9a20c0ec",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_asphalt_01/aerial_asphalt_01_rough_1k.jpg"
+        }
+      }
+    },
+    "pavers": {
+      "asset": "stone_floor",
+      "meters": 1.8,
+      "license": "CC0",
+      "maps": {
+        "diff": {
+          "path": "assets/market/bundle/pavers-diff.jpg",
+          "bytes": 911345,
+          "sha256": "e97eb20c1b7379a0326074991bdd3cb6a15a0af399bb6798a7f814051e0937e7",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_floor/stone_floor_diff_1k.jpg"
+        },
+        "nor_gl": {
+          "path": "assets/market/bundle/pavers-nor_gl.jpg",
+          "bytes": 1045705,
+          "sha256": "17fab45a81634808342b809f3eba29d30c474ea7627ea32d629ec6b3d86bbcaf",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_floor/stone_floor_nor_gl_1k.jpg"
+        },
+        "rough": {
+          "path": "assets/market/bundle/pavers-rough.jpg",
+          "bytes": 469683,
+          "sha256": "5d001bac478b04277551829e7f9d20e9bc78b3fdd09a55ef9cd1de3ee4896784",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_floor/stone_floor_rough_1k.jpg"
+        }
+      }
+    },
+    "roof": {
+      "asset": "roof_tiles_14",
+      "meters": 2,
+      "license": "CC0",
+      "maps": {
+        "diff": {
+          "path": "assets/market/bundle/roof-diff.jpg",
+          "bytes": 416642,
+          "sha256": "756217e3dfa9ddfd9d880a9f4938abca7fb7dfcf9b7184949894eed33868ae6f",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_tiles_14/roof_tiles_14_diff_1k.jpg"
+        },
+        "nor_gl": {
+          "path": "assets/market/bundle/roof-nor_gl.jpg",
+          "bytes": 533448,
+          "sha256": "b0478c93821c9cf83b9c0f1ed8c2d46e335b336a2236f7c220364bf0a8bbf30d",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_tiles_14/roof_tiles_14_nor_gl_1k.jpg"
+        },
+        "rough": {
+          "path": "assets/market/bundle/roof-rough.jpg",
+          "bytes": 360731,
+          "sha256": "8691284168fa16544c3c1bd481708d41f448ae7554d58684e705e25402bb8bd1",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_tiles_14/roof_tiles_14_rough_1k.jpg"
+        }
+      }
+    },
+    "wood": {
+      "asset": "brown_planks_09",
+      "meters": 2,
+      "license": "CC0",
+      "maps": {
+        "diff": {
+          "path": "assets/market/bundle/wood-diff.jpg",
+          "bytes": 763538,
+          "sha256": "6a890d75d48787518ccf32cb44e7557d1695e8a9180e813f79f7bfed075896ed",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_planks_09/brown_planks_09_diff_1k.jpg"
+        },
+        "nor_gl": {
+          "path": "assets/market/bundle/wood-nor_gl.jpg",
+          "bytes": 730600,
+          "sha256": "a42c35ecd2104765e1e06e7370be6673c6c7b8527d9abf3f34cf3cd444ea9e16",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_planks_09/brown_planks_09_nor_gl_1k.jpg"
+        },
+        "rough": {
+          "path": "assets/market/bundle/wood-rough.jpg",
+          "bytes": 286034,
+          "sha256": "48eca07057e5a2ba9a4de92f71f660620bcaa8e142b4c57ed7bf65e6deb5270c",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_planks_09/brown_planks_09_rough_1k.jpg"
+        }
+      }
+    }
+  },
+  "errors": []
+}
