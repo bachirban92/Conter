@@ -1,4 +1,4 @@
-// V85 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V86 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[];
 const ground=()=>0;
@@ -593,6 +593,74 @@ function build(T,scene){
   }
  }
  scene.userData.marketArchitecture=architecture;
+ // V86 — local lighting, contact shading and physically based reflective finishes.
+ const lighting={interiors:buildings.length,fixtures:0,pointLightSlots:2,contactPatches:0,reflectionMaterials:0,reflectionResolution:128};
+ M.fixture=mat(0xffe6bf,{emissive:0xffc47a,emissiveIntensity:.8,roughness:.72});
+ M.glass.color.setHex(0x718b8b);M.glass.roughness=.16;M.glass.metalness=.28;M.glass.envMapIntensity=.95;
+ M.steel.roughness=.29;M.steel.envMapIntensity=.95;M.chrome.roughness=.19;M.chrome.envMapIntensity=1.12;
+ M.water.color.setHex(0x75a7ae);M.water.roughness=.14;M.water.metalness=.28;M.water.envMapIntensity=1.05;
+ lighting.reflectionMaterials=4;
+ const rooms=buildings.map(q=>({x:q.x/40,z:-q.y/40,w:q.w/80,d:q.d/80,color:q.name==='North workshops'?0xe6eeff:0xffd5a1,power:q.name==='North workshops'?20:17}));
+ for(const q of buildings){
+  for(const dx of [-q.w*.22,q.w*.22]){
+   part(q.x+dx,q.y,32,10,3,108,'metal');part(q.x+dx,q.y,27,7,1.5,106.5,'fixture');lighting.fixtures++;
+  }
+ }
+ // Fixed two light slots, blended by camera proximity and confined to the interior floor.
+ // No shadow maps for these point lights: retain a single directional shadow system.
+ const localLights=Array.from({length:2},()=>{const l=new T.PointLight(0xffd5a1,0,6.5,2);l.castShadow=false;scene.add(l);return l;});
+ let lightMode=0,lastLightTime=null;
+ scene.userData.setMarketLightMode=(index)=>{lightMode=Math.max(0,Math.min(3,index|0));M.fixture.emissiveIntensity=[.75,.95,1.35,1.9][lightMode];M.lamp.emissiveIntensity=[.24,.40,1.10,1.85][lightMode];};
+ scene.userData.updateMarketLighting=(camera,seconds,quality=1)=>{
+  const p=camera.position||camera,dt=lastLightTime===null?1:Math.max(0,Math.min(.25,seconds-lastLightTime));lastLightTime=seconds;
+  const blend=1-Math.exp(-dt*9),active=rooms.map(r=>{
+   const dx=Math.max(0,Math.abs(p.x-r.x)-r.w),dz=Math.max(0,Math.abs(p.z-r.z)-r.d),dist=Math.hypot(dx,dz);
+   const height=1-Math.max(0,Math.min(1,(p.y-2.65)/.65));
+   return {r,weight:Math.max(0,1-dist/1.8)*height};
+  }).sort((a,b)=>b.weight-a.weight);
+  for(let i=0;i<localLights.length;i++){
+   const l=localLights[i],v=active[i],goal=(i===1&&quality===0)?0:v.weight*v.r.power*[.75,1,1.32,1.65][lightMode];
+   if(l.userData.room!==v.r){l.userData.room=v.r;l.position.set(v.r.x,2.52,v.r.z);l.color.setHex(v.r.color);l.intensity=0;}
+   l.intensity+=(goal-l.intensity)*blend;
+  }
+ };
+ scene.userData.setMarketLightMode(0);
+ // Baked-style soft contact patches below furniture, vehicles, planters and fountain.
+ // A single transparent mesh interpolates vertex alpha from core to edge; no textures or extra shadow maps.
+ const cp=[],cc=[],ci=[],segments=16;
+ function contact(x,y,w,d,b,opacity){
+  const base=cp.length/3,rx=w*.5+5,rz=d*.5+5;
+  cp.push(x/40,b/40,-y/40);cc.push(.075,.060,.045,opacity);
+  for(let ring=0;ring<2;ring++)for(let i=0;i<segments;i++){
+   const a=i*Math.PI*2/segments,k=ring===0?.65:1;cp.push((x+Math.cos(a)*rx*k)/40,b/40,-(y+Math.sin(a)*rz*k)/40);cc.push(.075,.060,.045,ring===0?opacity*.78:0);
+  }
+  for(let i=0;i<segments;i++){const j=(i+1)%segments,a=base+1+i,c=base+1+j,e=a+segments,f=c+segments;ci.push(base,a,c,a,e,f,a,f,c);}
+  lighting.contactPatches++;
+ }
+ for(const {q} of furnishings)contact(q.x,q.y,q.w,q.d,q.b+(q.b===120?.28:1.2),.21);
+ for(const q of S.filter(q=>['planter','truck','crate'].includes(q.k)))contact(q.x,q.y,q.w,q.d,1.2,.27);
+ contact(475,-120,145,145,1.25,.30);
+ const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(cp,3));cg.setAttribute('color',new T.Float32BufferAttribute(cc,4));cg.setIndex(ci);cg.computeVertexNormals();cg.computeBoundingSphere();
+ const cm=new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ const contacts=mesh(cg,cm,0,0,0);contacts.castShadow=false;contacts.receiveShadow=false;contacts.renderOrder=2;contacts.name='Market soft contact shadows';
+ // A local cubemap reflects actual nearby static scenery in the fountain. Sky remains the fallback.
+ // Capture lazily at most once per environment revision; never render the water into itself.
+ let reflection=null,probeDone=false;
+ scene.userData.invalidateMarketReflection=()=>{M.water.envMap=null;M.water.needsUpdate=true;reflection?.dispose();reflection=null;probeDone=false;};
+ scene.userData.updateMarketReflection=(renderer,camera,enabled=true)=>{
+  if(!enabled){if(reflection)scene.userData.invalidateMarketReflection();return false;}
+  if(probeDone||camera.position.distanceTo(new T.Vector3(cx,.9,cz))>16)return false;
+  probeDone=true;let rt,probe;const hidden=[],previous=renderer.getRenderTarget(),oldShadow=renderer.shadowMap.autoUpdate,oldUpdate=renderer.shadowMap.needsUpdate;
+  try{
+   rt=new T.WebGLCubeRenderTarget(128,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
+   probe=new T.CubeCamera(.08,145,rt);probe.position.set(cx,.95,cz);scene.add(probe);
+   scene.traverse(o=>{if(o.isMesh&&o.visible&&(o.material===M.water||o.material===dropMaterial||ripples.includes(o)||o===contacts)){hidden.push(o);o.visible=false;}});
+   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;probe.update(renderer,scene);
+   M.water.envMap=rt.texture;M.water.needsUpdate=true;reflection=rt;return true;
+  }catch(e){rt?.dispose();console.warn('Market local fountain reflection unavailable',e);return false;}
+  finally{for(const o of hidden)o.visible=true;if(probe)scene.remove(probe);renderer.setRenderTarget(previous);renderer.shadowMap.autoUpdate=oldShadow;renderer.shadowMap.needsUpdate=oldUpdate;}
+ };
+ scene.userData.marketLighting=lighting;
  // Batch opaque boxes to reduce draw calls while retaining exact separate collision meshes.
  let batches=new Map(),matrix=new T.Matrix4(),scale=new T.Vector3(),quat=new T.Quaternion();for(const o of draw){o.updateMatrixWorld(true);if(!batches.has(o.material))batches.set(o.material,[]);batches.get(o.material).push(o);}
  for(const [m,list] of batches){

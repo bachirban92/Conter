@@ -22,7 +22,7 @@ const compact=registry.validateMap(registry.compactPass);assert.equal(compact.no
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketStreets=streetStats'));
 assert.ok(files['compact-pass.js'].includes('const crossings=[-700,0,800]'));
 assert.ok(files['compact-pass.js'].includes('curbHeightMetres:.125'));
-assert.ok(files['map-registry.js'].includes('compact-pass.js?v=85'));
+assert.ok(files['map-registry.js'].includes('compact-pass.js?v=86'));
 
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketMasonry=masonry'));
 assert.ok(files['market-inspect.js'].includes('Limestone close-up'));
@@ -35,3 +35,7 @@ assert.equal(cp.nodes,cp.rawNodes);assert.equal(cp.spawns,13);
 
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketAtmosphere=atmosphere'));
 assert.ok(files['game.js'].includes('scene.userData.updateMarketAtmosphere?.(now/1000)'));
+
+assert.ok(files['compact-pass.js'].includes('scene.userData.marketLighting=lighting'));
+assert.ok(files['game.js'].includes('scene.userData.updateMarketLighting?.(camera,now/1000,quality)'));
+assert.ok(files['market-inspect.html'].includes('id="lighting"'));
