@@ -1,4 +1,4 @@
-// V89 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V90.1 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[];
 const ground=()=>0;
@@ -15,7 +15,7 @@ function house(name,x,y,w,d,style,roof=false){let k=style==='modern'?'plaster':'
  for(const sx of [-1,1])for(const sy of [-1,1])add(x+sx*(w/2+2),y+sy*(d/2-26),7,46,34,120,'stone');
  }
 }
-function stairs(x,y,axis,dir,n=10){stairsList.push({x,y,axis,dir,n});for(let i=0;i<n;i++){add(x+(axis==='x'?i*28*dir:0),y+(axis==='y'?i*28*dir:0),axis==='x'?28:100,axis==='y'?28:100,(i+1)*12,0,'stone',true);}}
+function stairs(x,y,axis,dir,n=10){const flight={x,y,axis,dir,n,steps:[]};stairsList.push(flight);for(let i=0;i<n;i++){flight.steps.push(add(x+(axis==='x'?i*28*dir:0),y+(axis==='y'?i*28*dir:0),axis==='x'?28:100,axis==='y'?28:100,(i+1)*12,0,'stone',true));}}
 house('South arcade',-700,-870,350,350,'old',true);
 stairs(-220,-870,'x',-1);add(-490,-870,58,100,120,0,'stone',true);
 house('Corner cafe',-700,-285,350,300,'modern');
@@ -23,7 +23,7 @@ house('Market hall',-675,360,400,340,'old',true);
 stairs(-180,360,'x',-1);add(-446,360,62,100,120,0,'stone',true);
 house('North courtyard',-680,925,400,350,'old');
 house('Restaurant arcade',700,440,420,420,'modern',true);
-stairs(185,440,'x',1);add(465,440,58,100,120,0,'stone',true);
+stairs(185,320,'x',1);add(465,320,58,100,120,0,'stone',true);
 house('Guest house',740,-910,350,340,'old');
 house('North workshops',700,1020,420,300,'modern');
 // Central square, service court, food-truck pockets. Ground remains at zero.
@@ -71,7 +71,7 @@ rawCount=nodes.length;let seen=new Set([0]),q=[0];for(let i=0;i<q.length;i++)for
 const spawns=[[-910,-1160],[130,-1190],[870,-1160],[-920,-510],[135,-460],[870,-420],[-890,100],[95,100],[885,205],[-920,780],[100,950],[850,795],[150,1200]].map(([x,y])=>[x,y,36]).filter(p=>free(p)&&!free([p[0],p[1],p[2]-1]));
 function assets(){let mapcells=[];for(let x=-1000;x<=1000;x+=80)for(let y=-1280;y<=1280;y+=80)if(surfaces(x,y).length)mapcells.push([x,y,false]);return {start:spawns[0],textures:[],groups:[],atlases:[],ladders:[],brushes:[],crouchBrushes:[],planes:'',clips:'',head:-1,crouchHead:-1,mapcells}}
 function build(T,scene){
- const walls=[],draw=[],M={},mat=(c,e={})=>new T.MeshStandardMaterial({color:c,roughness:.8,...e});
+ const walls=[],draw=[],modelSlots=[],M={},mat=(c,e={})=>new T.MeshStandardMaterial({color:c,roughness:.8,...e});
  Object.assign(M,{stone:mat(0xcbb89a),plaster:mat(0xe0d1b9),dark:mat(0x494a43),roof:mat(0xa35b3f),wood:mat(0x79533c),glass:mat(0x455b5a,{roughness:.28,metalness:.28}),metal:mat(0x3e4441,{metalness:.4}),pavers:mat(0xada294),road:mat(0x45494a),mark:mat(0xe8ddbe),planter:mat(0x9a8a70),leaf:mat(0x526d39),flower:mat(0x9f3f69),water:mat(0x518d9b,{roughness:.2,metalness:.18}),crate:mat(0x7c8066),truck:mat(0x777777),red:mat(0x9f3429),yellow:mat(0xe2ad39),teal:mat(0x4a827c),rubber:mat(0x242824),curb:mat(0xb5ada0,{roughness:.95}),gutter:mat(0x65615b),joint:mat(0x81796c),drain:mat(0x414747,{metalness:.45,roughness:.75}),drainSlot:mat(0x252927),patch:mat(0x3d4141),lamp:mat(0xffd69a,{emissive:0xffb564,emissiveIntensity:.45})});
  // The authored ashlar has its own neutral surface: avoid double mortar patterns from the wall photograph.
  M.ashlar=mat(0xffffff,{vertexColors:true,roughness:.92});M.mortar=mat(0xb8a990,{roughness:1});M.dressed=mat(0xc5b397,{roughness:.85});
@@ -89,6 +89,7 @@ function build(T,scene){
  function mesh(g,m,x,y,z,collision=false){if(photoSet.has(m)&&g.type==='BoxGeometry')meterUV(g);let o=new T.Mesh(g,m);o.position.set(x,y,z);o.receiveShadow=true;o.castShadow=true;scene.add(o);if(collision)walls.push(o);return o}
  function box(q,collision=false,visible=true){const o=mesh(new T.BoxGeometry(q.w/40,q.h/40,q.d/40),M[q.k],q.x/40,(q.b+q.h/2)/40,-q.y/40,collision);if(!visible){scene.remove(o);o.updateMatrixWorld(true)}else draw.push(o);return o}
  const part=(x,y,w,d,h,b,k)=>box({x,y,w,d,h,b,k});
+ const slot=(file,x,y,b,rotation=0,scale=null,fallback=[])=>modelSlots.push({file,position:[x/40,b/40,-y/40],rotation,scale,fallback});
  const roadX=y=>75*Math.sin(y/420)-25*Math.sin(y/180);
  const groundGeo=new T.PlaneGeometry(2*X/40,2*Y/40);{const uv=groundGeo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2*X/40,uv.getY(i)*2*Y/40);uv.needsUpdate=true;}let base=mesh(groundGeo,M.pavers,0,0,0,true);base.rotation.x=-Math.PI/2;
  // V82.3 — street reconstruction. These low visual features preserve the flat collision/nav baseline.
@@ -390,6 +391,54 @@ function build(T,scene){
    architecture.pergolas++;architecture.roofTerraces++;
   }
  }
+ // V90.1 — give the buildings addresses, functions and intentional circulation.
+ const buildingIdentity={'South arcade':['SOUTH ARCADE','SHADED MARKET WALK'],'Corner cafe':['CEDAR CAFE','COFFEE & BAKERY'],'Market hall':['SOUK EL JABAL','FRESH MARKET'],'North courtyard':['COURTYARD HOUSE','GUEST COURT'],'Restaurant arcade':['BEIT EL JABAL','RESTAURANT / ROOF TERRACE'],'Guest house':['DAR EL JABAL','GUEST HOUSE'],'North workshops':['ATELIER 07','REPAIR / SERVICE']};
+ const identityStats={buildings:7,signs:0,stairFlights:stairsList.length,modelSlots:0};
+ // Signs are real readable graphics; only browser builds need a canvas.
+ function sign(title,sub,x,y,b,rotation=0,w=2.35,h=.46){
+  let m=new T.MeshStandardMaterial({color:0x35463c,roughness:.75});
+  if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=768;c.height=160;const ctx=c.getContext('2d');ctx.fillStyle='#30443b';ctx.fillRect(0,0,768,160);ctx.strokeStyle='#cbb58e';ctx.lineWidth=5;ctx.strokeRect(8,8,752,144);ctx.fillStyle='#f5e9d1';ctx.textAlign='center';ctx.font='bold 55px Georgia';ctx.fillText(title,384,70,725);ctx.font='22px Arial';ctx.fillText(sub,384,113,725);const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;m.map=tx;m.color.setHex(0xffffff);}
+  const o=mesh(new T.PlaneGeometry(w,h),m,x/40,b/40,-y/40);o.rotation.y=rotation;o.castShadow=false;identityStats.signs++;
+ }
+ for(const q of buildings){
+  const [title,sub]=buildingIdentity[q.name],side=q.x<0?1:-1;
+  // street-facing facade and separate side entrance identification
+  sign(title,sub,q.x+side*(q.w/2+9),q.y,105,side*Math.PI/2);
+  sign(title,sub,q.x-q.w*.22,q.y-q.d/2-10,105,0);
+ }
+ const hero=buildings.find(q=>q.name==='Restaurant arcade');
+ // Existing 3m roof is the actual restaurant terrace; the stair now runs beside the main door.
+ // Dress each step with a contrasting nosing, and add sloped metal handrails on both sides.
+ M.stepEdge=mat(0xdac7a8,{roughness:.92});M.stairIron=mat(0x39423f,{metalness:.62,roughness:.48});
+ function rod(a,b,r,material){
+  const A=new T.Vector3(a[0]/40,a[2]/40,-a[1]/40),B=new T.Vector3(b[0]/40,b[2]/40,-b[1]/40),delta=B.clone().sub(A),mid=A.clone().add(B).multiplyScalar(.5);
+  const o=mesh(new T.CylinderGeometry(r/40,r/40,delta.length(),8),material,mid.x,mid.y,mid.z);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());return o;
+ }
+ for(const flight of stairsList){
+  const {x,y,dir,n}=flight;
+  for(let i=0;i<n;i++){const xx=x+i*28*dir,z=(i+1)*12;part(xx-dir*12,y,3,100,1,z,'stepEdge');}
+  for(const side of [-1,1]){
+   const yy=y+side*47;
+   for(let i=0;i<n;i+=2){const xx=x+i*28*dir,z=(i+1)*12;rod([xx,yy,z],[xx,yy,z+35],1.1,M.stairIron);}
+   rod([x-dir*12,yy,43],[x+(n-1)*28*dir+dir*12,yy,155],1.5,M.stairIron);
+   rod([x-dir*12,yy,24],[x+(n-1)*28*dir+dir*12,yy,136],.8,M.stairIron);
+  }
+ }
+ // Hero terrace: use imported glTF assets along the existing perimeter, leave access clear.
+ // The low original wall stays; the balustrade is a visible architectural destination, not a new collision.
+ for(let u=-3;u<=3;u++){
+  slot('terrace-rail.gltf',hero.x+u*40,hero.y-hero.d/2+5,154,0);
+  slot('terrace-rail.gltf',hero.x+u*40,hero.y+hero.d/2-5,154,0);
+ }
+ // The stair lands at x=494, y=320. Mark the landing and terrace entrance.
+ sign('ROOF TERRACE','DINING / UPPER LEVEL',hero.x-hero.w/2+5,320,192,-Math.PI/2,2.2,.43);
+ sign('BEIT EL JABAL','RESTAURANT & TERRACE',hero.x-hero.w/2-10,hero.y,105,-Math.PI/2,2.6,.49);
+ for(const side of [-1,1])slot('wall-lantern.gltf',hero.x-hero.w/2-13,hero.y+side*76,71,-Math.PI/2);
+ // Reuse the existing terrace table collision footprint, replacing its primitive visual.
+ for(const {kind,q} of furnishings)if(kind==='roofTable'&&Math.abs(q.x-hero.x)<hero.w/2&&Math.abs(q.y-hero.y)<hero.d/2){
+  slot('terrace-bistro.gltf',q.x,q.y,q.b,0,[.96,1,.96]);q.heroAsset=true;
+ }
+ identityStats.modelSlots=modelSlots.length;scene.userData.marketIdentity=identityStats;scene.userData.marketModelSlots=modelSlots;
  // V84: procedural vehicle and furniture kits, with batched repeated cylinders.
  const objects={trucks:0,wheels:0,interiors:buildings.length,furniture:furnishings.length,publicBenches:0,bins:0,roofFurniture:0,produceItems:0,crateDetails:0,lamps:0};
  const rounds=new Map();
@@ -432,6 +481,7 @@ function build(T,scene){
   }else if(kind==='bin'){
    P(0,0,w-2,d-2,h-3,0,'metal');P(0,0,w,d,3,h-3,'concrete');P(0,-d/2,w*.7,1,6,h-10,'frame');objects.bins++;
   }else if(kind==='table'||kind==='roofTable'){
+   if(q.heroAsset){const fallback=mesh(new T.BoxGeometry(w/40,3/40,d/40),M.wood,x/40,(b+h-2.5)/40,-y/40);const support=mesh(new T.BoxGeometry(.10,(h-4)/40,.10),M.wood,x/40,(b+(h-4)/2)/40,-y/40);const target=modelSlots.find(v=>v.file==='terrace-bistro.gltf');target.fallback=[fallback,support];continue;}
    for(const sx of [-1,1])for(const sy of [-1,1])P(sx*(w/2-5),sy*(d/2-5),4,4,h-4,0,'wood');
    P(0,0,w,d,3,h-4,'wood');P(0,0,12,8,.5,h-1,'paper');
   }else if(kind==='sofa'){

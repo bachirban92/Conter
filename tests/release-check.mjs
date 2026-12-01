@@ -1,7 +1,7 @@
 // Run with: node tests/release-check.mjs
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-const files=Object.fromEntries(['market-calibration.js','market-render.js','market-assets.js','market-inspect.js','compact-pass.js','mountain-pass.js','cedar-photo.js','cedar-art.js','cedar-lighting.js','cedar-ridge.js','map-registry.js','game.js','bootstrap.js','multiplayer.js','index.html','maps.html'].map(p=>[p,readFileSync(new URL('../'+p,import.meta.url),'utf8')]));
+const files=Object.fromEntries(['market-models.js','market-calibration.js','market-render.js','market-assets.js','market-inspect.js','compact-pass.js','mountain-pass.js','cedar-photo.js','cedar-art.js','cedar-lighting.js','cedar-ridge.js','map-registry.js','game.js','bootstrap.js','multiplayer.js','index.html','maps.html'].map(p=>[p,readFileSync(new URL('../'+p,import.meta.url),'utf8')]));
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
 for(const p of Object.keys(files).filter(p=>p.endsWith('.js')))new AsyncFunction(files[p].replace(/^import .*$/gm,'').replace(/^export /gm,'').replaceAll('import.meta.url',"'https://example.invalid/script.js'"));
 const registry=new Function(files['compact-pass.js'].replace(/^export /gm,'')+'\n'+files['mountain-pass.js'].replace(/^export /gm,'')+'\n'+files['cedar-ridge.js'].replace(/^export /gm,'')+'\n'+files['map-registry.js'].replace(/^import .*$/gm,'').replace(/^export /gm,'')+';return {assault,beirut,cedarRidge,mountainPass,compactPass,selectMap,validateMap};')();
@@ -22,7 +22,7 @@ const compact=registry.validateMap(registry.compactPass);assert.equal(compact.no
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketStreets=streetStats'));
 assert.ok(files['compact-pass.js'].includes('const crossings=[-700,0,800]'));
 assert.ok(files['compact-pass.js'].includes('curbHeightMetres:.125'));
-assert.ok(files['map-registry.js'].includes('compact-pass.js?v=89'));
+assert.ok(files['map-registry.js'].includes('compact-pass.js?v=90.1'));
 
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketMasonry=masonry'));
 assert.ok(files['market-inspect.js'].includes('Limestone close-up'));
@@ -51,3 +51,7 @@ assert.ok(files['game.js'].includes('scene.userData.updateMarketLOD(camera,now/1
 assert.ok(files['market-inspect.html'].includes('id="diagnostics"'));
 assert.ok(files['game.js'].includes('calibrateMarket(districtWorld,renderer,districtAmbient,districtSun,index)'));
 assert.ok(files['compact-pass.js'].includes('stone:[M.stone,M.planter]'));
+
+assert.ok(files['compact-pass.js'].includes("stairs(185,320,'x',1)"));
+assert.ok(files['compact-pass.js'].includes('scene.userData.marketModelSlots=modelSlots'));
+assert.ok(files['market-models.js'].includes('GLTFLoader'));
