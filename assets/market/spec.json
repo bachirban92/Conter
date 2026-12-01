@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "license": "CC0",
+  "maxBytes": 18000000,
+  "materials": {
+    "stone": {
+      "asset": "stone_wall_02",
+      "meters": 2
+    },
+    "road": {
+      "asset": "aerial_asphalt_01",
+      "meters": 30
+    },
+    "pavers": {
+      "asset": "stone_floor",
+      "meters": 1.8
+    },
+    "roof": {
+      "asset": "roof_tiles_14",
+      "meters": 2
+    },
+    "wood": {
+      "asset": "brown_planks_09",
+      "meters": 2
+    }
+  },
+  "maps": [
+    "diff",
+    "nor_gl",
+    "rough"
+  ]
+}
