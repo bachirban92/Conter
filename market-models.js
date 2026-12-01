@@ -17,9 +17,10 @@ export async function loadMarketModels(T,scene,onStatus=()=>{}){
  await Promise.all(slots.map(async slot=>{
   let model=null,professional=false,file=slot.file;
   if(slot.external){
-   const entry=manifest?.assets?.[slot.external],expected='external/'+slot.external+'/model.gltf';
+   const selected=manifest?.assets?.[slot.external]?slot.external:slot.alternateExternal||slot.external;
+   const entry=manifest?.assets?.[selected],expected='external/'+selected+'/model.gltf';
    if(entry?.path===expected&&entry.license==='CC0'){
-    try{model=(await get(expected)).scene.clone(true);fitMarketModel(T,model,slot.fit);professional=true;file=expected;}catch(e){model=null;report.errors.push(slot.external+': '+String(e.message||e));}
+    try{model=(await get(expected)).scene.clone(true);fitMarketModel(T,model,selected===slot.external?slot.fit:[.26,.25,.26]);professional=true;file=expected;}catch(e){model=null;report.errors.push(slot.external+': '+String(e.message||e));}
    }
   }
   try{

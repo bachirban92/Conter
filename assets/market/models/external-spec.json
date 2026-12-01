@@ -21,6 +21,13 @@
       "license": "CC0",
       "resolution": "1k",
       "maxBytes": 5000000
+    },
+    {
+      "id": "potted_plant_01",
+      "author": "Rico Cilliers",
+      "license": "CC0",
+      "resolution": "1k",
+      "maxBytes": 12000000
     }
   ]
 }

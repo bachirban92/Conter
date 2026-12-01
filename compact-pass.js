@@ -1,4 +1,4 @@
-// V94 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V95 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],rearLadders=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[];
 const ground=()=>0;
@@ -762,17 +762,24 @@ function build(T,scene){
  for(const {g,m,items} of rounds.values()){const inst=new T.InstancedMesh(g,m,items.length);items.forEach((a,i)=>inst.setMatrixAt(i,a));inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.castShadow=true;inst.receiveShadow=true;scene.add(inst);}
  scene.userData.marketObjects=objects;
  // V85 — planted streets, individual olive leaves, flowering vines and layered scenery.
- const atmosphere={trees:0,planters:0,leafInstances:0,flowerInstances:0,branchInstances:0,vines:0,mountainLayers:0,fountainDroplets:0};
+ const atmosphere={trees:0,planters:0,leafInstances:0,flowerInstances:0,branchInstances:0,vines:0,mountainLayers:0,fountainDroplets:0,terraceTroughs:0,windowTroughs:0,canopyClusters:0,professionalPlantSlots:0};
  // Seeded generation gives identical vegetation in every client, without external downloads.
  let seed=85061;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  const V=(x,y,z)=>new T.Vector3(x/40,z/40,-y/40);
  const leafGeometry=new T.BufferGeometry();
- leafGeometry.setAttribute('position',new T.Float32BufferAttribute([0,-.5,0,-.21,0,0,0,.5,0,.21,0,0,0,0,.09],3));
- leafGeometry.setIndex([0,1,4,1,2,4,2,3,4,3,0,4]);leafGeometry.computeVertexNormals();
+ leafGeometry.setAttribute('position',new T.Float32BufferAttribute([0,-.5,0,-.18,-.26,.025,-.27,.02,0,-.17,.30,.035,0,.5,.015,.17,.30,.035,.27,.02,0,.18,-.26,.025,0,0,.09],3));
+ leafGeometry.setIndex([0,1,8,1,2,8,2,3,8,3,4,8,4,5,8,5,6,8,6,7,8,7,0,8]);leafGeometry.computeVertexNormals();
  const blossomGeometry=new T.BufferGeometry(),bp=[],bi=[];
  for(let petal=0;petal<3;petal++){const a=petal*Math.PI*2/3,o=bp.length/3;bp.push(0,0,0,Math.cos(a-.48)*.46,Math.sin(a-.48)*.46,.03,Math.cos(a)*.66,Math.sin(a)*.66,.12,Math.cos(a+.48)*.46,Math.sin(a+.48)*.46,.03);bi.push(o,o+1,o+2,o,o+2,o+3);}
  blossomGeometry.setAttribute('position',new T.Float32BufferAttribute(bp,3));blossomGeometry.setIndex(bi);blossomGeometry.computeVertexNormals();
- const leafMat=mat(0xffffff,{side:T.DoubleSide,roughness:.95}),flowerMat=mat(0xffffff,{side:T.DoubleSide,roughness:.87}),barkMat=mat(0xffffff,{roughness:1});
+ const leafMat=mat(0xffffff,{side:T.DoubleSide,roughness:.83,emissive:0x26301a,emissiveIntensity:.12}),flowerMat=mat(0xffffff,{side:T.DoubleSide,roughness:.82,emissive:0x3a1222,emissiveIntensity:.12}),barkMat=mat(0xffffff,{roughness:1});
+ // Small irregular leafy sprigs provide a persistent silhouette, even at reduced leaf LOD.
+ const sprigGeo=new T.BufferGeometry(),sp=[],si=[];
+ for(let k=0;k<5;k++){const a=k*2.399963,dx=Math.cos(a),dz=Math.sin(a),base=sp.length/3,cy=(k-2)*.09;
+  sp.push(0,cy,0,dx*.24-dz*.17,cy+.13,dz*.24+dx*.17,dx*.51,cy+.21,dz*.51,dx*.24+dz*.17,cy+.13,dz*.24-dx*.17);
+  si.push(base,base+1,base+2,base,base+2,base+3);
+ }sprigGeo.setAttribute('position',new T.Float32BufferAttribute(sp,3));sprigGeo.setIndex(si);sprigGeo.computeVertexNormals();
+ const sprigMat=mat(0xffffff,{side:T.DoubleSide,roughness:.92,emissive:0x1e2817,emissiveIntensity:.16}),sprigData=[];
  const leafData=[],flowerData=[],branchData=[];
  function plantInstance(data,p,size,color,width=1){
   const rot=new T.Quaternion().setFromEuler(new T.Euler(rnd()*Math.PI,rnd()*Math.PI*2,rnd()*Math.PI*2));
@@ -789,7 +796,13 @@ function build(T,scene){
    const p=center.clone().add(new T.Vector3(rx*r*v*Math.cos(a),ry*r*z,rz*r*v*Math.sin(a)));
    plantInstance(leafData,p,size*(.7+rnd()*.65),palette[Math.floor(rnd()*palette.length)],width);}
  }
- const olive=[0x74836a,0x909d80,0x52684e,0xa5af91,0x697c5e],green=[0x46623b,0x65794b,0x83935b,0x506b43],pink=[0xc12d77,0xdb508e,0xe480ae,0x9d2863];
+ const olive=[0x657b51,0x9ca883,0x526b46,0xb0b99b,0x778f5c],green=[0x365a29,0x587c3e,0x78934e,0x4b7135],pink=[0xb51b62,0xd93280,0xf07eb4,0x9d1757,0xe75195],creamFlowers=[0xf0dfba,0xfaf1d7,0xd7bd91],redFlowers=[0xc63f36,0xe3684e,0x9e302e];
+ function flowerCluster(p,rx,ry,rz,n,palette,size=.16){
+  for(let j=0;j<n;j++){const a=rnd()*Math.PI*2,t=rnd()*2-1,r=Math.cbrt(rnd()),v=Math.sqrt(1-t*t);plantInstance(flowerData,p.clone().add(new T.Vector3(rx*r*v*Math.cos(a),ry*r*t,rz*r*v*Math.sin(a))),size*(.75+rnd()*.6),palette[Math.floor(rnd()*palette.length)]);}
+ }
+ function sprigs(p,rx,ry,rz,n,palette,size){
+  for(let i=0;i<n;i++){const a=rnd()*Math.PI*2,t=rnd()*2-1,r=Math.cbrt(rnd()),v=Math.sqrt(1-t*t);plantInstance(sprigData,p.clone().add(new T.Vector3(rx*r*v*Math.cos(a),ry*r*t,rz*r*v*Math.sin(a))),size*(.65+rnd()*.6),palette[Math.floor(rnd()*palette.length)]);}
+ }
  for(const [i,q] of S.filter(q=>q.k==='planter').entries()){
   atmosphere.planters++;
   // Soil cap inside the original concrete planter, with a visible rim.
@@ -797,31 +810,67 @@ function build(T,scene){
   part(q.x,q.y,q.w-6,q.d-6,.6,q.h+.1,'soil');
   for(let k=0;k<4;k++){
    const p=V(q.x+(k-1.5)*q.w*.22,q.y+(rnd()-.5)*q.d*.35,q.h+6);
-   foliage(p,.23,.20,.20,42,green,.14,1.5);
-   for(let j=0;j<11;j++)plantInstance(flowerData,p.clone().add(new T.Vector3((rnd()-.5)*.35,rnd()*.23,(rnd()-.5)*.35)),.13+rnd()*.06,pink[Math.floor(rnd()*pink.length)]);
+   foliage(p,.28,.24,.24,65,green,.16,1.35);sprigs(p,.26,.18,.22,12,green,.32);
+   flowerCluster(p.clone().add(new T.Vector3(0,.13,0)),.25,.18,.22,24,i%3===0?creamFlowers:i%3===1?pink:redFlowers,.17);
   }
   // Trunks remain inside solid planter footprints; crowns begin above head height.
   if(i===2||i===5)continue;
-  const root=V(q.x,q.y,q.h),fork=V(q.x+4,q.y-3,q.h+57),top=V(q.x-3,q.y+2,q.h+99);
-  branch(root,fork,.105,0x776951);branch(fork,top,.076,0x8a7961);
-  for(let k=0;k<7;k++){const angle=k*Math.PI*2/7+rnd()*.3,rr=.48+rnd()*.30;
-   const tip=top.clone().add(new T.Vector3(Math.cos(angle)*rr,.15+rnd()*.62,Math.sin(angle)*rr));
-   branch(fork.clone().lerp(top,.30+rnd()*.35),tip,.034,0x8b7b62);
-   foliage(tip,.47,.38,.43,86,olive,.18,.85);
+  // Gnarled olive trunks with asymmetric forks and secondary branches.
+  const root=V(q.x,q.y,q.h),fork=V(q.x+6,q.y-4,q.h+45),top=V(q.x-5,q.y+4,q.h+79);
+  branch(root,fork,.155,0x71634c);branch(root.clone().lerp(fork,.35),fork.clone().add(new T.Vector3(-.08,.05,.05)),.10,0x8e7b5e);
+  branch(fork,top,.10,0x89745a);
+  for(let k=0;k<8;k++){const angle=k*Math.PI*2/8+rnd()*.35,rr=.60+rnd()*.27;
+   const tip=top.clone().add(new T.Vector3(Math.cos(angle)*rr,.42+rnd()*.48,Math.sin(angle)*rr));
+   const joint=fork.clone().lerp(top,.32+rnd()*.44);
+   branch(joint,tip,.043,0x8b7b62);
+   for(let n=0;n<2;n++){
+    const twig=tip.clone().add(new T.Vector3((rnd()-.5)*.46,.14+rnd()*.25,(rnd()-.5)*.44));
+    branch(joint.clone().lerp(tip,.70),twig,.016,0x8a7658);
+   }
+   foliage(tip,.64,.43,.58,135,olive,.19,.84);
+   sprigs(tip,.61,.38,.54,26,olive,.58);atmosphere.canopyClusters++;
   }
+  foliage(top.clone().add(new T.Vector3(0,.75,0)),.58,.41,.58,130,olive,.19,.84);
+  sprigs(top.clone().add(new T.Vector3(0,.75,0)),.56,.37,.56,25,olive,.58);atmosphere.canopyClusters++;
   atmosphere.trees++;
  }
- // Façade bougainvillea, placed beside rather than across door or window openings.
+ // Climbing bougainvillea stays on facade corners, outside the entrance and rear ladder paths.
  for(const q of buildings.filter(b=>b.style==='old')){
-  const side=q.x<0?1:-1,plane=q.y+side*(q.d/2+9),xx=q.x-q.w*.43;
-  const root=V(xx,plane,10),top=V(xx+5,plane,104);
-  branch(root,top,.022,0x6a543d);
-  for(let k=0;k<7;k++){
-   const p=V(xx+Math.sin(k*1.7)*8,plane+side*2,35+k*11);
-   foliage(p,.18,.23,.10,36,green,.13,1.35);
-   for(let j=0;j<22;j++)plantInstance(flowerData,p.clone().add(new T.Vector3((rnd()-.5)*.36,(rnd()-.5)*.40,(rnd()-.5)*.17)),.14+rnd()*.055,pink[Math.floor(rnd()*pink.length)]);
+  const plane=q.y-q.d/2-9,xx=q.x+q.w*.43,root=V(xx,plane,9),top=V(xx-3,plane,111);
+  branch(root,top,.025,0x6a543d);
+  for(let k=0;k<9;k++){
+   const p=V(xx+Math.sin(k*1.7)*7,plane-3,26+k*10);
+   foliage(p,.22,.24,.13,45,green,.16,1.2);sprigs(p,.22,.22,.11,10,green,.34);
+   flowerCluster(p,.21,.22,.12,32,pink,.18);
   }
   atmosphere.vines++;
+ }
+ // Roof parapet planters on the street-facing sides: never the rear ladder opening.
+ for(const q of buildings.filter(b=>b.roof)){
+  const side=q.x<0?1:-1,xx=q.x+side*(q.w/2+1);
+  for(const offset of [-q.d*.32,q.d*.32]){
+   const yy=q.y+offset;
+   part(xx,yy,11,46,8,154,'planter');part(xx,yy,8,42,.4,162,'soil');
+   for(let k=0;k<4;k++){
+    const p=V(xx+side*2,yy+(k-1.5)*10,165);
+    foliage(p,.18,.17,.24,36,green,.15,1.3);sprigs(p,.16,.16,.22,8,green,.29);flowerCluster(p,.16,.16,.22,23,pink,.17);
+   }
+   // Cascading stems are on the outside of the guard, not in the walking surface.
+   for(let k=0;k<5;k++){
+    const p=V(xx+side*7,yy+Math.sin(k*1.5)*10,159-k*6);
+    foliage(p,.13,.18,.18,25,green,.14,1.3);flowerCluster(p,.13,.18,.18,20,pink,.16);
+   }
+   atmosphere.terraceTroughs++;
+  }
+ }
+ // Dress the existing window boxes of courtyard and guesthouse, keeping flowers below glazing.
+ for(const q of buildings.filter(b=>b.design?.type==='guest'||b.design?.type==='court')){
+  const side=q.side,xx=q.x+side*(q.w/2+14);
+  for(const [u,w,sill] of q.design.front){if(!sill)continue;
+   for(let k=0;k<3;k++){const p=V(xx,q.y+u+(k-1)*w*.26,sill+3);
+    foliage(p,.14,.12,.18,30,green,.13,1.3);sprigs(p,.14,.12,.18,7,green,.26);flowerCluster(p,.14,.12,.18,21,redFlowers,.15);}
+   atmosphere.windowTroughs++;
+  }
  }
  // V88 — spatially grouped foliage. Stable shuffled instance prefixes implement distance LOD.
  const vegetationGroups=[];
@@ -839,9 +888,10 @@ function build(T,scene){
   }
  }
  instances(new T.CylinderGeometry(.65,1,1,8),barkMat,branchData,'Market olive trunks and branches',true);
+ foliageGroups(sprigGeo,sprigMat,sprigData,'Market persistent canopy sprigs','sprig');
  foliageGroups(leafGeometry,leafMat,leafData,'Market olive and vine leaves','leaf');
  foliageGroups(blossomGeometry,flowerMat,flowerData,'Market flowering plants','flower');
- atmosphere.leafInstances=leafData.length;atmosphere.flowerInstances=flowerData.length;atmosphere.branchInstances=branchData.length;
+ atmosphere.sprigInstances=sprigData.length;atmosphere.leafInstances=leafData.length;atmosphere.flowerInstances=flowerData.length;atmosphere.branchInstances=branchData.length;
  // Fountain: circular water surface on the existing basin, concentric rim and animated droplets.
  const cx=475/40,cz=120/40;
  const fountainStone=mat(0xc1b299,{roughness:.83});
@@ -887,6 +937,10 @@ function build(T,scene){
  for(const q of S.filter(q=>q.k==='planter'&&q.x>0)){
  const x=q.x-q.w*.29,y=q.y;const pot=mesh(new T.CylinderGeometry(.115,.075,.20,12),M.roof,x/40,(q.h+4)/40,-y/40);
  slot(null,x,y,q.h,0,null,[pot]);Object.assign(modelSlots.at(-1),{external:'planter_pot_clay',fit:[.26,.25,.26]});
+ }
+ // Source model requests on three existing planter footprints; existing clay pots remain the fallback.
+ for(const [i,v] of modelSlots.filter(v=>v.external==='planter_pot_clay').entries())if(i%2===0){
+  v.external='potted_plant_01';v.fit=[.42,.64,.42];v.alternateExternal='planter_pot_clay';atmosphere.professionalPlantSlots++;
  }
  identityStats.modelSlots=modelSlots.length;
  // V83 — varied surrounding town blocks. These are scenery behind the existing perimeter collision.
@@ -1002,7 +1056,7 @@ function build(T,scene){
  };
  scene.userData.marketLighting=lighting;
  // V88 — spatial batching for large groups. Small material groups remain combined.
- const optimization={materialGroups:0,spatialBatches:0,mergedBatches:0,instancedBatches:0,vegetationGroups:vegetationGroups.length,disposedSourceGeometries:0,foliageTotal:leafData.length+flowerData.length,foliageActive:leafData.length+flowerData.length};
+ const optimization={materialGroups:0,spatialBatches:0,mergedBatches:0,instancedBatches:0,vegetationGroups:vegetationGroups.length,disposedSourceGeometries:0,foliageTotal:leafData.length+flowerData.length+sprigData.length,foliageActive:leafData.length+flowerData.length+sprigData.length};
  const collisionSet=new Set(walls);
  let byMaterial=new Map(),matrix=new T.Matrix4(),scale=new T.Vector3(),quat=new T.Quaternion();
  for(const o of draw){o.updateMatrixWorld(true);if(!byMaterial.has(o.material))byMaterial.set(o.material,[]);byMaterial.get(o.material).push(o);}
@@ -1040,8 +1094,8 @@ function build(T,scene){
    const {o,total,kind}=group,b=o.boundingSphere;
    const distance=Math.max(0,p.distanceTo(b.center)-b.radius);
    const near=quality>=2?15:quality===1?11:8,mid=quality>=2?30:quality===1?23:16;
-   const ratio=distance<near?1:distance<mid?.65:kind==='leaf'?.34:.24;
-   const boost=renderScale<.9?.72:1;
+   const ratio=kind==='sprig'?(distance<near?1:distance<mid?.88:.66):distance<near?1:distance<mid?.55:kind==='leaf'?.24:.20;
+   const boost=renderScale<.9?(kind==='sprig'?.85:.65):1;
    const count=Math.max(1,Math.round(total*ratio*boost));
    o.count=count;active+=count;
   }
