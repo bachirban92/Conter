@@ -1,10 +1,10 @@
-import {loadMarketModels} from './market-models.js?v=95';
-import {calibrateMarket,marketDiagnostic} from './market-calibration.js?v=95';
-import {createMarketRenderer} from './market-render.js?v=95';
+import {loadMarketModels} from './market-models.js?v=96';
+import {calibrateMarket,marketDiagnostic} from './market-calibration.js?v=96';
+import {createMarketRenderer} from './market-render.js?v=96';
 import * as T from './vendor/three.module.min.js';
-import {compactPass} from './compact-pass.js?v=95';
+import {compactPass} from './compact-pass.js?v=96';
 import {makeCedarSky,cedarAtmospheres} from './cedar-lighting.js?v=77';
-import {loadMarketAssets,applyMarketMaterials,showMarketPhotos} from './market-assets.js?v=95';
+import {loadMarketAssets,applyMarketMaterials,showMarketPhotos} from './market-assets.js?v=96';
 const $=id=>document.getElementById(id);
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.AgXToneMapping;renderer.toneMappingExposure=1.1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -17,7 +17,7 @@ const views=[{name:'01 · Street',p:[2,1.65,24],t:[-2,2,-9]},{name:'02 · Founta
 views.push({name:'06 · Limestone close-up',p:[-12.6,1.65,18],t:[-15.5,1.65,21.7]},{name:'07 · Stone arch',p:[2,1.65,-23],t:[0,2.7,-28.5]});
 views.push({name:'08 · Market hall shopfront',p:[-12.2,1.65,-2.3],t:[-16.7,1.8,-5]},{name:'09 · Restaurant roof terrace',p:[12.4,5.1,-10.8],t:[17.5,4.2,-13]},{name:'10 · Enclosing town facades',p:[20,2,-20],t:[28,4,-24]});
 views.push({name:'11 · Cafe interior',p:[-17.5,1.6,7.1],t:[-19.8,1.1,9.2]},{name:'12 · Food truck detail',p:[-5.3,1.6,14.5],t:[-8.75,1.4,14.1]},{name:'13 · Market hall interior',p:[-16.8,1.6,-9],t:[-19.5,1.1,-12]});
-views.push({name:'14 · Olive planters',p:[5.5,1.6,8.9],t:[6.9,2.6,9]},{name:'15 · Fountain water',p:[8.6,1.8,3],t:[11.9,1.4,3]},{name:'16 · Mountain skyline',p:[8,11,22],t:[-3,8,-46]});
+views.push({name:'14 · Olive planters',p:[5.5,1.6,8.9],t:[6.9,2.6,9]},{name:'15 · Fountain water',p:[8.6,1.8,3],t:[11.9,1.4,3]},{name:'16 · Urban skyline',p:[8,11,22],t:[-3,8,-46]});
 views.push({name:'17 · Interior lighting',p:[-17.5,1.65,7.1],t:[-19.8,1.7,9.2]},{name:'18 · Fountain reflections',p:[9.7,1.55,3.3],t:[11.9,.78,3]});
 views.push({name:'19 · Benchmark — restaurant exterior',p:[5.8,1.75,-3.4],t:[16.3,2.0,-8.6]},{name:'20 · Benchmark — plaza composition',p:[7.5,8.2,14.5],t:[9.2,1.2,-4.8]});
 views.push({name:'21 · Restaurant stair & entrance',p:[5.3,1.75,-10.7],t:[15.4,2.2,-9.6]},{name:'22 · Beit el Jabal roof terrace',p:[13.5,4.8,-8.2],t:[18.1,3.9,-11.5]});
@@ -26,6 +26,7 @@ views.push({name:'26 · Cedar Cafe storefront',p:[-8,1.7,8],t:[-13,2,7.1]},{name
 views.push({name:'32 · V93 Fountain square',p:[5.7,2.1,8.6],t:[12.4,1.1,3]},{name:'33 · V93 Cafe forecourt',p:[-5.4,1.8,6.5],t:[-12,1.4,6.2]},{name:'34 · V93 Urban overview',p:[2,16,14],t:[0,0,-6]},{name:'35 · V93 Market approach',p:[-3,1.8,-7],t:[-11,1.8,-9]});
 views.push({name:'36 · V94 Jabal Grill truck',p:[-4.7,1.6,12],t:[-8.75,1.2,14.1]},{name:'37 · V94 Lemon & Zaatar truck',p:[-4.5,1.7,-5.8],t:[-9.1,1.3,-2.6]},{name:'38 · V94 Cedar Coffee truck',p:[7.7,1.7,-18],t:[12.5,1.3,-19.1]},{name:'39 · V94 Rear roof ladder',p:[24.3,1.8,-7.5],t:[22.75,2.2,-9]});
 views.push({name:'40 · V95 Olive trees and flowering square',p:[7.2,1.9,9.8],t:[14.5,2.9,4.5]},{name:'41 · V95 Restaurant flower terraces',p:[7.5,3.1,-10.5],t:[14,4.2,-11]},{name:'42 · V95 Guesthouse flower boxes',p:[8.8,1.8,22.6],t:[14,2.4,22.7]});
+views.push({name:'43 · V96 Urban enclosure',p:[9,5.5,6],t:[-15,4,-14]},{name:'44 · V96 Restaurant entrance',p:[8.2,1.7,-11],t:[12.25,1.45,-11]},{name:'45 · V96 Cafe doorway',p:[-9,1.7,9.1],t:[-13.1,1.45,9.1]});
 let benchmarkRunning=false,benchmarkGeneration=0;
 let current=0,drag=null,yaw=0,pitch=0,sampleScene=null,sampleCamera=null;const target=new T.Vector3();
 function choose(i){sampleScene=null;sampleCamera=null;$('sample').textContent='Material swatches';current=i;const v=views[i];camera.position.set(...v.p);target.set(...v.t);camera.lookAt(target);camera.rotation.order='YXZ';yaw=camera.rotation.y;pitch=camera.rotation.x;$('view').value=String(i);render();}
@@ -60,7 +61,7 @@ $('renderQuality').onchange=e=>{fxQuality=Number(e.target.value);scene.userData.
   requestAnimationFrame(step);
  };
  $('view').onchange=e=>choose(Number(e.target.value));$('reset').onclick=()=>choose(current);
-$('capture').onclick=()=>{render();renderer.domElement.toBlob(b=>{if(!b)return;let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='market-v95-view-'+(current+1)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png')};
+$('capture').onclick=()=>{render();renderer.domElement.toBlob(b=>{if(!b)return;let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='market-v96-view-'+(current+1)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png')};
 const cv=renderer.domElement;cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!drag||sampleScene)return;yaw-=(e.clientX-drag[0])*.004;pitch=Math.max(-1.55,Math.min(1.5,pitch-(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY];camera.rotation.set(pitch,yaw,0,'YXZ');render()});for(const type of ['pointerup','pointercancel'])cv.addEventListener(type,()=>drag=null);
 $('diagnostics').onclick=()=>{const out=$('diagnosticResult');out.hidden=!out.hidden;const d=marketDiagnostic(scene,renderer,marketFX,fxQuality,renderer.getPixelRatio());window.marketDiagnostics=d;out.textContent=JSON.stringify(d,null,2);};
 window.addEventListener('resize',resize);const requestedView=Number(new URL(location.href).searchParams.get('view')||1);choose(Math.max(0,Math.min(views.length-1,requestedView-1)));resize();

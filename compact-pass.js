@@ -1,11 +1,11 @@
-// V95 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V96 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
-const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],rearLadders=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[];
+const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],rearLadders=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[],entrances=[];
 const ground=()=>0;
 const add=(x,y,w,d,h,b=0,k='stone',walk=false)=>{const q={x,y,w,d,h,b,k,walk};S.push(q);return q};
 const art=(x,y,w,d,h,b,k)=>A.push({x,y,w,d,h,b,k});
 function wall(x,y,len,axis,b,h,k,gaps=[]){let cursor=-len/2;const seg=(a,c,z,hh)=>{if(c>a&&hh>0){const q=add(x+(axis==='x'?(a+c)/2:0),y+(axis==='y'?(a+c)/2:0),axis==='x'?c-a:12,axis==='y'?c-a:12,hh,b+z,k);if(k==='stone')masonryWalls.push({q,axis,origin:axis==='x'?x:y});}};
- for(const [u,w,lo,hi] of gaps.sort((a,b)=>a[0]-b[0])){seg(cursor,u-w/2,0,h);seg(u-w/2,u+w/2,0,lo);seg(u-w/2,u+w/2,hi,h-hi);cursor=u+w/2}seg(cursor,len/2,0,h);}
+ for(const [u,w,lo,hi] of gaps.sort((a,b)=>a[0]-b[0])){if(lo===0&&hi>=90)entrances.push({x,y,axis,u:(axis==='x'?x:y)+u,w,h:hi,building:buildings.at(-1)?.name});seg(cursor,u-w/2,0,h);seg(u-w/2,u+w/2,0,lo);seg(u-w/2,u+w/2,hi,h-hi);cursor=u+w/2}seg(cursor,len/2,0,h);}
 const door=(u=0,w=104)=>[u,w,0,96],window=(u=0,w=64)=>[u,w,44,94];
 // V92: the six remaining buildings have distinct floor plans and street openings.
 const districtDesign={
@@ -48,6 +48,7 @@ function restaurant(){
  wall(x,y+d/2,w,'x',0,h,k,[door(w*.22),window(-w*.22,88)]);
  wall(x+w/2,y,d,'y',0,h,k,[door()]);
  // West facade: actual segmented arched openings. The two outer bays have glazed sills.
+ entrances.push({x:x-w/2,y,axis:'y',u:y,w:106,h:94,building:name,arched:true});
  const plane=x-w/2,bays=[{u:-130,r:35,spring:65,sill:24},{u:0,r:53,spring:55,sill:0},{u:130,r:35,spring:65,sill:24}];
  let cursor=-d/2;
  function solid(a,b,z,hh){if(b-a>.01&&hh>.01){const q=add(plane,y+(a+b)/2,12,b-a,hh,z,k);masonryWalls.push({q,axis:'y',origin:y});}}
@@ -597,6 +598,37 @@ function build(T,scene){
  }
  for(const yy of [250,290,330,370,410,450,490,530,570,610,630]){slot('terrace-rail.gltf',west-2,yy,129,Math.PI/2);heroStats.railSlots++;}
  scene.userData.marketHero=heroStats;
+ // V96: purposeful entrances with open door leaves, reveals, thresholds and hardware.
+ const entranceStats={openings:entrances.length,doors:0,leaves:0,rollerBays:0,thresholds:0,urbanBackground:0,perimeterBays:0};
+ M.doorOak=mat(0x775438,{roughness:.76});M.doorGreen=mat(0x425b4b,{roughness:.78});M.doorBlue=mat(0x4c626c,{roughness:.78});M.doorMetal=mat(0x555954,{metalness:.35,roughness:.63});M.doorInset=mat(0x3e3025,{roughness:.85});
+ for(const e of entrances){
+  const q=buildings.find(b=>b.name===e.building);if(!q)continue;
+  const plane=e.axis==='x'?e.y:e.x,center=e.axis==='x'?q.y:q.x,side=plane<center?-1:1;
+  const F=(u,b,w,h,depth,n,k)=>facadePart(e.axis,side,plane,u,b,w,h,depth,n,k);
+  const w=e.w,u=e.u,h=e.arched?55:Math.min(94,e.h),type=q.design?.type||'restaurant';
+  // Thin flush threshold and frame; no crossbar across the arched main opening.
+  F(u,0,w-1,.12,15,0,'heroLimestone');entranceStats.thresholds++;
+  for(const a of [-1,1]){F(u+a*(w/2+1.2),0,3,h,13,0,'doorOak');F(u+a*(w/2+2),0,3,h,3,7,'dressed');}
+  if(!e.arched)F(u,h-1,w+5,3,13,0,'doorOak');
+  if(type==='workshop'&&w>120){entranceStats.rollerBays++;continue;}
+  // Open leaves park flat to either side of the doorway. Their visible geometry never overlaps the opening.
+  const leafW=Math.min(w*.45,44),leafH=h-3,wood=type==='guest'||type==='cafe'?'doorGreen':type==='court'?'doorBlue':type==='workshop'?'doorMetal':'doorOak';
+  for(const a of [-1,1]){
+   const c=u+a*(w/2+leafW/2+2);
+   F(c,2,leafW,leafH,2.4,9,wood);
+   for(const v of [-1,1])F(c+v*(leafW/2-2),3,3,leafH-2,1.1,10.6,wood);
+   for(const z of [6,leafH*.43,leafH-5])F(c,z,leafW-4,3,1.2,10.7,wood);
+   if(type==='cafe'||type==='restaurant'||type==='market'){
+    F(c,leafH*.46,leafW-8,leafH*.44,1.1,10.8,'heroGlass');
+    F(c,leafH*.46,1.4,leafH*.44,1,11.7,'frame');
+   }else for(const z of [12,leafH*.56])F(c,z,leafW-10,leafH*.30,1,10.8,'doorInset');
+   for(const z of [15,leafH-12])F(u+a*(w/2+3),z,1.8,5,2,11.8,'heroBrass');
+   F(c+a*(leafW/2-6),leafH*.47,2.6,2.6,2.2,12,'heroBrass');
+   entranceStats.leaves++;
+  }
+  entranceStats.doors++;
+ }
+ scene.userData.marketEntrances=entranceStats;
  // V90.1 — give the buildings addresses, functions and intentional circulation.
  const buildingIdentity={'South arcade':['SOUTH ARCADE','SHADED MARKET WALK'],'Corner cafe':['CEDAR CAFE','COFFEE & BAKERY'],'Market hall':['SOUK EL JABAL','FRESH MARKET'],'North courtyard':['COURTYARD HOUSE','GUEST COURT'],'Restaurant arcade':['BEIT EL JABAL','RESTAURANT / ROOF TERRACE'],'Guest house':['DAR EL JABAL','GUEST HOUSE'],'North workshops':['ATELIER 07','REPAIR / SERVICE']};
  const identityStats={buildings:7,signs:0,stairFlights:stairsList.length,modelSlots:0};
@@ -917,17 +949,8 @@ function build(T,scene){
   drops.instanceMatrix.needsUpdate=true;
  };
  scene.userData.updateMarketAtmosphere(0);
- // Low-poly distant mountain ridges beyond the surrounding facades, never part of the playable map.
- // Subtle color differences and fog separate two layers without a new ground plane.
- if(!scene.fog)scene.fog=new T.Fog(0xb4c4cc,45,160);
- for(const [i,r,col] of [[0,76,0x7f9187],[1,118,0x9aaeb0]]){
-  const p=[],idx=[],n=96;
-  for(let j=0;j<=n;j++){const a=j/n*Math.PI*2,rad=r+4*Math.sin(a*7+i)+2*Math.sin(a*17),h=10+i*5+5*Math.sin(a*3+.7+i)+3.5*Math.sin(a*7+1.8)+2*Math.sin(a*13+i*2);
-   p.push(Math.cos(a)*rad,-2,Math.sin(a)*rad,Math.cos(a)*rad,Math.max(4,h),Math.sin(a)*rad);}
-  for(let j=0;j<n;j++){const k=j*2;idx.push(k,k+1,k+3,k,k+3,k+2);}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();
-  const o=mesh(g,new T.MeshBasicMaterial({color:col,side:T.DoubleSide}),0,0,0);o.castShadow=false;o.receiveShadow=false;o.name='Market distant ridge '+i;atmosphere.mountainLayers++;
- }
+ // V96: no artificial mountain silhouettes. The district is enclosed by an urban skyline.
+ if(!scene.fog)scene.fog=new T.Fog(0xb4c4cc,60,165);
  scene.userData.marketAtmosphere=atmosphere;
  for(const [x,y] of [[230,-500],[240,280],[-240,-230],[-240,640],[255,960],[-260,-1070]]){
  const fallback=[mesh(new T.CylinderGeometry(.035,.055,2.4,8),M.metal,x/40,1.2,-y/40),mesh(new T.BoxGeometry(.3,.45,.3),M.lamp,x/40,2.525,-y/40),mesh(new T.BoxGeometry(.425,.1,.425),M.dark,x/40,2.8,-y/40)];
@@ -944,13 +967,24 @@ function build(T,scene){
  }
  identityStats.modelSlots=modelSlots.length;
  // V83 — varied surrounding town blocks. These are scenery behind the existing perimeter collision.
+ // Lower boundary gets stone pilasters, plinth and a cap; not a featureless flat wall.
+ for(const side of [-1,1])for(const axis of ['x','y']){
+  const lim=axis==='x'?Y:X,plane=side*(axis==='x'?1024:1304),fa=axis==='x'?'y':'x';
+  const F=(u,b,w,h,depth,n,k)=>facadePart(fa,-side,plane,u,b,w,h,depth,n,k);
+  F(0,0,lim*2-4,11,4,2,'dressed');F(0,139,lim*2-4,7,6,2,'heroLimestone');
+  for(let u=-lim+100;u<lim-40;u+=200){
+   F(u,11,13,128,4,3,'dressed');F(u,11,19,7,5,4,'heroLimestone');F(u,130,19,8,5,4,'heroLimestone');
+   for(let z=24;z<135;z+=22)F(u+96,z,172,.8,1.2,1.4,'dressed');
+   entranceStats.perimeterBays++;
+  }
+ }
  let outer=0;
  const outerPalette=['cream','sand','warmPlaster','palePlaster','stone'];
  for(const side of [-1,1])for(const axis of ['x','y']){
   const lim=axis==='x'?Y:X;
   for(let u=-lim;u<lim;u+=240){
    const x=axis==='x'?side*(X+130):u+120,y=axis==='x'?u+120:side*(Y+130),w=axis==='x'?240:230,d=axis==='x'?230:240;
-   const floors=2+outer%3,h=56+floors*70,k=outerPalette[outer%outerPalette.length];
+   const floors=2+(outer*7+Math.floor(outer/4))%3,h=56+floors*70+(outer%4)*10,k=outerPalette[(outer*3+Math.floor(outer/5))%outerPalette.length];
    part(x,y,w,d,h,0,k);part(x,y,w+9,d+9,7,h,'dressed');part(x,y,w+14,d+14,4,h+7,'soffit');
    const fa=axis==='x'?'y':'x',front=-side,plane=axis==='x'?x-side*w/2:y-side*d/2,center=axis==='x'?y:x,width=axis==='x'?d:w;
    const F=(u,b,w,h,dep,n,k)=>facadePart(fa,front,plane,u,b,w,h,dep,n,k);
@@ -983,6 +1017,21 @@ function build(T,scene){
    if(outer%3===0){part(x-w*.16,y+d*.10,w*.46,d*.39,38,h+11,k);part(x-w*.16,y+d*.10,w*.46+9,d*.39+9,5,h+49,'roofEdge');architecture.outerRoofPavilions++;}
    else{part(x+w*.19,y-d*.19,17,17,24,h+11,'sand');part(x+w*.19,y-d*.19,22,22,4,h+35,'dark');architecture.roofVentStacks++;}
    architecture.outerFacades++;outer++;
+  }
+ }
+ // Second urban layer, with offset roof heights and simple architectural silhouettes.
+ // Background only: no collision and no fake mountain cutouts.
+ for(const side of [-1,1])for(const axis of ['x','y']){
+  const lim=axis==='x'?Y:X;
+  for(let u=-lim+70,i=0;u<lim;u+=310,i++){
+   const x=axis==='x'?side*(X+435+(i%2)*70):u+125,y=axis==='x'?u+125:side*(Y+435+(i%2)*70);
+   const w=235+(i%3)*18,d=220+(i%2)*35,h=265+(i*73%175),k=outerPalette[(i+side+5)%5];
+   part(x,y,w,d,h,0,k);part(x,y,w+12,d+12,7,h,'dressed');
+   const fa=axis==='x'?'y':'x',plane=axis==='x'?x-side*w/2:y-side*d/2,center=axis==='x'?y:x;
+   for(let z=155;z<h-35;z+=70)for(const v of [-68,0,68])facadeWindow(fa,-side,plane,center+v,z,29,37,null,true);
+   if(i%3===0){part(x,y,w*.48,d*.53,39,h+7,k);part(x,y,w*.48+10,d*.53+10,5,h+46,'roofEdge');}
+   else{part(x-35,y+27,38,27,24,h+7,'steel');part(x+41,y-22,19,19,31,h+7,'sand');}
+   entranceStats.urbanBackground++;
   }
  }
  scene.userData.marketArchitecture=architecture;
