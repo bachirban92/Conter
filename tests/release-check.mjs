@@ -22,7 +22,7 @@ const compact=registry.validateMap(registry.compactPass);assert.equal(compact.no
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketStreets=streetStats'));
 assert.ok(files['compact-pass.js'].includes('const crossings=[-700,0,800]'));
 assert.ok(files['compact-pass.js'].includes('curbHeightMetres:.125'));
-assert.ok(files['map-registry.js'].includes('compact-pass.js?v=93'));
+assert.ok(files['map-registry.js'].includes('compact-pass.js?v=94'));
 
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketMasonry=masonry'));
 assert.ok(files['market-inspect.js'].includes('Limestone close-up'));
@@ -52,7 +52,7 @@ assert.ok(files['market-inspect.html'].includes('id="diagnostics"'));
 assert.ok(files['game.js'].includes('calibrateMarket(districtWorld,renderer,districtAmbient,districtSun,index)'));
 assert.ok(files['compact-pass.js'].includes('stone:[M.stone,M.planter]'));
 
-assert.ok(files['compact-pass.js'].includes("stairs(185,320,'x',1)"));
+assert.equal(cp.stairs,0);assert.equal(cp.ladders,3);
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketModelSlots=modelSlots'));
 assert.ok(files['market-models.js'].includes('GLTFLoader'));
 
@@ -67,3 +67,7 @@ assert.ok(files['market-inspect.js'].includes('Atelier 07 service bay'));
 
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketUrban=urban'));
 assert.ok(files['market-inspect.js'].includes('V93 Fountain square'));
+
+assert.ok(files['compact-pass.js'].includes('scene.userData.marketVehicles=vehicleStats'));
+assert.equal(registry.compactPass.ladderRoutes.length,3);
+assert.equal(registry.compactPass.navigation().reduce((n,p)=>n+p[4].filter(e=>e[1]===2).length,0),12);

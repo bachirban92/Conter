@@ -1,6 +1,6 @@
-// V93 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V94 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
-const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[];
+const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],rearLadders=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[];
 const ground=()=>0;
 const add=(x,y,w,d,h,b=0,k='stone',walk=false)=>{const q={x,y,w,d,h,b,k,walk};S.push(q);return q};
 const art=(x,y,w,d,h,b,k)=>A.push({x,y,w,d,h,b,k});
@@ -34,8 +34,10 @@ function house(name,x,y,w,d,style,roof=false){
  if(roof){
   // Guard all roof edges except the actual 100-unit stair aperture.
   for(const sy of [-1,1])add(x,y+sy*(d/2+2),w+12,7,34,120,'stone');
-  add(x-side*(w/2+2),y,7,d,34,120,'stone');
-  for(const a of [-1,1])add(x+side*(w/2+2),y+a*(d/2+50)/2,7,d/2-50,34,120,'stone');
+  add(x+side*(w/2+2),y,7,d,34,120,'stone');
+  const ly=name==='South arcade'?-800:440;
+  for(const [a,b] of [[y-d/2,ly-50],[ly+50,y+d/2]])add(x-side*(w/2+2),(a+b)/2,7,b-a,34,120,'stone');
+  rearLadders.push({name,wall:x-side*w/2,y:ly,side:-side,route:[[-920,ly,36],[-920,ly,156],[-840,ly,156]]});
  }
 }
 // V91 — Beit El Jabal: three arched street-facing bays, an open central entry, and a usable upper dining terrace.
@@ -56,19 +58,16 @@ function restaurant(){
  add(x,y,w+12,d+12,8,112,'dark',true);
  // Full perimeter except for a dedicated 2.5m stair landing aperture.
  for(const side of [-1,1])add(x,y+side*(d/2+2),w+12,7,34,120,'stone').heroGuard=true;
- add(x+w/2+2,y,7,d,34,120,'stone').heroGuard=true;
- const a=y-d/2,b=270,c=370,e=y+d/2;
- for(const [lo,hi] of [[a,b],[c,e]])add(x-w/2-2,(lo+hi)/2,7,hi-lo,34,120,'stone').heroGuard=true;
+ add(x-w/2-2,y,7,d,34,120,'stone').heroGuard=true;
+ const ly=360;for(const [lo,hi] of [[y-d/2,ly-50],[ly+50,y+d/2]])add(x+w/2+2,(lo+hi)/2,7,hi-lo,34,120,'stone').heroGuard=true;
+ rearLadders.push({name,wall:x+w/2,y:ly,side:1,route:[[960,ly,36],[960,ly,156],[880,ly,156]]});
 }
 function stairs(x,y,axis,dir,n=10){const flight={x,y,axis,dir,n,steps:[]};stairsList.push(flight);for(let i=0;i<n;i++){flight.steps.push(add(x+(axis==='x'?i*28*dir:0),y+(axis==='y'?i*28*dir:0),axis==='x'?28:100,axis==='y'?28:100,(i+1)*12,0,'stone',true));}}
 house('South arcade',-700,-870,350,350,'old',true);
-stairs(-220,-870,'x',-1);for(const q of stairsList.at(-1).steps)q.heroStep=true;add(-490,-870,58,100,120,0,'stone',true).heroStep=true;
 house('Corner cafe',-700,-285,350,300,'old');
 house('Market hall',-675,360,400,340,'old',true);
-stairs(-180,360,'x',-1);for(const q of stairsList.at(-1).steps)q.heroStep=true;add(-446,360,62,100,120,0,'stone',true).heroStep=true;
 house('North courtyard',-680,925,400,350,'old');
 restaurant();
-stairs(185,320,'x',1);for(const q of stairsList.at(-1).steps)q.heroStep=true;add(465,320,58,100,120,0,'stone',true).heroStep=true;
 house('Guest house',740,-910,350,340,'old');
 house('North workshops',700,1020,420,300,'modern');
 // Central square, service court, food-truck pockets. Ground remains at zero.
@@ -115,6 +114,13 @@ function connect(a,b){let p=a.slice(0,3),n=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b
 let cache,rawCount=0;
 function navigation(){if(cache)return cache;const nodes=[],by=new Map(),s=40;for(let x=-1000;x<=1000;x+=s)for(let y=-1280;y<=1280;y+=s)for(const z of surfaces(x,y)){let k=x+','+y;if(!by.has(k))by.set(k,[]);by.get(k).push(nodes.length);nodes.push([x,y,z,0,[]])}
 for(let i=0;i<nodes.length;i++){const a=nodes[i];for(const [dx,dy] of [[s,0],[0,s]])for(const j of by.get((a[0]+dx)+','+(a[1]+dy))||[]){const b=nodes[j];if(Math.abs(a[2]-b[2])<=24&&connect(a,b)&&connect(b,a)){a[4].push([j,0]);b[4].push([i,0])}}}
+// Explicit ladder links: ground -> vertical climb -> roof landing. Every segment is swept against collision.
+for(const l of rearLadders){
+ const [a,m,b]=l.route,find=p=>nodes.findIndex(n=>n[0]===p[0]&&n[1]===p[1]&&n[2]===p[2]),i=find(a),j=find(b);
+ if(i<0||j<0)throw Error('Missing ladder endpoint '+l.name);
+ for(const [p,q] of [[a,m],[m,b]])for(let t=0;t<=1.00001;t+=.0125)if(!free(p.map((v,k)=>v+(q[k]-v)*Math.min(1,t))))throw Error('Obstructed ladder '+l.name+' '+t);
+ const k=nodes.length;nodes.push([...m,0,[[i,2],[j,2]]]);nodes[i][4].push([k,2]);nodes[j][4].push([k,2]);
+}
 rawCount=nodes.length;let seen=new Set([0]),q=[0];for(let i=0;i<q.length;i++)for(const [j] of nodes[q[i]][4])if(!seen.has(j)){seen.add(j);q.push(j)}let remap=new Map(q.map((n,i)=>[n,i]));return cache=q.map(i=>[...nodes[i].slice(0,4),nodes[i][4].filter(([j])=>remap.has(j)).map(([j,m])=>[remap.get(j),m])])}
 
 const spawns=[[-910,-1160],[130,-1190],[870,-1160],[-920,-510],[135,-460],[870,-420],[-890,100],[95,100],[885,205],[-920,780],[100,950],[850,795],[150,1200]].map(([x,y])=>[x,y,36]).filter(p=>free(p)&&!free([p[0],p[1],p[2]-1]));
@@ -489,8 +495,9 @@ function build(T,scene){
    if(type==='market')part(x,py,pw,pd,.8,top+14,'canvasRed');
    part(x,y,w-18,d-18,.12,120.06,'pavers');
    for(const a of [-1,1])part(x,y+a*(d/2+2),w+13,10,4,154,p.trim);
-   part(x-side*(w/2+2),y,10,d,4,154,p.trim);
-   for(const a of [-1,1])part(x+side*(w/2+2),y+a*(d/2+50)/2,10,d/2-50,4,154,p.trim);
+   part(x+side*(w/2+2),y,10,d,4,154,p.trim);
+   const ly=name==='South arcade'?-800:440;
+   for(const [a,b] of [[y-d/2,ly-50],[ly+50,y+d/2]])part(x-side*(w/2+2),(a+b)/2,10,b-a,4,154,p.trim);
   }else if(type==='cafe'||type==='guest'){
    tiledRoof(q,type==='guest'?56:36);
    // Café chimney/vent and guesthouse domestic rainwater features differ in size and position.
@@ -586,9 +593,9 @@ function build(T,scene){
  // Low stone plinths with decorative dark metal rails read as a real terrace, not a blank box.
  for(let u=-4;u<=4;u++){
   slot('terrace-rail.gltf',hx+u*40,hy-208,129,0);slot('terrace-rail.gltf',hx+u*40,hy+208,129,0);heroStats.railSlots+=2;
-  slot('terrace-rail.gltf',hx+212,hy+u*40,129,Math.PI/2);heroStats.railSlots++;
+  if(Math.abs(hy+u*40-360)>=70){slot('terrace-rail.gltf',hx+212,hy+u*40,129,Math.PI/2);heroStats.railSlots++;}
  }
- for(const yy of [250,390,430,470,510,550,590,630]){slot('terrace-rail.gltf',west-2,yy,129,Math.PI/2);heroStats.railSlots++;}
+ for(const yy of [250,290,330,370,410,450,490,530,570,610,630]){slot('terrace-rail.gltf',west-2,yy,129,Math.PI/2);heroStats.railSlots++;}
  scene.userData.marketHero=heroStats;
  // V90.1 — give the buildings addresses, functions and intentional circulation.
  const buildingIdentity={'South arcade':['SOUTH ARCADE','SHADED MARKET WALK'],'Corner cafe':['CEDAR CAFE','COFFEE & BAKERY'],'Market hall':['SOUK EL JABAL','FRESH MARKET'],'North courtyard':['COURTYARD HOUSE','GUEST COURT'],'Restaurant arcade':['BEIT EL JABAL','RESTAURANT / ROOF TERRACE'],'Guest house':['DAR EL JABAL','GUEST HOUSE'],'North workshops':['ATELIER 07','REPAIR / SERVICE']};
@@ -619,21 +626,20 @@ function build(T,scene){
   const A=new T.Vector3(a[0]/40,a[2]/40,-a[1]/40),B=new T.Vector3(b[0]/40,b[2]/40,-b[1]/40),delta=B.clone().sub(A),mid=A.clone().add(B).multiplyScalar(.5);
   const o=mesh(new T.CylinderGeometry(r/40,r/40,delta.length(),8),material,mid.x,mid.y,mid.z);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());return o;
  }
- for(const flight of stairsList){
-  const {x,y,dir,n}=flight;
-  for(let i=0;i<n;i++){const xx=x+i*28*dir,z=(i+1)*12;part(xx-dir*12,y,3,100,1,z,'stepEdge');}
-  for(const side of [-1,1]){
-   const yy=y+side*47;
-   for(let i=0;i<n;i+=2){const xx=x+i*28*dir,z=(i+1)*12;rod([xx,yy,z],[xx,yy,z+35],1.1,M.stairIron);}
-   rod([x-dir*12,yy,43],[x+(n-1)*28*dir+dir*12,yy,155],1.5,M.stairIron);
-   rod([x-dir*12,yy,24],[x+(n-1)*28*dir+dir*12,yy,136],.8,M.stairIron);
+ // V94: rear-wall steel ladders with wall brackets, rungs and raised grab rails.
+ const ladderStats={count:rearLadders.length,rungs:0,frontStairs:0};
+ for(const l of rearLadders){
+  const xx=l.wall+l.side*20;
+  for(const a of [-1,1]){
+   const yy=l.y+a*17;
+   rod([xx,yy,3],[xx,yy,153],1.7,M.stairIron);
+   for(const z of [15,65,115])rod([l.wall+l.side*6,yy,z],[xx,yy,z],1.3,M.stairIron);
+   rod([xx,yy,153],[l.wall-l.side*5,yy,153],1.7,M.stairIron);
   }
+  for(let z=8;z<=120;z+=10){rod([xx,l.y-17,z],[xx,l.y+17,z],1.25,M.stairIron);ladderStats.rungs++;}
+  sign('ROOF ACCESS','SERVICE LADDER',l.wall+l.side*9,l.y+42,83,l.side*Math.PI/2,1.15,.30);
  }
- // Hero terrace: use imported glTF assets along the existing perimeter, leave access clear.
- // The low original wall stays; the balustrade is a visible architectural destination, not a new collision.
- 
- // The stair lands at x=494, y=320. Mark the landing and terrace entrance.
- sign('ROOF TERRACE','DINING / UPPER LEVEL',hero.x-hero.w/2-7,320,143,-Math.PI/2,2.2,.43);
+ scene.userData.marketLadders=ladderStats;
  sign('BEIT EL JABAL','RESTAURANT & TERRACE',hero.x-hero.w/2-10,hero.y,126,-Math.PI/2,3.05,.42);
  for(const side of [-1,1])slot('wall-lantern.gltf',hero.x-hero.w/2-13,hero.y+side*76,71,-Math.PI/2);
  // Reuse the existing terrace table collision footprint, replacing its primitive visual.
@@ -649,32 +655,70 @@ function build(T,scene){
   const rot=new T.Quaternion();if(axis==='x')rot.setFromAxisAngle(new T.Vector3(0,0,1),Math.PI/2);
   const matrix=new T.Matrix4();matrix.compose(new T.Vector3(x/40,z/40,-y/40),rot,new T.Vector3(r/40,h/40,r/40));rounds.get(id).items.push(matrix);
  }
- for(const {q,color} of trucks){
-  const {x,y,w,d}=q,P=(u,v,ww,dd,hh,b,k)=>part(x+u,y+v,ww,dd,hh,b,k);
-  // Separate cab and kitchen with an open-looking recessed hatch within the original solid hull.
-  P(0,0,w-10,d-12,7,13,'metal');P(0,67,w-10,64,43,20,color);
-  P(0,-29,w-8,137,8,20,'steel');P(0,-29,w-6,137,7,80,'whitePaint');
-  P(-w/2+5,-29,6,136,52,28,color);P(0,-96,w-10,5,52,28,color);P(0,39,w-10,5,52,28,color);
-  P(w/2-5,-29,5,136,13,28,color);P(w/2-5,-29,5,136,7,73,color);
-  for(const sy of [-1,1])P(w/2-5,-29+sy*54,5,28,32,41,color);
-  P(w/2-12,-29,3,79,32,41,'shadowRecess');P(w/2-1,-29,5,82,3,40,'steel');P(w/2-2,-29,5,84,3,73,'steel');
-  P(w/2-8,-29,12,80,3,43,'counterTop');
-  for(let j=-1;j<=1;j++)P(w/2-12,-29+j*23,4,16,14,47,'steel');
-  P(w/2-3,-29,5,84,3,77,color);P(0,91,w-19,3,19,62,'glass');P(0,91,3,4,19,62,'frame');
-  for(const side of [-1,1]){
-   P(side*(w/2-6),67,3,36,19,62,'glass');P(side*(w/2-5),66,4,2,21,60,'frame');
-   P(side*(w/2-4),78,4,7,3,45,'chrome');P(side*(w/2-5),89,4,7,5,70,'frame');
-   P(side*30,99,17,4,8,29,'headlamp');P(side*31,-99,12,4,7,25,'tailLamp');
-   for(const sy of [-1,1]){const xx=x+side*(w/2-7),yy=y+sy*65;
-    round('rubber',xx,yy,13,13,11,'x',20);round('tireHub',xx+side*5.6,yy,13,7.5,1.3,'x');round('chrome',xx+side*6.4,yy,13,3.2,1.2,'x',12);objects.wheels++;
-   }
-  }
-  P(0,99,w-5,5,5,16,'chrome');P(0,-99,w-5,5,5,16,'metal');P(0,97,27,3,9,24,'frame');
-  for(let j=-10;j<=10;j+=5)P(j,99,1.4,1,8,24,'chrome');
-  P(0,66,w-11,54,5,81,color);P(-16,-48,23,28,4,87,'steel');P(-16,-48,17,22,2,91,'dark');
-  P(-w/2+1,-31,2,68,16,51,'whitePaint');for(let j=-2;j<=2;j++)P(-w/2+.2,-31+j*11,1,7,2.3,58,'signBoard');
-  P(-w/2+1,-31,2,120,3,36,'whitePaint');objects.trucks++;
+ // V94 custom vehicle bodywork: rounded panels, separately modeled cab, service hatch, glazing and branded paint.
+ const vehicleStats={trucks:0,curvedPanels:0,serviceHatches:0,brands:[]};
+ const brands={red:['JABAL GRILL','CHARCOAL KITCHEN',0xa53a29],yellow:['LEMON & ZAATAR','FRESH MANAKISH',0xe1ad36],teal:['CEDAR COFFEE','ESPRESSO / BAKERY',0x347e79]};
+ const vehicleTrim=mat(0xd1d3cc,{metalness:.68,roughness:.28}),vehicleGlass=mat(0x263c43,{metalness:.35,roughness:.17}),vehicleRubber=mat(0x202322,{roughness:.94}),vehicleInner=mat(0x292a27,{roughness:.9});
+ function roundedShape(w,h,r){
+  const x=-w/2,y=-h/2,q=new T.Shape();q.moveTo(x+r,y);q.lineTo(x+w-r,y);q.quadraticCurveTo(x+w,y,x+w,y+r);q.lineTo(x+w,y+h-r);q.quadraticCurveTo(x+w,y+h,x+w-r,y+h);q.lineTo(x+r,y+h);q.quadraticCurveTo(x,y+h,x,y+h-r);q.lineTo(x,y+r);q.quadraticCurveTo(x,y,x+r,y);return q;
  }
+ function panel(w,h,d,r,material,x,y,z,rotation=0){
+  const g=new T.ExtrudeGeometry(roundedShape(w,h,r),{depth:d,bevelEnabled:true,bevelSize:.018,bevelThickness:.018,bevelSegments:2,steps:1,curveSegments:5});g.translate(0,0,-d/2);
+  const o=mesh(g,material,x,y,z);o.rotation.y=rotation;vehicleStats.curvedPanels++;return o;
+ }
+ for(const {q,color} of trucks){
+  const [title,sub,hex]=brands[color],paint=mat(hex,{metalness:.25,roughness:.37}),cream=mat(0xf0dfbb,{metalness:.1,roughness:.54}),x=q.x/40,z=-q.y/40;
+  const P=(w,h,d,r,m,xx,yy,zz,rot=0)=>panel(w,h,d,r,m,x+xx,yy,z+zz,rot);
+  const B=(w,h,d,m,xx,yy,zz)=>mesh(new T.BoxGeometry(w,h,d),m,x+xx,yy,z+zz);
+  // Chassis, curved kitchen roof, rounded rear panel and continuous lower body.
+  P(2.13,.30,4.96,.12,vehicleInner,0,.43,0);
+  P(2.18,.18,3.22,.075,cream,0,2.11,.88);
+  P(2.15,1.50,.12,.14,paint,0,1.33,2.44);
+  P(3.16,1.50,.12,.14,paint,-1.07,1.33,.88,Math.PI/2);
+  P(3.18,.46,.12,.09,paint,1.07,.81,.88,Math.PI/2);
+  P(3.18,.20,.12,.07,paint,1.07,1.97,.88,Math.PI/2);
+  for(const zz of [-.46,2.16])P(.45,.91,.12,.06,paint,1.07,1.49,zz,Math.PI/2);
+  P(2.17,1.25,.12,.09,paint,0,1.31,-.69);
+  // Service window is an actual recessed cavity; frame, countertop and stainless fittings.
+  P(2.14,.87,.08,.07,vehicleInner,.81,1.47,.88,Math.PI/2);
+  for(const yy of [1.04,1.91])P(2.17,.055,.10,.02,vehicleTrim,1.12,yy,.88,Math.PI/2);
+  for(const zz of [-.19,1.95])P(.05,.90,.10,.02,vehicleTrim,1.12,1.47,zz,Math.PI/2);
+  P(2.12,.075,.35,.025,vehicleTrim,1.06,1.04,.88,Math.PI/2);
+  for(const zz of [.33,1.0,1.66])P(.43,.31,.20,.035,vehicleTrim,.79,1.23,zz,Math.PI/2);
+  const awning=P(2.19,.08,.39,.035,cream,1.06,1.94,.88,Math.PI/2);awning.rotation.z=-.16;
+  // Cab: sculpted side profile swept across vehicle width, with a sloping hood and windscreen.
+  const profile=new T.Shape();profile.moveTo(-2.45,.58);profile.quadraticCurveTo(-2.58,.65,-2.50,.92);profile.lineTo(-2.35,1.13);profile.lineTo(-1.95,1.25);profile.lineTo(-1.55,1.95);profile.quadraticCurveTo(-1.43,2.09,-1.19,2.09);profile.lineTo(-.66,2.09);profile.lineTo(-.66,.58);profile.closePath();
+  const cab=new T.ExtrudeGeometry(profile,{depth:1.96,bevelEnabled:true,bevelSize:.065,bevelThickness:.065,bevelSegments:3,curveSegments:8});cab.translate(0,0,-.98);cab.rotateY(-Math.PI/2);mesh(cab,paint,x,0,z);
+  // Sloped windshield, two side windows and rubber surrounds.
+  const wind=P(1.74,.68,.065,.08,vehicleGlass,0,1.62,-1.76);wind.rotation.x=-.49;
+  B(.035,.68,.04,vehicleTrim,0,1.62,-1.8);
+  for(const a of [-1,1]){
+   P(.74,.48,.065,.08,vehicleGlass,a*1.05,1.69,-1.22,Math.PI/2);
+   P(.60,.055,.06,.018,vehicleTrim,a*1.09,1.15,-1.25,Math.PI/2);
+   P(.10,.28,.16,.03,vehicleInner,a*1.12,1.55,-1.86);
+   P(.29,.19,.08,.05,M.headlamp,a*.73,.92,-2.52);
+   P(.18,.20,.07,.04,M.tailLamp,a*.79,.81,2.52);
+   for(const zz of [-1.70,1.56]){
+    const wheel=mesh(new T.CylinderGeometry(.34,.34,.25,28),vehicleRubber,x+a*.99,.34,z+zz);wheel.rotation.z=Math.PI/2;
+    const hub=mesh(new T.CylinderGeometry(.195,.195,.035,20),vehicleTrim,x+a*1.13,.34,z+zz);hub.rotation.z=Math.PI/2;
+    const cap=mesh(new T.CylinderGeometry(.087,.087,.044,16),M.tireHub,x+a*1.154,.34,z+zz);cap.rotation.z=Math.PI/2;
+    for(let k=0;k<5;k++){const an=k*Math.PI*2/5;mesh(new T.SphereGeometry(.017,6,4),vehicleInner,x+a*1.152,.34+Math.sin(an)*.13,z+zz+Math.cos(an)*.13);}
+    objects.wheels++;
+   }
+   // Continuous two-tone pinstripe and lower protective molding.
+   P(3.05,.075,.035,.025,cream,a*1.145,.95,.89,Math.PI/2);
+  }
+  P(1.91,.14,.16,.06,vehicleTrim,0,.56,-2.49);P(1.91,.13,.16,.06,vehicleTrim,0,.55,2.49);
+  P(.84,.24,.08,.05,vehicleInner,0,.94,-2.50);
+  for(let i=-3;i<=3;i++)B(.016,.18,.025,vehicleTrim,i*.105,.94,-2.555);
+  // Low rooftop vent, rear service-door panel and individually readable livery.
+  P(.58,.10,.65,.05,vehicleTrim,-.34,2.18,1.35);
+  P(.74,1.03,.055,.05,cream,-.40,1.23,2.52);
+  sign(title,sub,q.x-46,q.y-24,57,-Math.PI/2,2.62,.61);
+  sign(title,sub,q.x+46,q.y-32,79,Math.PI/2,2.22,.28);
+  vehicleStats.trucks++;vehicleStats.serviceHatches++;vehicleStats.brands.push(title);objects.trucks++;
+ }
+ scene.userData.marketVehicles=vehicleStats;
  for(const {kind,q} of furnishings){
   const {x,y,w,d,h,b}=q,P=(u,v,ww,dd,hh,z,k)=>part(x+u,y+v,ww,dd,hh,b+z,k);
   if(kind==='bench'||kind==='roofBench'||kind==='concreteBench'){
@@ -1007,6 +1051,6 @@ function build(T,scene){
  scene.userData.marketMaterialTargets={stone:[M.stone,M.planter],road:[M.road],pavers:[M.pavers],roof:[M.roof],wood:[M.wood]};
  scene.userData.compactPass={outerBuildings:outer,trucks:trucks.length,stairs:stairsList.length,arches:arches.length};return walls;
 }
-function diagnostics(){let n=navigation();return {area:3432,flat:true,buildings:buildings.length,trucks:trucks.length,stairs:stairsList.length,arches:arches.length,nodes:n.length,rawNodes:rawCount,spawns:spawns.length,roofAccess:buildings.filter(q=>q.roof).map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2&&p[2]===156).length})),interiors:buildings.map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2-20&&Math.abs(p[1]-q.y)<q.d/2-20&&p[2]===36).length}))}}
-return {id:'mountain-pass-compact',name:'Mountain Pass — Market District',label:'MOUNTAIN PASS · MARKET DISTRICT',type:'procedural',online:false,mapView:{width:2160,height:2720,cx:0,cy:0},spawns,rescue:spawns.at(-1),extract:spawns[0],teamSide:(p,t)=>t==='CT'?p[1]<-650:p[1]>650,free,navigation,assets,build,diagnostics,zones};
+function diagnostics(){let n=navigation();return {area:3432,flat:true,buildings:buildings.length,trucks:trucks.length,stairs:stairsList.length,ladders:rearLadders.length,arches:arches.length,nodes:n.length,rawNodes:rawCount,spawns:spawns.length,roofAccess:buildings.filter(q=>q.roof).map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2&&p[2]===156).length})),interiors:buildings.map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2-20&&Math.abs(p[1]-q.y)<q.d/2-20&&p[2]===36).length}))}}
+return {id:'mountain-pass-compact',name:'Mountain Pass — Market District',label:'MOUNTAIN PASS · MARKET DISTRICT',type:'procedural',online:false,ladderRoutes:rearLadders.map(l=>l.route),mapView:{width:2160,height:2720,cx:0,cy:0},spawns,rescue:spawns.at(-1),extract:spawns[0],teamSide:(p,t)=>t==='CT'?p[1]<-650:p[1]>650,free,navigation,assets,build,diagnostics,zones};
 })();
