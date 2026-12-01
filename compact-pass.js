@@ -1,4 +1,4 @@
-// V82.4 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V83 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[],masonryWalls=[];
 const ground=()=>0;
@@ -57,6 +57,8 @@ function build(T,scene){
  Object.assign(M,{stone:mat(0xb7a58a),plaster:mat(0xd2c7b1),dark:mat(0x494a43),roof:mat(0xa35b3f),wood:mat(0x79533c),glass:mat(0x455b5a,{roughness:.28,metalness:.28}),metal:mat(0x3e4441,{metalness:.4}),pavers:mat(0xada294),road:mat(0x45494a),mark:mat(0xe8ddbe),planter:mat(0x9a8a70),leaf:mat(0x526d39),flower:mat(0x9f3f69),water:mat(0x518d9b,{roughness:.2,metalness:.18}),crate:mat(0x7c8066),truck:mat(0x777777),red:mat(0x9f3429),yellow:mat(0xe2ad39),teal:mat(0x4a827c),rubber:mat(0x242824),curb:mat(0xb5ada0,{roughness:.95}),gutter:mat(0x65615b),joint:mat(0x81796c),drain:mat(0x414747,{metalness:.45,roughness:.75}),drainSlot:mat(0x252927),patch:mat(0x3d4141),lamp:mat(0xffd69a,{emissive:0xffb564,emissiveIntensity:.45})});
  // The authored ashlar has its own neutral surface: avoid double mortar patterns from the wall photograph.
  M.ashlar=mat(0xffffff,{vertexColors:true,roughness:.92});M.mortar=mat(0x9b8e79,{roughness:1});M.dressed=mat(0xc5b397,{roughness:.85});
+ // V83 — architectural palette. Shared materials keep facade detailing batched.
+ Object.assign(M,{cream:mat(0xd5c7b2),sand:mat(0xbfb098),warmPlaster:mat(0xc6a98c),palePlaster:mat(0xdad4c1),frame:mat(0x353a37),bronze:mat(0x665747,{metalness:.45}),shutterGreen:mat(0x52635a),shutterBlue:mat(0x516875),canvasCream:mat(0xcab99a),canvasGreen:mat(0x687e69),canvasRed:mat(0x9d5344),canvasBlue:mat(0x617b89),roofEdge:mat(0x81523c),soffit:mat(0xa28c70),shadowRecess:mat(0x343b3b),signBoard:mat(0x474b3d),signTrim:mat(0xd8b98b)});
  const cube=new T.BoxGeometry(1,1,1);
  // Photographic materials use metres as UV units, not one repeat per entire wall.
  // Keep separate batches per material; geometry merging preserves real face dimensions.
@@ -235,16 +237,125 @@ function build(T,scene){
   masonry.triangles+=b.p.length/9;masonry.batches++;
  }
  scene.userData.marketMasonry=masonry;
- // Architectural language: limestone bands, shutters, timber pergolas and tiled roof volumes.
- for(const q of buildings){
- const {x,y,w,d,roof,style}=q;
- for(const side of [-1,1]){
- for(const u of [-w*.22,w*.22]){const u0=side===-1?-w*.22:w*.22;if(u===u0)continue;
- let xx=x+u,yy=y+side*(d/2+5);part(xx,yy+side*4,62,3,46,46,'glass');for(const s of [-1,1])part(xx+s*40,yy+side*4,10,4,52,43,'wood');part(xx,yy+side*5,3,3,46,46,'metal');}
- part(x,y+side*(d/2+4),w+12,8,7,106,'stone');
+ // V83 — individual building identities, roof construction, commercial facades and roof terraces.
+ const architecture={facades:0,shopfronts:0,windowAssemblies:0,shutters:0,canopies:0,pitchedRoofs:0,parapetCaps:0,pergolas:0,roofTerraces:0,outerFacades:0,outerBalconies:0,outerWindows:0,roofVentStacks:0,outerRoofPavilions:0};
+ // Face-local coordinates: u along the frontage, v height, n positive outwards.
+ function facadePart(axis,side,plane,u,b,w,h,depth,n,k){
+  if(axis==='x')return part(u,plane+side*n,w,depth,h,b,k);
+  return part(plane+side*n,u,depth,w,h,b,k);
  }
- if(!roof&&style==='old'){const span=Math.hypot(w/2,46),angle=Math.atan2(46,w/2);for(const s of [-1,1]){let o=mesh(new T.BoxGeometry(span/40,.16,(d+22)/40),M.roof,(x+s*w/4)/40,143/40,-y/40);o.rotation.z=-s*angle;}part(x,y,8,d+24,9,165,'roof');}
- if(roof){for(const sx of [-1,1])for(const sy of [-1,1])part(x+sx*(w/2-26),y+sy*(d/2-26),8,8,88,120,'wood');for(let i=-w/2+18;i<w/2;i+=28)part(x+i,y,5,d-28,6,208,'wood');}
+ function facadeWindow(axis,side,plane,u,b,w,h,shutter=null,outer=false){
+  const F=(u,b,w,h,d,n,k)=>facadePart(axis,side,plane,u,b,w,h,d,n,k);
+  F(u,b-2,w+8,h+5,1.2,1,'shadowRecess');
+  F(u,b,w,h,2,2,'glass');
+  for(const a of [-1,1])F(u+a*(w/2),b-1,2.3,h+2,2.5,3.4,'frame');
+  F(u,b-1,w+2,2.2,3,3.4,'frame');F(u,b+h-1,w+2,2.2,3,3.4,'frame');
+  F(u,b,1.8,h,2.4,3.5,'frame');F(u,b+h*.57,w,1.6,2.4,3.5,'frame');
+  F(u,b-4,w+12,3.2,6,3,'dressed');
+  F(u,b+h+1,w+8,4,4,2.5,'dressed');
+  if(shutter){for(const a of [-1,1]){
+   const center=u+a*(w/2+10);F(center,b,17,h,2.4,4.1,shutter);
+   for(let v=b+5;v<b+h-3;v+=5)F(center,v,15,1.3,1,5.8,'frame');
+   for(const edge of [-1,1])F(center+edge*8,b,1.7,h,1.4,5.5,shutter);
+   architecture.shutters++;
+  }}
+  if(outer)architecture.outerWindows++;else architecture.windowAssemblies++;
+ }
+ // Sloping fabric roof, constructed as one small indexed mesh plus a striped front valance.
+ function canopy(x,y,side,w,depth,b,cloth){
+  const g=new T.BufferGeometry(),x0=(x-w/2)/40,x1=(x+w/2)/40,z0=-y/40,z1=-(y+side*depth)/40;
+  g.setAttribute('position',new T.Float32BufferAttribute([x0,b/40,z0,x1,b/40,z0,x1,(b-10)/40,z1,x0,(b-10)/40,z1],3));
+  g.setIndex(side===1?[0,1,2,0,2,3]:[0,2,1,0,3,2]);g.computeVertexNormals();g.computeBoundingSphere();
+  // Double-sided so the underside is visible from street level.
+  M[cloth].side=T.DoubleSide;mesh(g,M[cloth],0,0,0);
+  for(let u=-w/2+5,i=0;u<w/2;u+=10,i++)part(x+u,y+side*depth,Math.min(10,w/2-u+5),2.2,7,b-17,i%2?'canvasCream':cloth);
+  part(x,y+side*depth,w+2,2,2,b-11,'metal');part(x,y,w+2,3,2,b,'metal');
+  for(const a of [-1,1])part(x+a*(w/2-3),y+side*depth*.5,2,depth,2,b-11,'metal');
+  architecture.canopies++;
+ }
+ // Roofs use correct planar slopes and gable infill, with overhang and rainwater goods.
+ function pitchedRoof(x,y,w,d,b,rise){
+  const span=w/2+9,halfD=d/2+11,angle=Math.atan2(rise,span),length=Math.hypot(span,rise);
+  for(const a of [-1,1]){
+   const o=mesh(new T.BoxGeometry(length/40,.17,2*halfD/40),M.roof,(x+a*span/2)/40,(b+rise/2)/40,-y/40);o.rotation.z=-a*angle;
+   const bar=mesh(new T.BoxGeometry(length/40,.11,.13),M.roofEdge,(x+a*span/2)/40,(b+rise/2)/40,-(y+halfD)/40);bar.rotation.z=-a*angle;
+   const back=mesh(new T.BoxGeometry(length/40,.11,.13),M.roofEdge,(x+a*span/2)/40,(b+rise/2)/40,-(y-halfD)/40);back.rotation.z=-a*angle;
+   part(x+a*span,y,7,2*halfD,5,b-4,'soffit');
+   part(x+a*(span+2),y,4,2*halfD,3,b-6,'metal');
+  }
+  part(x,y,9,2*halfD+3,7,b+rise-1,'roofEdge');
+  const p=[],idx=[];for(const a of [-1,1]){const base=p.length/3,zz=-(y+a*(d/2-.3))/40;p.push((x-w/2)/40,b/40,zz,(x+w/2)/40,b/40,zz,x/40,(b+rise*(w/2)/span)/40,zz);idx.push(...(a===-1?[base,base+1,base+2]:[base,base+2,base+1]));}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();mesh(g,M.cream,0,0,0);
+  part(x+w/2+7,y+d/2-10,3,3,b-4,0,'metal');
+  part(x-w*.22,y-d*.19,18,16,36,b+rise*.48,'cream');part(x-w*.22,y-d*.19,23,21,4,b+rise*.48+36,'roofEdge');
+  architecture.pitchedRoofs++;architecture.roofVentStacks++;
+ }
+ const identity={
+  'South arcade':{trim:'dressed',cloth:'canvasCream',shutter:'shutterGreen',shop:false},
+  'Corner cafe':{trim:'cream',cloth:'canvasGreen',shutter:null,shop:true},
+  'Market hall':{trim:'dressed',cloth:'canvasRed',shutter:'shutterGreen',shop:true},
+  'North courtyard':{trim:'dressed',cloth:'canvasCream',shutter:'shutterBlue',shop:false},
+  'Restaurant arcade':{trim:'cream',cloth:'canvasBlue',shutter:null,shop:true},
+  'Guest house':{trim:'dressed',cloth:'canvasCream',shutter:'shutterGreen',shop:false},
+  'North workshops':{trim:'sand',cloth:'canvasCream',shutter:null,shop:true}
+ };
+ for(const q of buildings){
+  const {name,x,y,w,d,roof,style}=q,p=identity[name];architecture.facades++;
+  for(const side of [-1,1]){
+   const plane=y+side*(d/2+6),doorX=x+side*w*.22,winX=x-side*w*.22;
+   const F=(u,b,w,h,depth,n,k)=>facadePart('x',side,plane,u,b,w,h,depth,n,k);
+   // Continuous layered cornice, broken plinth around the doorway, and individual opening assemblies.
+   F(x,103,w+2,4,4,2,p.trim);F(x,108,w+10,5,8,3,'dressed');F(x,113,w+13,3,10,3,'soffit');
+   const l=x-w/2,r=x+w/2;
+   for(const [lo,hi] of [[l,doorX-54],[doorX+54,r]])if(hi>lo)F((lo+hi)/2,0,hi-lo,8,3,1.6,p.trim);
+   facadeWindow('x',side,plane,winX,46,62,46,p.shutter);
+   // Slim door frames follow the existing aperture; no panel spans the open doorway.
+   for(const a of [-1,1])F(doorX+a*53,0,2.5,96,3,2.6,'frame');
+   F(doorX,94.5,108,2,3,2.6,'frame');
+   if(p.shop){
+    // Shopfront surrounds, transom and canopy are entirely above or beside the walkable opening.
+    F(doorX,99,112,5,3,4,'signBoard');F(doorX,104,124,4,4,4,'signTrim');
+    F(winX,95,76,4,3,4,'signBoard');
+    for(let i=-3;i<=3;i++)F(doorX+i*10,100.3,5,1.8,.5,6,'signTrim');
+    canopy(doorX,plane+side*3,side,118,20,115,p.cloth);
+    architecture.shopfronts++;
+   }else{
+    F(doorX,100,120,5,6,4,'dressed');F(doorX,105,128,3,8,4,'dressed');
+   }
+  }
+  for(const side of [-1,1]){
+   const plane=x+side*(w/2+6);
+   const F=(u,b,w,h,depth,n,k)=>facadePart('y',side,plane,u,b,w,h,depth,n,k);
+   F(y,104,d+2,5,4,2,p.trim);F(y,110,d+11,5,8,3,'dressed');
+   for(const a of [-1,1])F(y+a*(d/4+27),0,d/2-55,8,3,1.5,p.trim);
+   for(const a of [-1,1])F(y+a*53,0,2.5,96,3,2.5,'frame');F(y,94.5,108,2,3,2.5,'frame');
+  }
+  if(!roof&&style==='old')pitchedRoof(x,y,w,d,120,46);
+  if(!roof&&style==='modern'){
+   for(const a of [-1,1]){
+    part(x,y+a*(d/2+1),w+5,7,14,120,p.trim);part(x,y+a*(d/2+1),w+9,11,3,134,'dressed');
+    part(x+a*(w/2+1),y,7,d+4,14,120,p.trim);part(x+a*(w/2+1),y,11,d+7,3,134,'dressed');
+   }
+   part(x-w*.21,y+d*.18,34,27,18,120,'sand');part(x-w*.21,y+d*.18,39,32,3,138,'dark');architecture.roofVentStacks++;
+  }
+  if(roof){
+   // Cap the existing parapets without extending the stair opening or changing the roof collision.
+   for(const a of [-1,1]){part(x,y+a*(d/2+2),w+14,10,4,154,'dressed');architecture.parapetCaps++;
+    for(const b of [-1,1]){part(x+b*(w/2+2),y+a*(d/2-26),10,48,4,154,'dressed');architecture.parapetCaps++;}}
+   // Partial pergola along one terrace edge, well above existing walking space.
+   const pw=w*.66,pd=d*.38,py=y+d*.18,postB=120,top=216;
+   for(const a of [-1,1])for(const b of [-1,1]){
+    const px=x+a*pw/2,yy=py+b*pd/2;
+    part(px,yy,7,7,top-postB,postB,'wood');part(px,yy,11,11,4,postB,'dressed');
+    part(px,yy,10,10,5,top-8,'wood');
+   }
+   for(const a of [-1,1])part(x,py+a*pd/2,pw+18,7,8,top,'wood');
+   for(let u=-pw/2;u<=pw/2;u+=18)part(x+u,py,5,pd+20,6,top+8,'wood');
+   for(let v=-pd/2;v<=pd/2;v+=22)part(x,py+v,pw+12,3,3,top+14,'wood');
+   // Roof terrace surface retains the same height; thin finish stays within the original footprint.
+   part(x,y,w-18,d-18,.12,120.06,'pavers');
+   architecture.pergolas++;architecture.roofTerraces++;
+  }
  }
  // Food trucks: modeled bodywork, service opening, awning, tires and counter.
  for(const {q,color} of trucks){let {x,y,w,d}=q;part(x,y,w-4,d-6,64,16,color);part(x,y+d*.30,w-8,54,20,72,'glass');part(x,y-d*.15,w+4,90,5,80,'dark');part(x+w/2-1,y-30,4,86,34,41,'glass');part(x+w/2+10,y-30,24,88,5,39,'wood');part(x+w/2+14,y-30,32,98,5,79,color);
@@ -255,8 +366,49 @@ function build(T,scene){
  // Layered fountain basin, railings and warm street lanterns.
  const fountainStone=M.stone.clone();for(const [r,z] of [[1.4,.72],[.75,1.3],[.34,1.85]])mesh(new T.CylinderGeometry(r,r,.12,28),fountainStone,475/40,z,120/40);
  for(const [x,y] of [[230,-500],[240,280],[-240,-230],[-240,640],[255,960],[-260,-1070]]){mesh(new T.CylinderGeometry(.035,.055,2.4,8),M.metal,x/40,1.2,-y/40);part(x,y,12,12,18,92,'lamp');part(x,y,17,17,4,110,'dark');}
- // Continuous surrounding streetscape, visible through the whole district.
- let outer=0;for(const side of [-1,1])for(const axis of ['x','y']){const lim=axis==='x'?Y:X;for(let u=-lim;u<lim;u+=240){const x=axis==='x'?side*(X+130):u+120,y=axis==='x'?u+120:side*(Y+130),w=axis==='x'?240:230,d=axis==='x'?230:240,h=200+40*(outer%3);part(x,y,w,d,h,0,outer%2?'stone':'plaster');part(x,y,w+12,d+12,9,h,'dark');for(let f=65;f<h-20;f+=85)for(let j=-1;j<=1;j++){const xx=axis==='x'?side*(X+8):x+j*62,yy=axis==='x'?y+j*62:side*(Y+8);part(xx,yy,axis==='x'?6:45,axis==='x'?45:6,49,f,'glass');}outer++;}}
+ // V83 — varied surrounding town blocks. These are scenery behind the existing perimeter collision.
+ let outer=0;
+ const outerPalette=['cream','sand','warmPlaster','palePlaster','stone'];
+ for(const side of [-1,1])for(const axis of ['x','y']){
+  const lim=axis==='x'?Y:X;
+  for(let u=-lim;u<lim;u+=240){
+   const x=axis==='x'?side*(X+130):u+120,y=axis==='x'?u+120:side*(Y+130),w=axis==='x'?240:230,d=axis==='x'?230:240;
+   const floors=2+outer%3,h=56+floors*70,k=outerPalette[outer%outerPalette.length];
+   part(x,y,w,d,h,0,k);part(x,y,w+9,d+9,7,h,'dressed');part(x,y,w+14,d+14,4,h+7,'soffit');
+   const fa=axis==='x'?'y':'x',front=-side,plane=axis==='x'?x-side*w/2:y-side*d/2,center=axis==='x'?y:x,width=axis==='x'?d:w;
+   const F=(u,b,w,h,dep,n,k)=>facadePart(fa,front,plane,u,b,w,h,dep,n,k);
+   // Vertical facade divisions, ground plinth, and stone bands between storeys.
+   F(center,0,width,14,3,1.5,'sand');
+   for(const a of [-1,1])F(center+a*(width/2-9),15,12,h-15,3,2.5,'dressed');
+   for(let f=0;f<floors;f++){
+    const base=28+f*70;F(center,base-9,width,3,5,2.5,'dressed');
+    for(let j=-1;j<=1;j++){
+     const uu=center+j*66,shutter=(outer+f)%3===0?'shutterBlue':(outer+f)%3===1?'shutterGreen':null;
+     facadeWindow(fa,front,plane,uu,base,35,44,shutter,true);
+    }
+    // Non-walkable ornamental balconies on distant background facades.
+    if(f>0&&(outer+f)%3!==0){
+     const bw=(outer%2?132:57),u=center+(outer%2?0:66),bb=base-5;
+     F(u,bb,bw,4,23,12,'dressed');F(u,bb-5,bw-6,5,12,6,'soffit');
+     F(u,bb+30,bw,2,2.5,23,'bronze');F(u,bb+5,bw,2,2.5,23,'bronze');
+     for(let j=-bw/2+3;j<bw/2;j+=9)F(u+j,bb+5,1.7,25,1.8,23,'bronze');
+     for(const a of [-1,1]){
+      F(u+a*bw/2,bb+4,2.5,28,22,12,'bronze');
+      F(u+a*bw*.33,bb-10,5,7,12,7,'soffit');
+     }
+     architecture.outerBalconies++;
+    }
+   }
+   // Alternating roofline: raised parapets, rooftop service pavilions and ventilation stacks.
+   for(const a of [-1,1]){
+    part(x+a*(w/2-4),y,7,d,14,h+11,k);part(x,y+a*(d/2-4),w,7,14,h+11,k);
+   }
+   if(outer%3===0){part(x-w*.16,y+d*.10,w*.46,d*.39,38,h+11,k);part(x-w*.16,y+d*.10,w*.46+9,d*.39+9,5,h+49,'roofEdge');architecture.outerRoofPavilions++;}
+   else{part(x+w*.19,y-d*.19,17,17,24,h+11,'sand');part(x+w*.19,y-d*.19,22,22,4,h+35,'dark');architecture.roofVentStacks++;}
+   architecture.outerFacades++;outer++;
+  }
+ }
+ scene.userData.marketArchitecture=architecture;
  // Batch opaque boxes to reduce draw calls while retaining exact separate collision meshes.
  let batches=new Map(),matrix=new T.Matrix4(),scale=new T.Vector3(),quat=new T.Quaternion();for(const o of draw){o.updateMatrixWorld(true);if(!batches.has(o.material))batches.set(o.material,[]);batches.get(o.material).push(o);}
  for(const [m,list] of batches){

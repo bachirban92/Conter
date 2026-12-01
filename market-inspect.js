@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
-import {compactPass} from './compact-pass.js?v=82.4';
+import {compactPass} from './compact-pass.js?v=83';
 import {makeCedarSky} from './cedar-lighting.js?v=77';
-import {loadMarketAssets,applyMarketMaterials,showMarketPhotos} from './market-assets.js?v=82.4';
+import {loadMarketAssets,applyMarketMaterials,showMarketPhotos} from './market-assets.js?v=83';
 const $=id=>document.getElementById(id);
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.AgXToneMapping;renderer.toneMappingExposure=1.1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -12,13 +12,14 @@ const walls=compactPass.build(T,scene);scene.updateMatrixWorld(true);
 const camera=new T.PerspectiveCamera(62,1,.05,150);
 const views=[{name:'01 · Street',p:[2,1.65,24],t:[-2,2,-9]},{name:'02 · Fountain plaza',p:[7,1.65,4],t:[16,2,-11]},{name:'03 · Food truck lane',p:[-4,1.65,12],t:[-11,2,-5]},{name:'04 · Rooftop overview',p:[8,11,22],t:[-3,0,-9]},{name:'05 · Masterplan',p:[0,80,1],t:[0,0,0]}];
 views.push({name:'06 · Limestone close-up',p:[-12.6,1.65,18],t:[-15.5,1.65,21.7]},{name:'07 · Stone arch',p:[2,1.65,-23],t:[0,2.7,-28.5]});
+views.push({name:'08 · Market hall shopfront',p:[-12.2,1.65,-2.3],t:[-16.7,1.8,-5]},{name:'09 · Restaurant roof terrace',p:[12.4,5.1,-10.8],t:[17.5,4.2,-13]},{name:'10 · Enclosing town facades',p:[20,2,-20],t:[28,4,-24]});
 let current=0,drag=null,yaw=0,pitch=0,sampleScene=null,sampleCamera=null;const target=new T.Vector3();
 function choose(i){sampleScene=null;sampleCamera=null;$('sample').textContent='Material swatches';current=i;const v=views[i];camera.position.set(...v.p);target.set(...v.t);camera.lookAt(target);camera.rotation.order='YXZ';yaw=camera.rotation.y;pitch=camera.rotation.x;$('view').value=String(i);render();}
 function render(){if(sampleScene&&sampleCamera){sampleCamera.aspect=camera.aspect;sampleCamera.position.z=Math.max(7,9/camera.aspect);sampleCamera.lookAt(0,0,0);sampleCamera.updateProjectionMatrix();renderer.render(sampleScene,sampleCamera)}else renderer.render(scene,camera);$('metrics').textContent=renderer.info.render.calls+' draw calls · '+renderer.info.render.triangles.toLocaleString()+' triangles';}
 function resize(){let w=$('stage').clientWidth,h=$('stage').clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();render();}
 for(let i=0;i<views.length;i++){let o=document.createElement('option');o.value=i;o.textContent=views[i].name;$('view').append(o);}
 $('view').onchange=e=>choose(Number(e.target.value));$('reset').onclick=()=>choose(current);
-$('capture').onclick=()=>{render();renderer.domElement.toBlob(b=>{if(!b)return;let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='market-v82.4-view-'+(current+1)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png')};
+$('capture').onclick=()=>{render();renderer.domElement.toBlob(b=>{if(!b)return;let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='market-v83-view-'+(current+1)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png')};
 const cv=renderer.domElement;cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!drag||sampleScene)return;yaw-=(e.clientX-drag[0])*.004;pitch=Math.max(-1.55,Math.min(1.5,pitch-(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY];camera.rotation.set(pitch,yaw,0,'YXZ');render()});for(const type of ['pointerup','pointercancel'])cv.addEventListener(type,()=>drag=null);
 window.addEventListener('resize',resize);choose(0);resize();
 loadMarketAssets(T,r=>{$('assets').textContent='Photographic bundle: '+r.ready+'/'+r.total+' · '+r.state;$('errors').textContent=r.errors.join(' | ');window.marketAssetReport=r;if(r.state==='verified'){$('sample').disabled=false;}}).then(r=>{
