@@ -1,4 +1,4 @@
-import {mountainPass} from './mountain-pass.js?v=81.1';
+import {mountainPass} from './mountain-pass.js?v=81.2';
 import {cedarRidge} from './cedar-ridge.js?v=77';
 // CONTER map adapters. Existing engine units, no real-world geography.
 export const assault={id:'assault',name:'Assault',label:'ASSAULT',type:'bsp',online:true,mapView:{width:4500,height:4800,cx:-720,cy:1000},spawns:[[640,160,48],[-576,352,48],[-576,128,48],[-320,352,48],[-832,352,48],[320,192,64],[-320,128,48],[-832,128,48],[640,320,48],[480,160,48],[-528,2544,380],[-528,2384,380],[96,2816,384],[-96,2816,384],[-656,1888,352],[-656,2080,352],[-288,1728,176],[-128,1648,176],[-496,2512,176],[-496,2352,176]],rescue:[-496,2512,176],extract:[640,160,48],teamSide:(p,team)=>team==='CT'?p[1]<800:p[1]>1500};
