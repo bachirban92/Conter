@@ -18,3 +18,8 @@ assert.equal(registry.selectMap('https://example.invalid/?map=cedar-ridge').id,'
 const d=registry.cedarRidge.diagnostics();assert.ok(d.villaGround>20&&d.villaUpper>20&&d.balcony>10&&d.westStairs>5&&d.eastStairs>5&&d.guest>10&&d.garage>10&&d.poolDeck>10&&d.spawns>=8);
 const mountain=registry.validateMap(registry.mountainPass);assert.equal(mountain.nodes,mountain.reachable);assert.equal(registry.selectMap('https://example.invalid/?map=mountain-pass').id,'mountain-pass');const mp=registry.mountainPass.diagnostics();assert.equal(Object.keys(mp.zones).length,12);assert.ok(Object.values(mp.zones).every(n=>n>=10)&&mp.hotelUpper>25&&mp.parkingRoof>15&&mp.circulation.streets>=12&&mp.circulation.pavedPercent>=60&&mp.architecturalShells>=10&&mp.perimeterBuildings>=50&&mp.extensionUpper>10&&mp.bridge>15&&mp.tunnel>15&&mp.tunnelRoof>15&&mp.changing>=4&&mp.spawns>=10);
 const compact=registry.validateMap(registry.compactPass);assert.equal(compact.nodes,compact.reachable);const cp=registry.compactPass.diagnostics();assert.equal(cp.area,3432);assert.ok(cp.flat&&cp.trucks===3&&cp.roofAccess.every(x=>x.nodes>5)&&cp.interiors.every(x=>x.nodes>5));assert.equal(registry.selectMap('https://example.invalid/?map=mountain-pass-compact').id,'mountain-pass-compact');console.log('All five map registries, navigation, menu, module syntax and multiplayer contract passed.');
+
+assert.ok(files['compact-pass.js'].includes('scene.userData.marketStreets=streetStats'));
+assert.ok(files['compact-pass.js'].includes('const crossings=[-700,0,800]'));
+assert.ok(files['compact-pass.js'].includes('curbHeightMetres:.125'));
+assert.ok(files['map-registry.js'].includes('compact-pass.js?v=82.3'));

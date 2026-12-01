@@ -12,3 +12,7 @@ Approved concept: compact Lebanese/Mediterranean stone market street, curved asp
 5. Confirm mobile rendering and measured frame rates before declaring visual acceptance.
 
 V82.1: infrastructure and inspection page committed; build manifest reports a complete five-material, 15-map photographic bundle. Browser hash checks, image decoding and visual inspection remain required; V82.2 material application remains outstanding.
+
+V82.2: verified photo application and metre-scale UVs implemented; actual device decoding/rendering still requires verification.
+
+V82.3: curved asphalt street, gutter strips, 125 mm visual curbs with ramps at three crossings, jointed footways and fountain plaza, chipped paint, drain grates and flush utility covers. All small street elements are visual only to preserve flat player collision and bot navigation; no changes to the frozen layout. Inspect at street and masterplan viewpoints before visual acceptance.

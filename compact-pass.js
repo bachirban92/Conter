@@ -1,4 +1,4 @@
-// V82.2 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V82.3 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],trucks=[],arches=[],zones=[];
 const ground=()=>0;
@@ -54,7 +54,7 @@ const spawns=[[-910,-1160],[130,-1190],[870,-1160],[-920,-510],[135,-460],[870,-
 function assets(){let mapcells=[];for(let x=-1000;x<=1000;x+=80)for(let y=-1280;y<=1280;y+=80)if(surfaces(x,y).length)mapcells.push([x,y,false]);return {start:spawns[0],textures:[],groups:[],atlases:[],ladders:[],brushes:[],crouchBrushes:[],planes:'',clips:'',head:-1,crouchHead:-1,mapcells}}
 function build(T,scene){
  const walls=[],draw=[],M={},mat=(c,e={})=>new T.MeshStandardMaterial({color:c,roughness:.8,...e});
- Object.assign(M,{stone:mat(0xb7a58a),plaster:mat(0xd2c7b1),dark:mat(0x494a43),roof:mat(0xa35b3f),wood:mat(0x79533c),glass:mat(0x455b5a,{roughness:.28,metalness:.28}),metal:mat(0x3e4441,{metalness:.4}),pavers:mat(0xada294),road:mat(0x45494a),mark:mat(0xe8ddbe),planter:mat(0x9a8a70),leaf:mat(0x526d39),flower:mat(0x9f3f69),water:mat(0x518d9b,{roughness:.2,metalness:.18}),crate:mat(0x7c8066),truck:mat(0x777777),red:mat(0x9f3429),yellow:mat(0xe2ad39),teal:mat(0x4a827c),rubber:mat(0x242824),lamp:mat(0xffd69a,{emissive:0xffb564,emissiveIntensity:.45})});
+ Object.assign(M,{stone:mat(0xb7a58a),plaster:mat(0xd2c7b1),dark:mat(0x494a43),roof:mat(0xa35b3f),wood:mat(0x79533c),glass:mat(0x455b5a,{roughness:.28,metalness:.28}),metal:mat(0x3e4441,{metalness:.4}),pavers:mat(0xada294),road:mat(0x45494a),mark:mat(0xe8ddbe),planter:mat(0x9a8a70),leaf:mat(0x526d39),flower:mat(0x9f3f69),water:mat(0x518d9b,{roughness:.2,metalness:.18}),crate:mat(0x7c8066),truck:mat(0x777777),red:mat(0x9f3429),yellow:mat(0xe2ad39),teal:mat(0x4a827c),rubber:mat(0x242824),curb:mat(0xb5ada0,{roughness:.95}),gutter:mat(0x65615b),joint:mat(0x81796c),drain:mat(0x414747,{metalness:.45,roughness:.75}),drainSlot:mat(0x252927),patch:mat(0x3d4141),lamp:mat(0xffd69a,{emissive:0xffb564,emissiveIntensity:.45})});
  const cube=new T.BoxGeometry(1,1,1);
  // Photographic materials use metres as UV units, not one repeat per entire wall.
  // Keep separate batches per material; geometry merging preserves real face dimensions.
@@ -68,10 +68,66 @@ function build(T,scene){
  const part=(x,y,w,d,h,b,k)=>box({x,y,w,d,h,b,k});
  const roadX=y=>75*Math.sin(y/420)-25*Math.sin(y/180);
  const groundGeo=new T.PlaneGeometry(2*X/40,2*Y/40);{const uv=groundGeo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2*X/40,uv.getY(i)*2*Y/40);uv.needsUpdate=true;}let base=mesh(groundGeo,M.pavers,0,0,0,true);base.rotation.x=-Math.PI/2;
- function ribbon(offset,width,k,lift){const p=[],idx=[];for(let y=-Y;y<=Y;y+=20){let x=roadX(y)+offset;p.push((x-width/2)/40,lift/40,-y/40,(x+width/2)/40,lift/40,-y/40)}for(let i=0;i<p.length/3-2;i+=2)idx.push(i,i+1,i+3,i,i+3,i+2);let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();const uv=[];for(let i=0;i<p.length;i+=3)uv.push(p[i],-p[i+2]);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));mesh(g,M[k],0,0,0);}
- ribbon(0,242,'stone',.35);ribbon(0,210,'road',.65);ribbon(-101,3,'mark',.85);ribbon(101,3,'mark',.85);
- for(let y=-1250;y<1250;y+=108)part(roadX(y),y,3,45,.35,.9,'mark');
- for(const y of [-700,0,800])for(let x=-80;x<=80;x+=20)part(roadX(y)+x,y,10,56,.35,1,'mark');
+ // V82.3 — street reconstruction. These low visual features preserve the flat collision/nav baseline.
+ const crossings=[-700,0,800],streetStats={curbHeightMetres:.125,drains:0,manholes:0,markPieces:0,pavingJoints:0};
+ const ramp=y=>Math.min(1,...crossings.map(c=>Math.max(0,Math.min(1,(Math.abs(y-c)-36)/44))));
+ const level=y=>.65+5*ramp(y);
+ const constant=v=>()=>v;
+ // Strip vertices use world metre UVs. Each surface can have an independent crossfall.
+ function strip(a,b,k,left,right,y0=-Y,y1=Y){
+  const p=[],idx=[],uv=[],steps=Math.ceil((y1-y0)/20);
+  for(let i=0;i<=steps;i++){const y=y0+(y1-y0)*i/steps,x=roadX(y);p.push((x+a)/40,left(y)/40,-y/40,(x+b)/40,right(y)/40,-y/40);}
+  for(let i=0;i<p.length/3-2;i+=2)idx.push(i,i+1,i+3,i,i+3,i+2);
+  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();
+  for(let i=0;i<p.length;i+=3)uv.push(p[i],-p[i+2]);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  const o=mesh(g,M[k],0,0,0);o.castShadow=false;return o;
+ }
+ // Asphalt carriageway and two sloping gutter channels.
+ strip(-105,105,'road',constant(.65),constant(.65));
+ strip(-116,-105,'gutter',constant(.35),constant(.65));strip(105,116,'gutter',constant(.65),constant(.35));
+ // Raised kerb cap and sloping faces; ramp down at every zebra crossing.
+ strip(-124,-116,'curb',level,level);strip(116,124,'curb',level,level);
+ strip(-116,-115.7,'curb',level,constant(.36));strip(115.7,116,'curb',constant(.36),level);
+ // Wider textured footways transition gently into the existing flat plaza.
+ strip(-149,-124,'pavers',level,level);strip(124,149,'pavers',level,level);
+ strip(-157,-149,'pavers',constant(.03),level);strip(149,157,'pavers',level,constant(.03));
+ // Narrow joints at regular intervals define individual curb stones and sidewalk bands.
+ for(let y=-1290;y<Y;y+=42)for(const side of [-1,1]){
+  if(ramp(y)<.98)continue;
+  part(roadX(y)+side*120,y,7.8,.65,.08,level(y)+.04,'joint');
+  streetStats.pavingJoints++;
+ }
+ for(let y=-1280;y<Y;y+=28)for(const side of [-1,1]){
+  if(ramp(y)<.98)continue;
+  part(roadX(y)+side*137,y,24,.55,.08,level(y)+.04,'joint');streetStats.pavingJoints++;
+ }
+ // Markings are short world-aligned strips, with deterministic chips rather than pristine paint.
+ // Batch marking fragments as small boxes to keep draw calls bounded.
+ function paintBox(offset,y,w,d){part(roadX(y)+offset,y,w,d,.10,.86,'mark');streetStats.markPieces++;}
+ for(let y=-1250;y<1250;y+=108){if(crossings.some(c=>Math.abs(c-y)<95))continue;
+  for(let i=0;i<3;i++){let len=13-((Math.abs(y)+i*7)%5);paintBox(0,y+i*15,2.8,len);}}
+ for(const side of [-1,1])for(let y=-1300;y<1300;y+=30){if(crossings.some(c=>Math.abs(c-y)<42))continue;
+  paintBox(side*96,y,2.1,26-((Math.abs(y)*7)%5));}
+ for(const c of crossings)for(let x=-80;x<=80;x+=20){for(let i=0;i<3;i++)paintBox(x,c-18+i*18,9-(Math.abs(x+i*3)%3)*.45,16-(Math.abs(c+x+i)%4));}
+ // Cast-metal drain grates with recessed-looking slots, placed inside gutters.
+ for(const y of [-1140,-865,-470,-210,250,510,1040,1220])for(const side of [-1,1]){
+  const x=roadX(y)+side*110.5;
+  part(x,y,9,25,.12,.48,'drain');for(let i=-9;i<=9;i+=4.5)part(x,y+i,7,.9,.10,.61,'drainSlot');streetStats.drains++;
+ }
+ // Flush utility covers, with dark rims and cast-metal ribs.
+ for(const [off,y] of [[-39,-970],[43,-330],[-35,410],[40,1120]]){
+  const x=roadX(y)+off;
+  let rim=mesh(new T.CylinderGeometry(.32,.32,.008,24),M.drainSlot,x/40,.021,-y/40);rim.castShadow=false;
+  let cap=mesh(new T.CylinderGeometry(.285,.285,.008,24),M.drain,x/40,.029,-y/40);cap.castShadow=false;
+  for(let i=-6;i<=6;i+=3)part(x,y+i,14,.55,.08,1.35,'drainSlot');streetStats.manholes++;
+ }
+ // Subtle asphalt repairs at the road margin and patterned plaza paving joints.
+ for(const [off,y,w,d] of [[-75,-1050,20,35],[65,-520,17,25],[-78,210,18,34],[76,980,17,26]])part(roadX(y)+off,y,w,d,.06,.72,'patch');
+ for(let y=-280;y<=80;y+=40)for(let x=300;x<=680;x+=40){
+  if(Math.abs(x-475)<85&&Math.abs(y+120)<85)continue;
+  part(x,y,39,.45,.055,.06,'joint');part(x-20,y+20,.45,39,.055,.06,'joint');streetStats.pavingJoints+=2;
+ }
+ scene.userData.marketStreets=streetStats;
  for(const q of S)box(q,true,q.k!=='truck');for(const q of A)box(q);
  // Architectural language: limestone bands, shutters, timber pergolas and tiled roof volumes.
  for(const q of buildings){
