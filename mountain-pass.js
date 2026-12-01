@@ -1,4 +1,4 @@
-// THE MOUNTAIN PASS — V81.1 architectural reconstruction.
+// THE MOUNTAIN PASS — V81.2 connected urban circulation.
 // Fictional resort district. Units: 40 game units/metre. Art, props and systems follow later.
 export const mountainPass=(()=>{
 const S=[],D=[],zones=[],landmarks=[],perimeter=[],shells=[],R=14,X=1560,Y=1760;
@@ -123,6 +123,46 @@ function frontage(side,start,end,seed){let a=start,i=0;while(a<end-1){let w=Math
  let b=naturalGround(vertical?sign*X:u,vertical?u:sign*Y)-24;
  perimeter.push({side,x,y,w,d:depth,h,b,setback,vertical,sign,style:(i+seed)%5});a+=w;i++;}}
 frontage('west',-Y-220,Y+220,1);frontage('east',-Y-220,Y+220,3);frontage('south',-X,X,0);frontage('north',-X,X,2);
+// Urban surface masterplan. Coordinates follow the existing walkable terrain;
+// no change to structural collision, steps, underground floor or elevated bridge.
+const streets=[
+ {name:'Mountain Avenue',kind:'road',width:168,points:[[1250,-1740],[1260,-1460],[1250,-1100],[1190,-760],[1270,-530],[1280,-160],[1210,180],[1250,480],[1300,860],[1230,1180],[1260,1735]]},
+ {name:'Village High Street',kind:'road',width:112,points:[[-1470,-1650],[-850,-1650],[-400,-1690],[80,-1650],[420,-1650],[1020,-1650],[1260,-1460]]},
+ {name:'Plaza Avenue',kind:'road',width:124,points:[[-1260,-570],[-800,-575],[-360,-550],[100,-550],[480,-480],[760,-540],[1000,-540],[1270,-530]]},
+ {name:'Hotel Approach',kind:'road',width:132,points:[[-1240,365],[-800,350],[-400,340],[80,350],[400,350],[840,375],[1250,480]]},
+ {name:'Summit Forecourt',kind:'road',width:132,points:[[-1250,1260],[-800,1230],[-450,1220],[-50,1260],[400,1250],[850,1220],[1230,1180]]},
+ {name:'Central Promenade',kind:'pavers',width:106,points:[[100,-1650],[90,-1220],[100,-850],[90,-550],[70,-170],[120,150],[180,350],[210,620],[120,900],[95,1130],[100,1260]]},
+ {name:'Village Courtyard Lane',kind:'pavers',width:76,points:[[-1060,-1650],[-1060,-1380],[-1030,-1140],[-640,-1100],[-400,-1060],[90,-1050]]},
+ {name:'Restaurant Service Lane',kind:'pavers',width:80,points:[[-1240,-570],[-1240,-150],[-1040,-100],[-750,-100],[-640,80],[-640,350]]},
+ {name:'Workshop Access',kind:'road',width:88,points:[[1000,-540],[1175,-490],[1175,-180],[1030,-115],[750,-115],[700,120],[840,375]]},
+ {name:'Wellness Drive',kind:'pavers',width:98,points:[[840,375],[740,485],[750,620],[780,940],[1100,970],[1300,860]]},
+ {name:'Extension Walk',kind:'pavers',width:82,points:[[-1240,365],[-1240,900],[-1050,1000],[-740,1000],[-450,1220]]},
+ {name:'Station Drop-off',kind:'road',width:102,points:[[850,1220],[800,1460],[540,1560],[540,1700],[110,1710]]},
+ {name:'Forest Footpath',kind:'trail',width:68,points:[[-1390,-1600],[-1380,-1200],[-1440,-850],[-1370,-570],[-1420,-120],[-1380,260],[-1420,680],[-1350,1000],[-1390,1450]]}
+];
+const courts=[
+ {x:-450,y:-1400,w:1040,d:540,k:'pavers'}, {x:720,y:-1550,w:680,d:200,k:'road'},
+ {x:-90,y:-370,w:680,d:400,k:'pavers'},{x:-940,y:-350,w:530,d:380,k:'pavers'},
+ {x:950,y:-370,w:510,d:370,k:'concrete'},{x:-240,y:445,w:740,d:150,k:'pavers'},
+ {x:940,y:660,w:520,d:380,k:'pavers'},{x:-1010,y:680,w:460,d:450,k:'concrete'},
+ {x:-150,y:1510,w:890,d:410,k:'pavers'},{x:700,y:1470,w:420,d:280,k:'road'},
+ {x:-590,y:190,w:620,d:290,k:'pavers'},{x:940,y:160,w:400,d:300,k:'concrete'}
+];
+function streetDistance(s,x,y){let best=Infinity;for(let i=1;i<s.points.length;i++){const [ax,ay]=s.points[i-1],[bx,by]=s.points[i],dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));best=Math.min(best,Math.hypot(x-ax-t*dx,y-ay-t*dy));}return best;}
+function paving(x,y,upper=false){
+ if(trench(x,y)&&!upper)return 'concrete';
+ let closest=null,dist=Infinity;for(const s of streets){const d=streetDistance(s,x,y)-s.width/2;if(d<dist){dist=d;closest=s;}}
+ if(closest&&dist<0)return closest.kind;
+ if(closest&&dist<28&&closest.kind!=='trail')return 'sidewalk';
+ for(const q of courts)if(Math.abs(x-q.x)<q.w/2&&Math.abs(y-q.y)<q.d/2)return q.k;
+ // Compact blocks of stone hardscape between the major buildings; keep planted pockets
+ // and a continuous western green belt instead of a site-wide lawn.
+ const garden=(x<-1220)||(x>1370)||(x<-720&&y>-1100&&y<-730)||(x>690&&x<1120&&y>-1100&&y<-720)||(x>-750&&x<-300&&y>980&&y<1180)||(x>250&&x<730&&y>880&&y<1110);
+ if(garden)return 'grass';
+ if(Math.abs(x)<1160&&Math.abs(y)<1710)return 'pavers';
+ return 'grass';
+}
+function surfaceStats(){const counts={};let total=0;for(let x=-X+10;x<X;x+=20)for(let y=-Y+10;y<Y;y+=20){const k=paving(x,y);counts[k]=(counts[k]||0)+1;total++;}return {streets:streets.length,courts:courts.length,pavedPercent:Math.round(100*(total-(counts.grass||0)-(counts.trail||0))/total),counts,total};}
 // Index all collision volumes in spatial buckets.
 const buckets=new Map(),B=128;
 for(const q of S)for(let i=Math.floor((q.x-q.w/2-R)/B);i<=Math.floor((q.x+q.w/2+R)/B);i++)for(let j=Math.floor((q.y-q.d/2-R)/B);j<=Math.floor((q.y+q.d/2+R)/B);j++){let k=i+','+j;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(q)}
@@ -138,15 +178,33 @@ rawCount=nodes.length;let seen=new Set([0]),q=[0];for(let i=0;i<q.length;i++)for
 const spawns=[[-1190,-1550],[70,-1550],[1350,-1500],[-1180,-870],[1250,-850],[-560,-420],[550,-350],[-1250,260],[1250,300],[-650,950],[780,1030],[-900,1480],[400,1480],[1300,1500]].map(([x,y])=>[x,y,ground(x,y)+36]).filter(p=>free(p)&&!free([p[0],p[1],p[2]-1]));
 function assets(){let mapcells=[];for(let x=-1520;x<=1520;x+=80)for(let y=-1720;y<=1720;y+=80)if(surfaces(x,y).length)mapcells.push([x,y,false]);return {start:spawns[0],textures:[],groups:[],atlases:[],ladders:[],brushes:[],crouchBrushes:[],planes:'',clips:'',head:-1,crouchHead:-1,mapcells}}
 function build(T,scene){const walls=[],M={},mat=(c,e={})=>new T.MeshStandardMaterial({color:c,roughness:.86,...e});
-Object.assign(M,{stone:mat(0x9e9583),plaster:mat(0xbfb7a4),hotel:mat(0xb6a58b),station:mat(0x9dadae),concrete:mat(0x969b98),dark:mat(0x343c3b),roof:mat(0x975d47),wood:mat(0x86654c),deck:mat(0xa58a66),water:mat(0x438d99,{roughness:.22,metalness:.15}),planter:mat(0x8d8a72),rock:mat(0x7f8278),vehicle:mat(0x8a9698),linen:mat(0xc9c2b2),metal:mat(0x555e60,{metalness:.55}),lamp:mat(0xffe2b1,{emissive:0xffc074,emissiveIntensity:.7}),mark:mat(0xe1ce96),facadeA:mat(0xb8a68f),facadeB:mat(0xc9c2b2),facadeC:mat(0x9d9c8b),facadeD:mat(0xa99c89),facadeE:mat(0xd0bda0),recess:mat(0x34464a,{roughness:.36}),shutter:mat(0x526653),limestone:mat(0xc1b49c),bronze:mat(0x4b4942,{metalness:.65,roughness:.33}),oak:mat(0x8d6242),tile:mat(0x985c43),soffit:mat(0xb49a79),ceiling:mat(0xe3ded2),roofEdge:mat(0x423d36),glass:new T.MeshPhysicalMaterial({color:0x9ec4cc,roughness:.12,transparent:true,opacity:.20,depthWrite:false,side:T.DoubleSide}),road:mat(0x515653),trail:mat(0x9b8b6e),grass:mat(0x78815a,{vertexColors:true})});
+Object.assign(M,{stone:mat(0x9e9583),plaster:mat(0xbfb7a4),hotel:mat(0xb6a58b),station:mat(0x9dadae),concrete:mat(0x969b98),dark:mat(0x343c3b),roof:mat(0x975d47),wood:mat(0x86654c),deck:mat(0xa58a66),water:mat(0x438d99,{roughness:.22,metalness:.15}),planter:mat(0x8d8a72),rock:mat(0x7f8278),vehicle:mat(0x8a9698),linen:mat(0xc9c2b2),metal:mat(0x555e60,{metalness:.55}),lamp:mat(0xffe2b1,{emissive:0xffc074,emissiveIntensity:.7}),mark:mat(0xe1ce96),facadeA:mat(0xb8a68f),facadeB:mat(0xc9c2b2),facadeC:mat(0x9d9c8b),facadeD:mat(0xa99c89),facadeE:mat(0xd0bda0),recess:mat(0x34464a,{roughness:.36}),shutter:mat(0x526653),limestone:mat(0xc1b49c),bronze:mat(0x4b4942,{metalness:.65,roughness:.33}),oak:mat(0x8d6242),tile:mat(0x985c43),soffit:mat(0xb49a79),ceiling:mat(0xe3ded2),roofEdge:mat(0x423d36),glass:new T.MeshPhysicalMaterial({color:0x9ec4cc,roughness:.12,transparent:true,opacity:.20,depthWrite:false,side:T.DoubleSide}),road:mat(0x535653),pavers:mat(0x969083),sidewalk:mat(0xb8b4a7),lanePaint:mat(0xe5dfc7),trail:mat(0x9b8b6e),grass:mat(0x78815a,{vertexColors:true})});
 function mesh(g,m,x=0,y=0,z=0,collision=false){let o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=collision&&!m.transparent;o.receiveShadow=true;scene.add(o);if(collision)walls.push(o);return o}
 function box(q,collision=true){return mesh(new T.BoxGeometry(q.w/40,q.h/40,q.d/40),M[q.k],q.x/40,(q.b+q.h/2)/40,-q.y/40,collision)}
-// Terrain mesh built with fine contour samples and subtle vertex color variation.
-let p=[],color=[],idx=[],N=78,K=88;for(let j=0;j<K;j++)for(let i=0;i<N;i++){let x=-X+i*40,y=-Y+j*40,cut=trench(x+20,y+20),k=p.length/3;for(const [xx,yy] of [[x,y],[x+40,y],[x+40,y+40],[x,y+40]]){let z=cut?0:naturalGround(xx,yy);p.push(xx/40,z/40,-yy/40);let v=.86+.09*Math.sin(xx*.014+yy*.009)+.06*Math.sin(yy*.037-xx*.023);color.push(v,v,Math.min(1,v*.97))}idx.push(k,k+1,k+2,k,k+2,k+3)}
-let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(color,3));g.setIndex(idx);g.computeVertexNormals();mesh(g,M.grass,0,0,0,true);
-function path(kind,center,width){let p=[],idx=[];for(let y=-Y;y<=Y;y+=20){let x=center(y),w=width(y);for(const v of [x-w/2,x+w/2])p.push(v/40,(ground(v,y)+.7)/40,-y/40)}for(let i=0;i<p.length/3-2;i+=2)idx.push(i,i+1,i+3,i,i+3,i+2);let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();mesh(g,M[kind]);}
-path('road',y=>1260+60*Math.sin(y/310),()=>160);path('trail',y=>-1320+90*Math.sin(y/215),()=>74);path('trail',y=>440+90*Math.sin(y/300),()=>110);
-for(const z of zones.filter(z=>['plaza','hotel','station','village','restaurant','workshop','pool','garage'].includes(z.kind)))box({x:z.x,y:z.y,w:z.w,d:z.d,h:1,b:z.z+.15,k:z.kind==='garage'?'road':'deck'},false);
+// One ground mesh with material groups instead of competing overlapping road ribbons.
+// 20-unit (0.5 m) cells follow the original height function; the trench remains open.
+const bins=new Map();function tile(kind,x,y,step,zfunc){if(!bins.has(kind))bins.set(kind,{p:[],uv:[],color:[],idx:[]});let b=bins.get(kind),k=b.p.length/3;
+ for(const [xx,yy] of [[x,y],[x+step,y],[x+step,y+step],[x,y+step]]){b.p.push(xx/40,zfunc(xx,yy)/40,-yy/40);b.uv.push(xx/80,yy/80);let v=.91+.05*Math.sin(xx*.014+yy*.009)+.03*Math.sin(yy*.037-xx*.023);b.color.push(v,v,v);}b.idx.push(k,k+1,k+2,k,k+2,k+3);}
+for(let y=-Y;y<Y;y+=20)for(let x=-X;x<X;x+=20){let cut=trench(x+10,y+10),k=paving(x+10,y+10);tile(k,x,y,20,cut?()=>0:naturalGround);}
+for(const [kind,b] of bins){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));g.setAttribute('color',new T.Float32BufferAttribute(b.color,3));g.setIndex(b.idx);g.computeVertexNormals();mesh(g,M[kind],0,0,0,true);}
+ // Asphalt over the existing service-tunnel roof, not across the underground opening.
+for(let x=320;x<640;x+=20)for(let y=-600;y<-360;y+=20){const k=paving(x+10,y+10,true);if(k==='grass')continue;box({x:x+10,y:y+10,w:20,d:20,h:.12,b:96.1,k},false);}
+ // Surface paint follows terrain and skips building footprints, physical obstacles and open trench.
+const paint={p:[],idx:[]};
+function groundMark(x,y,dx,dy,w,length){
+ const ux=dx,uy=dy,nx=-uy,ny=ux,k=paint.p.length/3;
+ const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+ux*a*length/2+nx*b*w/2,y+uy*a*length/2+ny*b*w/2]);
+ if(corners.some(([xx,yy])=>Math.abs(xx)>X-18||Math.abs(yy)>Y-18||trench(xx,yy)||paving(xx,yy)!=='road'||shells.some(q=>q.b<=ground(xx,yy)+8&&Math.abs(xx-q.x)<q.w/2+8&&Math.abs(yy-q.y)<q.d/2+8)||near(xx,yy).some(q=>over(q,xx,yy)&&q.b<ground(xx,yy)+8&&q.b+q.h>ground(xx,yy)+3)))return;
+ for(const [xx,yy] of corners)paint.p.push(xx/40,(naturalGround(xx,yy)+1.4)/40,-yy/40);
+ paint.idx.push(k,k+1,k+2,k,k+2,k+3);
+}
+for(const s of streets.filter(s=>s.kind==='road'&&s.width>=100))for(let i=1;i<s.points.length;i++){const [a,b]=s.points[i-1],[c,d]=s.points[i],l=Math.hypot(c-a,d-b),dx=(c-a)/l,dy=(d-b)/l;for(let t=32;t<l-32;t+=96)groundMark(a+dx*t,b+dy*t,dx,dy,3,44);}
+ // Crosswalks at the main avenue junctions and summit forecourt.
+for(const [x,y] of [[1250,-1110],[1260,-265],[1240,240],[1270,760],[1240,1370]])for(let i=-3;i<=3;i++)groundMark(x+i*16,y,0,1,8,35);
+ // Winding roadside lane markings and parking bays.
+for(let x=560;x<=900;x+=68)groundMark(x,-1570,0,1,3,68);
+if(paint.p.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(paint.p,3));g.setIndex(paint.idx);g.computeVertexNormals();mesh(g,M.lanePaint);}
+scene.userData.mountainCirculation=surfaceStats();
 for(const q of S)box(q);for(const q of D)box(q,false);
 // V81 architecture layer: unique roof forms, modeled reveals and facade articulation.
 // The underlying collision shells are deliberately unchanged.
@@ -244,6 +302,6 @@ for(const [m,list] of batches){const inst=new T.InstancedMesh(unit,m,list.length
 const horizon=new T.Group();scene.add(horizon);scene.userData.cedarPhotoFallback=horizon;
 for(let layer=0;layer<3;layer++){let vertices=[],colors=[],ix=[],N=128,K=8,r0=57+layer*31,r1=r0+52,base=new T.Color([0x536653,0x71827a,0x8c9da3][layer]);for(let j=0;j<=K;j++){let t=j/K;for(let i=0;i<=N;i++){let a=i/N*Math.PI*2,rad=r0+(r1-r0)*t,h=-4+Math.sin(Math.PI*t)*((13+layer*5)*(1+.23*Math.sin(a*5+layer)+.14*Math.sin(a*11-layer)));vertices.push(rad*Math.cos(a),h,rad*Math.sin(a));let color=base.clone().multiplyScalar(.88+.12*Math.sin(a*9+j));colors.push(color.r,color.g,color.b)}}for(let j=0;j<K;j++)for(let i=0;i<N;i++){let n=j*(N+1)+i;ix.push(n,n+N+1,n+1,n+1,n+N+1,n+N+2)}let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(ix);g.computeVertexNormals();horizon.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide})));}
 return walls}
-function diagnostics(){const n=navigation();let counts=Object.fromEntries(zones.map(q=>[q.name,n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2).length]));return {architecturalShells:shells.length,perimeterBuildings:perimeter.length,nodes:n.length,rawNodes:rawCount,edges:n.reduce((a,p)=>a+p[4].length,0),zones:counts,spawns:spawns.length,hotelUpper:n.filter(p=>Math.abs(p[0]+240)<260&&Math.abs(p[1]-660)<145&&p[2]===348).length,extensionUpper:n.filter(p=>Math.abs(p[0]+1010)<150&&Math.abs(p[1]-680)<130&&p[2]===344).length,bridge:n.filter(p=>Math.abs(p[0]+320)<65&&p[1]>860&&p[1]<1300&&p[2]===348).length,tunnel:n.filter(p=>p[0]>340&&p[0]<620&&p[1]>-595&&p[1]<-365&&p[2]===36).length,tunnelRoof:n.filter(p=>p[0]>340&&p[0]<620&&p[1]>-595&&p[1]<-365&&p[2]===132).length,changing:n.filter(p=>Math.abs(p[0]-650)<65&&Math.abs(p[1]-800)<50&&p[2]===228).length,parkingRoof:n.filter(p=>Math.abs(p[0]-720)<250&&Math.abs(p[1]+1350)<150&&p[2]===152).length,levels:[0,96,192,288].map(z=>n.filter(p=>p[2]===z+36).length)}}
+function diagnostics(){const n=navigation();let counts=Object.fromEntries(zones.map(q=>[q.name,n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2).length]));return {circulation:surfaceStats(),architecturalShells:shells.length,perimeterBuildings:perimeter.length,nodes:n.length,rawNodes:rawCount,edges:n.reduce((a,p)=>a+p[4].length,0),zones:counts,spawns:spawns.length,hotelUpper:n.filter(p=>Math.abs(p[0]+240)<260&&Math.abs(p[1]-660)<145&&p[2]===348).length,extensionUpper:n.filter(p=>Math.abs(p[0]+1010)<150&&Math.abs(p[1]-680)<130&&p[2]===344).length,bridge:n.filter(p=>Math.abs(p[0]+320)<65&&p[1]>860&&p[1]<1300&&p[2]===348).length,tunnel:n.filter(p=>p[0]>340&&p[0]<620&&p[1]>-595&&p[1]<-365&&p[2]===36).length,tunnelRoof:n.filter(p=>p[0]>340&&p[0]<620&&p[1]>-595&&p[1]<-365&&p[2]===132).length,changing:n.filter(p=>Math.abs(p[0]-650)<65&&Math.abs(p[1]-800)<50&&p[2]===228).length,parkingRoof:n.filter(p=>Math.abs(p[0]-720)<250&&Math.abs(p[1]+1350)<150&&p[2]===152).length,levels:[0,96,192,288].map(z=>n.filter(p=>p[2]===z+36).length)}}
 return {id:'mountain-pass',name:'The Mountain Pass',label:'THE MOUNTAIN PASS',type:'procedural',online:false,mapView:{width:3200,height:3600,cx:0,cy:0},spawns,rescue:spawns.at(-1),extract:spawns[0],teamSide:(p,t)=>t==='CT'?p[1]<-900:p[1]>900,free,navigation,assets,build,diagnostics,zones};
 })();
