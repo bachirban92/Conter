@@ -1,4 +1,4 @@
-// V96.2 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V96.3 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],rearLadders=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[],entrances=[];
 const ground=()=>0;
@@ -125,7 +125,10 @@ for(const q of tacticalScreens){
  for(const a of [-1,1])add(q.x,q.y+a*(q.d/2-9),20,18,q.h+5,0,'stone').tacticalPier=true;
 }
 // Continuous perimeter collision, with realistic town buildings behind it.
-for(const side of [-1,1]){add(side*1032,0,16,2640,146,0,'stone');add(0,side*1312,2080,16,146,0,'stone');}
+for(const side of [-1,1]){add(side*1032,0,16,2640,146,0,'stone').boundary=true;add(0,side*1312,2080,16,146,0,'stone').boundary=true;}
+// Four non-walkable roof links, preserving full ground clearance and rear ladder routes.
+const alleyLinks=[{x:-950,y:-920,w:148,d:84},{x:-952,y:280,w:144,d:84},{x:967,y:540,w:114,d:84},{x:970,y:-920,w:108,d:84}];
+for(const q of alleyLinks){add(q.x,q.y,q.w,q.d,8,104,'dark').alleyRoof=true;zones.push({name:'Covered rear alley',...q});}
 const buckets=new Map(),B=128;
 for(const q of S)for(let i=Math.floor((q.x-q.w/2-R)/B);i<=Math.floor((q.x+q.w/2+R)/B);i++)for(let j=Math.floor((q.y-q.d/2-R)/B);j<=Math.floor((q.y+q.d/2+R)/B);j++){let k=i+','+j;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(q)}
 const near=(x,y)=>buckets.get(Math.floor(x/B)+','+Math.floor(y/B))||[],over=(q,x,y)=>Math.abs(x-q.x)<q.w/2+R&&Math.abs(y-q.y)<q.d/2+R;
@@ -286,7 +289,8 @@ function build(T,scene){
  scene.userData.marketUrban=urban;
  scene.userData.marketStreets=streetStats;
  for(const q of S){
- if(q.heroGuard){box(q,true,false);part(q.x,q.y,q.w,q.d,9,120,'heroLimestone');}
+ if(q.boundary){box(q,true,false);}
+ else if(q.heroGuard){box(q,true,false);part(q.x,q.y,q.w,q.d,9,120,'heroLimestone');}
  else if(q.fountainBase||q.fountainColumn){box(q,true,false);}
  else if(q.heroStep){box(q,true,false);part(q.x,q.y,q.w,q.d,q.h,q.b,'heroLimestone');}
  else box(q,true,q.k!=='truck'&&q.k!=='furniture');
@@ -1014,23 +1018,21 @@ function build(T,scene){
  }
  identityStats.modelSlots=modelSlots.length;
  // V83 — varied surrounding town blocks. These are scenery behind the existing perimeter collision.
- // Lower boundary gets stone pilasters, plinth and a cap; not a featureless flat wall.
- for(const side of [-1,1])for(const axis of ['x','y']){
-  const lim=axis==='x'?Y:X,plane=side*(axis==='x'?1024:1304),fa=axis==='x'?'y':'x';
-  const F=(u,b,w,h,depth,n,k)=>facadePart(fa,-side,plane,u,b,w,h,depth,n,k);
-  F(0,0,lim*2-4,11,4,2,'dressed');F(0,139,lim*2-4,7,6,2,'heroLimestone');
-  for(let u=-lim+100;u<lim-40;u+=200){
-   F(u,11,13,128,4,3,'dressed');F(u,11,19,7,5,4,'heroLimestone');F(u,130,19,8,5,4,'heroLimestone');
-   for(let z=24;z<135;z+=22)F(u+96,z,172,.8,1.2,1.4,'dressed');
-   entranceStats.perimeterBays++;
-  }
+ // V96.3 — continuous building street frontages, not a grey screen wall.
+ const boundaryStats={facades:0,shops:0,homes:0,serviceFronts:0,closedGates:0,coveredAlleys:alleyLinks.length,oldWallMeshes:0};
+ for(const q of alleyLinks){
+  for(const side of [-1,1]){part(q.x,q.y+side*(q.d/2-1),q.w+2,5,11,103,'heroLimestone');part(q.x,q.y+side*(q.d/2+1),q.w+4,7,3,113,'dressed');}
+  for(let y=q.y-q.d/2+8;y<q.y+q.d/2;y+=14)part(q.x,y,q.w,4,4,100,'heroTimber');
+  part(q.x,q.y,12,8,2,98,'lamp');
  }
  let outer=0;
  const outerPalette=['cream','sand','warmPlaster','palePlaster','stone'];
  for(const side of [-1,1])for(const axis of ['x','y']){
   const lim=axis==='x'?Y:X;
-  for(let u=-lim;u<lim;u+=240){
-   const x=axis==='x'?side*(X+130):u+120,y=axis==='x'?u+120:side*(Y+130),w=axis==='x'?240:230,d=axis==='x'?230:240;
+  const modules=Math.ceil(lim*2/240),pitch=lim*2/modules;
+  for(let i=0;i<modules;i++){
+   const u=-lim+(i+.5)*pitch,depth=210+(i%3)*22,face=axis==='x'?1024:1304;
+   const x=axis==='x'?side*(face+depth/2):u,y=axis==='x'?u:side*(face+depth/2),w=axis==='x'?depth:pitch,d=axis==='x'?pitch:depth;
    const floors=2+(outer*7+Math.floor(outer/4))%3,h=56+floors*70+(outer%4)*10,k=outerPalette[(outer*3+Math.floor(outer/5))%outerPalette.length];
    part(x,y,w,d,h,0,k);part(x,y,w+9,d+9,7,h,'dressed');part(x,y,w+14,d+14,4,h+7,'soffit');
    const fa=axis==='x'?'y':'x',front=-side,plane=axis==='x'?x-side*w/2:y-side*d/2,center=axis==='x'?y:x,width=axis==='x'?d:w;
@@ -1038,8 +1040,41 @@ function build(T,scene){
    // Vertical facade divisions, ground plinth, and stone bands between storeys.
    F(center,0,width,14,3,1.5,'sand');
    for(const a of [-1,1])F(center+a*(width/2-9),15,12,h-15,3,2.5,'dressed');
-   for(let f=0;f<floors;f++){
-    const base=28+f*70;F(center,base-9,width,3,5,2.5,'dressed');
+   // Closed ground-level frontages match the non-playable edge; no false open exits.
+   const gate=axis==='y'&&i===Math.floor(modules/2),typ=outer%3;
+   function closedDoor(u,w,h,material){
+    F(u,0,w+8,h+5,2,1.2,'shadowRecess');F(u,1,w,h-2,2,2.5,material);
+    for(const t of [-1,1])F(u+t*(w/2+1),0,4,h+3,4,3,'dressed');
+    F(u,h,w+8,5,5,3.5,'dressed');F(u+w*.36,h*.48,1.6,7,2,4.3,'heroBrass');
+   }
+   if(gate){
+    const gw=Math.min(width-42,174),spring=91,r=gw/2;
+    F(center,0,gw,93,3,2,'doorMetal');
+    for(let v=-gw/2+5;v<gw/2;v+=9)F(center+v,2,1.7,89,1.5,4,'frame');
+    F(center,3,gw-4,3,2,4,'frame');F(center,53,gw-4,3,2,4,'frame');
+    for(let n=0;n<18;n++){const t=-r+(n+.5)*gw/18,z=spring+Math.sqrt(Math.max(0,r*r-t*t));F(center+t,spring,gw/18+.3,z-spring,3,2,'doorMetal');F(center+t,z,gw/18+1,9,4,3,'dressed');}
+    for(const t of [-1,1]){F(center+t*(gw/2+6),0,10,spring+3,6,3,'heroLimestone');F(center+t*(gw/2+6),spring-4,15,6,7,4,'dressed');}
+    boundaryStats.closedGates++;
+   }else if(typ===0){
+    const u=center-width*.16,ww=width*.52;
+    F(u,7,ww+8,87,2,1.4,'shadowRecess');F(u,10,ww,79,2,2.7,'doorMetal');
+    for(let h=13;h<88;h+=5)F(u,h,ww-3,.8,1.1,4,'frame');
+    F(u,90,ww+12,9,5,3.3,'dressed');
+    for(const a of [-1,1])F(u+a*(ww/2+2),7,3,82,3,3.2,'frame');
+    closedDoor(center+width*.32,width*.20,91,'doorGreen');boundaryStats.shops++;
+   }else if(typ===1){
+    closedDoor(center,width*.26,91,outer%2?'doorOak':'doorBlue');
+    for(const t of [-1,1])facadeWindow(fa,front,plane,center+t*width*.33,30,width*.19,47,null,true);
+    boundaryStats.homes++;
+   }else{
+    const ww=width*.62;closedDoor(center,ww,89,'doorMetal');
+    for(let h=9;h<86;h+=8)F(center,h,ww-6,1.1,1.4,4.2,'frame');
+    F(center,95,ww+15,5,5,3.5,'dressed');boundaryStats.serviceFronts++;
+   }
+   boundaryStats.facades++;entranceStats.perimeterBays++;
+   for(let f=1;f<floors;f++){
+    const base=38+f*70;
+    if(gate&&f===1)continue;F(center,base-9,width,3,5,2.5,'dressed');
     for(let j=-1;j<=1;j++){
      const uu=center+j*66,shutter=(outer+f)%3===0?'shutterBlue':(outer+f)%3===1?'shutterGreen':null;
      facadeWindow(fa,front,plane,uu,base,35,44,shutter,true);
@@ -1081,6 +1116,7 @@ function build(T,scene){
    entranceStats.urbanBackground++;
   }
  }
+ scene.userData.marketBoundary=boundaryStats;
  scene.userData.marketArchitecture=architecture;
  // V86 — local lighting, contact shading and physically based reflective finishes.
  const lighting={interiors:buildings.length,fixtures:0,pointLightSlots:3,contactPatches:0,reflectionMaterials:0,reflectionResolution:128};
@@ -1252,7 +1288,7 @@ function tacticalPlan(){
  const specs=[['West service lane',[-960,-1240],[-960,1240],p=>p[0]<=-920],['Main street',[0,-1240],[0,1240],p=>Math.abs(p[0])<=160],['East service lane',[960,-1240],[960,1240],p=>p[0]>=920]];
  const lanes=specs.map(([name,a,b,ok])=>({name,...path(a,b,ok)}));
  const cross=[-1200,-480,200,1200].map((y,i)=>({name:['South arrival','Cafe / plaza','Market / restaurant','North service'][i],...path([-960,y],[960,y],p=>Math.abs(p[1]-y)<=80)}));
- return tacticalCache={bounds:{x:X,y:Y},lanes,cross,shelters:tacticalShelters.map(q=>({...q})),screens:tacticalScreens.map(q=>({...q})),buildings:buildings.map(({name,x,y,w,d,roof})=>({name,x,y,w,d,roof})),obstacles:S.filter(q=>q.b===0&&q.h>=18).map(({x,y,w,d,k,h})=>({x,y,w,d,k,h})),spawns:spawns.map(p=>p.slice(0,2)),ladders:rearLadders.map(l=>({name:l.name,point:l.route[0].slice(0,2)}))};
+ return tacticalCache={bounds:{x:X,y:Y},lanes,cross,shelters:tacticalShelters.map(q=>({...q})),screens:tacticalScreens.map(q=>({...q})),alleyLinks:alleyLinks.map(q=>({...q})),buildings:buildings.map(({name,x,y,w,d,roof})=>({name,x,y,w,d,roof})),obstacles:S.filter(q=>q.b===0&&q.h>=18).map(({x,y,w,d,k,h})=>({x,y,w,d,k,h})),spawns:spawns.map(p=>p.slice(0,2)),ladders:rearLadders.map(l=>({name:l.name,point:l.route[0].slice(0,2)}))};
 }
 function diagnostics(){let n=navigation();return {area:3432,flat:true,buildings:buildings.length,trucks:trucks.length,stairs:stairsList.length,ladders:rearLadders.length,arches:arches.length,nodes:n.length,rawNodes:rawCount,spawns:spawns.length,roofAccess:buildings.filter(q=>q.roof).map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2&&p[2]===156).length})),interiors:buildings.map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2-20&&Math.abs(p[1]-q.y)<q.d/2-20&&p[2]===36).length}))}}
 return {id:'mountain-pass-compact',name:'Mountain Pass — Market District',label:'MOUNTAIN PASS · MARKET DISTRICT',type:'procedural',online:false,ladderRoutes:rearLadders.map(l=>l.route),mapView:{width:2160,height:2720,cx:0,cy:0},spawns,rescue:spawns.at(-1),extract:spawns[0],teamSide:(p,t)=>t==='CT'?p[1]<-650:p[1]>650,free,navigation,assets,build,diagnostics,tacticalPlan,zones};

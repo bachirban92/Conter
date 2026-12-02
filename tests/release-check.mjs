@@ -22,7 +22,7 @@ const compact=registry.validateMap(registry.compactPass);assert.equal(compact.no
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketStreets=streetStats'));
 assert.ok(files['compact-pass.js'].includes('const crossings=[-700,0,800]'));
 assert.ok(files['compact-pass.js'].includes('curbHeightMetres:.125'));
-assert.ok(files['map-registry.js'].includes('compact-pass.js?v=96.2'));
+assert.ok(files['map-registry.js'].includes('compact-pass.js?v=96.3'));
 
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketMasonry=masonry'));
 assert.ok(files['market-inspect.js'].includes('Limestone close-up'));
@@ -83,3 +83,5 @@ assert.ok(files['market-assets.js'].includes('function stoneGrain'));
 assert.ok(files['market-inspect.html'].includes('id="bakedAO"'));
 
 const tactical=registry.compactPass.tacticalPlan();assert.equal(tactical.lanes.length,3);assert.equal(tactical.cross.length,4);assert.ok([...tactical.lanes,...tactical.cross].every(r=>r.points?.length>2));assert.equal(tactical.shelters.length,4);assert.equal(tactical.screens.length,6);
+
+assert.equal(registry.compactPass.tacticalPlan().alleyLinks.length,4);assert.ok(files['compact-pass.js'].includes('scene.userData.marketBoundary=boundaryStats'));

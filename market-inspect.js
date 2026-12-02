@@ -1,10 +1,10 @@
-import {loadMarketModels} from './market-models.js?v=96.2';
-import {calibrateMarket,marketDiagnostic} from './market-calibration.js?v=96.2';
-import {createMarketRenderer} from './market-render.js?v=96.2';
+import {loadMarketModels} from './market-models.js?v=96.3';
+import {calibrateMarket,marketDiagnostic} from './market-calibration.js?v=96.3';
+import {createMarketRenderer} from './market-render.js?v=96.3';
 import * as T from './vendor/three.module.min.js';
-import {compactPass} from './compact-pass.js?v=96.2';
+import {compactPass} from './compact-pass.js?v=96.3';
 import {makeCedarSky,cedarAtmospheres} from './cedar-lighting.js?v=77';
-import {loadMarketAssets,applyMarketMaterials,showMarketPhotos} from './market-assets.js?v=96.2';
+import {loadMarketAssets,applyMarketMaterials,showMarketPhotos} from './market-assets.js?v=96.3';
 const $=id=>document.getElementById(id);
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.AgXToneMapping;renderer.toneMappingExposure=1.1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -29,6 +29,7 @@ views.push({name:'40 · V95 Olive trees and flowering square',p:[7.2,1.9,9.8],t:
 views.push({name:'43 · V96 Urban enclosure',p:[9,5.5,6],t:[-15,4,-14]},{name:'44 · V96 Restaurant entrance',p:[8.2,1.7,-11],t:[12.25,1.45,-11]},{name:'45 · V96 Cafe doorway',p:[-9,1.7,9.1],t:[-13.1,1.45,9.1]});
 views.push({name:'46 · V96.1 Limestone & doorway',p:[-12.7,1.7,8.5],t:[-13.35,1.65,7.2]},{name:'47 · V96.1 Restaurant interior',p:[14.2,1.65,-10.5],t:[18.4,1.7,-12]},{name:'48 · V96.1 Pavilion light',p:[15.2,4.5,-10.9],t:[19,4.8,-13.5]});
 views.push({name:'49 · V96.2 West rear service lane',p:[-24,1.7,28],t:[-24,1.6,8]},{name:'50 · V96.2 Covered cafe-plaza passage',p:[10.6,1.65,12],t:[16,1.65,12]},{name:'51 · V96.2 Main street masonry screen',p:[1.5,1.65,19],t:[-5.6,1.5,20.5]},{name:'52 · V96.2 East rear service lane',p:[24,1.7,-15],t:[24,1.6,-28]});
+views.push({name:'53 · V96.3 North street gate',p:[0,1.7,-25],t:[0,2.7,-32.6]},{name:'54 · V96.3 South street gate',p:[0,1.7,25],t:[0,2.7,32.6]},{name:'55 · V96.3 Covered west alley',p:[-24,1.7,25],t:[-24,1.6,20]},{name:'56 · V96.3 Covered east alley',p:[24,1.7,-11.5],t:[24,1.6,-14.5]});
 let benchmarkRunning=false,benchmarkGeneration=0;
 let current=0,drag=null,yaw=0,pitch=0,sampleScene=null,sampleCamera=null;const target=new T.Vector3();
 function choose(i){sampleScene=null;sampleCamera=null;$('sample').textContent='Material swatches';current=i;const v=views[i];camera.position.set(...v.p);target.set(...v.t);camera.lookAt(target);camera.rotation.order='YXZ';yaw=camera.rotation.y;pitch=camera.rotation.x;$('view').value=String(i);render();}
@@ -64,7 +65,7 @@ $('renderQuality').onchange=e=>{fxQuality=Number(e.target.value);scene.userData.
   requestAnimationFrame(step);
  };
  $('view').onchange=e=>choose(Number(e.target.value));$('reset').onclick=()=>choose(current);
-$('capture').onclick=()=>{render();renderer.domElement.toBlob(b=>{if(!b)return;let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='market-v96.2-view-'+(current+1)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png')};
+$('capture').onclick=()=>{render();renderer.domElement.toBlob(b=>{if(!b)return;let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='market-v96.3-view-'+(current+1)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png')};
 const cv=renderer.domElement;cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!drag||sampleScene)return;yaw-=(e.clientX-drag[0])*.004;pitch=Math.max(-1.55,Math.min(1.5,pitch-(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY];camera.rotation.set(pitch,yaw,0,'YXZ');render()});for(const type of ['pointerup','pointercancel'])cv.addEventListener(type,()=>drag=null);
 $('diagnostics').onclick=()=>{const out=$('diagnosticResult');out.hidden=!out.hidden;const d=marketDiagnostic(scene,renderer,marketFX,fxQuality,renderer.getPixelRatio());window.marketDiagnostics=d;out.textContent=JSON.stringify(d,null,2);};
 window.addEventListener('resize',resize);const requestedView=Number(new URL(location.href).searchParams.get('view')||1);choose(Math.max(0,Math.min(views.length-1,requestedView-1)));resize();
