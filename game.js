@@ -567,7 +567,7 @@ function applyRenderScale(){if(renderer&&Math.abs(renderer.getPixelRatio()-pixel
 function resetPerf(){stopBenchmark('Benchmark interrupted. Keep quality and tab unchanged, then retry.');perfStart=0;perfFrames=0;slowWindows=0;fastWindows=0;last=0;}
 const perfMonitor=createPerformanceMonitor(),perfButton=$('perfBenchmark'),perfOutput=$('perfBenchmarkResult');
 function stopBenchmark(message){if(!perfMonitor.active)return;perfMonitor.cancel();perfButton.textContent='Benchmark 30s';perfOutput.hidden=false;perfOutput.textContent=message;}
-perfButton.onclick=()=>{if(perfMonitor.active){stopBenchmark('Benchmark cancelled.');return;}if(!worldReady){perfOutput.hidden=false;perfOutput.textContent='Enter the arena first.';return;}perfMonitor.start();perfButton.textContent='Cancel benchmark';perfOutput.hidden=false;perfOutput.textContent='Recording 30 seconds. Play normally; keep this tab visible.';};
+if(perfButton&&perfOutput)perfButton.onclick=()=>{if(perfMonitor.active){stopBenchmark('Benchmark cancelled.');return;}if(!worldReady){perfOutput.hidden=false;perfOutput.textContent='Enter the arena first.';return;}perfMonitor.start();perfButton.textContent='Cancel benchmark';perfOutput.hidden=false;perfOutput.textContent='Recording 30 seconds. Play normally; keep this tab visible.';};
 function samplePerf(now){
  const scale=renderer.getPixelRatio();
  if(perfMonitor.active){
