@@ -23,12 +23,13 @@ export function createSession(onState,onStatus){
   session=joined;errors=0;onStatus("Room joined");
   async function tick(){
    if(e!==epoch||!session)return;
-   abort=new AbortController();const t=setTimeout(()=>abort.abort(),5000);
+   const started=performance.now();abort=new AbortController();const t=setTimeout(()=>abort.abort(),5000);
    try{const peers=await rpc("conter_sync_v2",{...credentials(joined),p_state:getState()},abort.signal);
     if(e!==epoch)return;errors=0;onState(peers);onStatus("Connected");
    }catch(err){if(e!==epoch)return;errors++;onStatus("Reconnecting · "+err.message);if(errors>=5||/expired/i.test(err.message)){await leave();onStatus("Disconnected · rejoin the room");return;}}
    finally{clearTimeout(t);}
-   if(e===epoch)timer=setTimeout(tick,180);
+   // Single RPC in flight; account for response time and back off on errors.
+   if(e===epoch)timer=setTimeout(tick,errors?Math.min(2000,250*2**errors):Math.max(80,180-(performance.now()-started)));
   }
   timer=setTimeout(tick,200);return joined;
  }
