@@ -11,8 +11,8 @@ assert.ok(files['maps.html'].includes('map=assault'));assert.ok(!files['index.ht
 const makeMonitor=new Function(files['performance-monitor.js'].replace(/^export /gm,'')+';return createPerformanceMonitor')();
 const monitor=makeMonitor(30000);monitor.start();for(let i=0;i<=1801;i++)monitor.sample(i*1000/60,1.2);assert.ok(!monitor.active&&Math.abs(monitor.result.fps-60)<.01);assert.equal(monitor.result.p95Ms,17);assert.equal(monitor.result.over50,0);
 monitor.start();monitor.sample(0,1);for(let i=1,t=0;i<=600;i++){t+=i%10===0?100:50;monitor.sample(t,i<200?1:.65)}assert.ok(monitor.result.over50>0);assert.equal(monitor.result.minScale,.65);assert.ok(monitor.result.over33Pct>99);monitor.start();monitor.sample(0,1);monitor.cancel();assert.ok(!monitor.active&&!monitor.result);
-assert.ok(files['game.js'].includes("createPerformanceMonitor()"));assert.ok(!files['game.js'].includes("Math.max(.9,autoScale)"));assert.ok(files['index.html'].includes('id="perfBenchmark"'));assert.ok(files['bootstrap.js'].includes('game.js?v=96.7.28'));
-assert.ok(!/id="(?:cam|turnL|turnR)"/.test(files['index.html']));assert.ok(!/\$\('(?:cam|turnL|turnR)'\)/.test(files['game.js']));assert.ok(files['index.html'].includes('id="profileCamera"'));assert.ok(files['index.html'].includes('setCollapsed(matchMedia'));assert.ok(files['index.html'].includes('.map.compact> :not(canvas):not(#arenaSettings)'));assert.ok(files['index.html'].includes('bootstrap.js?v=96.7.28'));
+assert.ok(files['game.js'].includes("createPerformanceMonitor()"));assert.ok(!files['game.js'].includes("Math.max(.9,autoScale)"));assert.ok(files['index.html'].includes('id="perfBenchmark"'));assert.ok(files['bootstrap.js'].includes('game.js?v=96.7.29'));
+assert.ok(!/id="(?:cam|turnL|turnR)"/.test(files['index.html']));assert.ok(!/\$\('(?:cam|turnL|turnR)'\)/.test(files['game.js']));assert.ok(files['index.html'].includes('id="profileCamera"'));assert.ok(files['index.html'].includes('setCollapsed(matchMedia'));assert.ok(files['index.html'].includes('.map.compact> :not(canvas):not(#arenaSettings)'));assert.ok(files['index.html'].includes('bootstrap.js?v=96.7.29'));
 
 const smooth=new Function(files['game.js'].match(/function smoothVelocity\([^\n]+/)[0]+';return smoothVelocity')();let v=0;for(let i=0;i<10;i++)v=smooth(v,150,.01,19);assert.ok(v>120&&v<150);assert.ok(Math.abs(v-smooth(0,150,.1,19))<1e-8);assert.ok(smooth(150,0,.2,30)<1);assert.ok(files['game.js'].includes('camera.updateMatrixWorld(true);updateCombat'));assert.ok(files['game.js'].includes('fireQueuedUntil'));assert.ok(files['game.js'].includes('function tickGrenades(dt)'));assert.ok(files['game.js'].includes('grenades.length>=2'));assert.ok(files['index.html'].includes('id="grenade"'));assert.ok(files['index.html'].includes('-webkit-touch-callout:none'));assert.ok(files['index.html'].includes("area.addEventListener('contextmenu'"));
 
@@ -67,6 +67,8 @@ assert.ok(files['game.js'].includes('function onlineBotSteps'));assert.ok(files[
 
 assert.ok(files['index.html'].includes('id="voiceHud"'));assert.ok(files['game.js'].includes("insertBefore(sniperSlot,$('grenade'))"));assert.ok(files['game.js'].includes('button:not(#grenade)'));assert.ok(files['game.js'].includes("e.key==='7'"));
 
-assert.ok(files['game.js'].includes('inverse=factionBone(ref,7,36,new T.Matrix4()).invert()'));assert.ok(files['game.js'].includes('character-assets.js?v=96.7.28'));
+assert.ok(files['game.js'].includes('d.b[a]!==7||d.b[b]!==7||d.b[c]!==7'));assert.ok(files['game.js'].includes('character-assets.js?v=96.7.29'));
 
 const scalePolicy=new Function(files['game.js'].match(/function nextScale\([^\n]+/)[0]+';return nextScale')();assert.equal(scalePolicy(.65,30,0,0),1);assert.equal(scalePolicy(1.35,30,0,3),1.45);assert.equal(scalePolicy(1,23,2,0),1);assert.ok(files['game.js'].includes('renderer.setSize(768,768,false)'));assert.ok(files['game.js'].includes("const key=team==='T'?2:1"));
+
+assert.ok(files['game.js'].includes('Incomplete head-only geometry'));
