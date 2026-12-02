@@ -11,8 +11,8 @@ assert.ok(files['maps.html'].includes('map=assault'));assert.ok(!files['index.ht
 const makeMonitor=new Function(files['performance-monitor.js'].replace(/^export /gm,'')+';return createPerformanceMonitor')();
 const monitor=makeMonitor(30000);monitor.start();for(let i=0;i<=1801;i++)monitor.sample(i*1000/60,1.2);assert.ok(!monitor.active&&Math.abs(monitor.result.fps-60)<.01);assert.equal(monitor.result.p95Ms,17);assert.equal(monitor.result.over50,0);
 monitor.start();monitor.sample(0,1);for(let i=1,t=0;i<=600;i++){t+=i%10===0?100:50;monitor.sample(t,i<200?1:.65)}assert.ok(monitor.result.over50>0);assert.equal(monitor.result.minScale,.65);assert.ok(monitor.result.over33Pct>99);monitor.start();monitor.sample(0,1);monitor.cancel();assert.ok(!monitor.active&&!monitor.result);
-assert.ok(files['game.js'].includes("createPerformanceMonitor()"));assert.ok(!files['game.js'].includes("Math.max(.9,autoScale)"));assert.ok(files['index.html'].includes('id="perfBenchmark"'));assert.ok(files['bootstrap.js'].includes('game.js?v=96.7.32'));
-assert.ok(!/id="(?:cam|turnL|turnR)"/.test(files['index.html']));assert.ok(!/\$\('(?:cam|turnL|turnR)'\)/.test(files['game.js']));assert.ok(files['index.html'].includes('id="profileCamera"'));assert.ok(files['index.html'].includes('setCollapsed(matchMedia'));assert.ok(files['index.html'].includes('.map.compact> :not(canvas):not(#arenaSettings)'));assert.ok(files['index.html'].includes('bootstrap.js?v=96.7.32'));
+assert.ok(files['game.js'].includes("createPerformanceMonitor()"));assert.ok(!files['game.js'].includes("Math.max(.9,autoScale)"));assert.ok(files['index.html'].includes('id="perfBenchmark"'));assert.ok(files['bootstrap.js'].includes('game.js?v=96.7.33'));
+assert.ok(!/id="(?:cam|turnL|turnR)"/.test(files['index.html']));assert.ok(!/\$\('(?:cam|turnL|turnR)'\)/.test(files['game.js']));assert.ok(files['index.html'].includes('id="profileCamera"'));assert.ok(files['index.html'].includes('setCollapsed(matchMedia'));assert.ok(files['index.html'].includes('.map.compact> :not(canvas):not(#arenaSettings)'));assert.ok(files['index.html'].includes('bootstrap.js?v=96.7.33'));
 
 const smooth=new Function(files['game.js'].match(/function smoothVelocity\([^\n]+/)[0]+';return smoothVelocity')();let v=0;for(let i=0;i<10;i++)v=smooth(v,150,.01,19);assert.ok(v>120&&v<150);assert.ok(Math.abs(v-smooth(0,150,.1,19))<1e-8);assert.ok(smooth(150,0,.2,30)<1);assert.ok(files['game.js'].includes('camera.updateMatrixWorld(true);updateCombat'));assert.ok(files['game.js'].includes('fireQueuedUntil'));assert.ok(files['game.js'].includes('function tickGrenades(dt)'));assert.ok(files['game.js'].includes('grenades.length>=2'));assert.ok(files['index.html'].includes('id="grenade"'));assert.ok(files['index.html'].includes('-webkit-touch-callout:none'));assert.ok(files['index.html'].includes("area.addEventListener('contextmenu'"));
 
@@ -67,7 +67,7 @@ assert.ok(files['game.js'].includes('function onlineBotSteps'));assert.ok(files[
 
 assert.ok(files['index.html'].includes('id="voiceHud"'));assert.ok(files['game.js'].includes("insertBefore(sniperSlot,$('grenade'))"));assert.ok(files['game.js'].includes('button:not(#grenade)'));assert.ok(files['game.js'].includes("e.key==='7'"));
 
-assert.ok(files['game.js'].includes('d.b[a]!==7||d.b[b]!==7||d.b[c]!==7'));assert.ok(files['game.js'].includes('character-assets.js?v=96.7.30'));
+assert.ok(files['game.js'].includes('d.b[a]!==7||d.b[b]!==7||d.b[c]!==7'));assert.ok(files['game.js'].includes('character-assets.js?v=96.7.33'));
 
 const scalePolicy=new Function(files['game.js'].match(/function nextScale\([^\n]+/)[0]+';return nextScale')();assert.equal(scalePolicy(.65,30,0,0),1);assert.equal(scalePolicy(1.35,30,0,3),1.45);assert.equal(scalePolicy(1,23,2,0),1);assert.ok(files['game.js'].includes('renderer.setSize(768,768,false)'));assert.ok(files['game.js'].includes("const key=team==='T'?2:1"));
 
@@ -78,3 +78,5 @@ assert.ok(files['game.js'].includes('function extractVanMapMesh'));assert.ok(fil
 assert.ok(files['game.js'].includes('function acceptNetVan'));assert.ok(files['game.js'].includes('vanNetSnapshot'));assert.ok(files['game.js'].includes('height=10.8*Math.max'));assert.ok(files['multiplayer.js'].includes('conter_sync_van_v1'));assert.ok(files['game.js'].includes('multiplayer.js?v=96.7.31'));
 
 assert.ok(files['game.js'].includes("CT:'Army',T:'Terrorists'"));assert.ok(!/hezbollah|hizbullah|lebanese army/i.test(files['game.js']+files['index.html']));
+
+const neckSource=readFileSync(new URL('../character-assets.js',import.meta.url),'utf8');assert.ok(neckSource.includes('Anatomical neck'));assert.ok(neckSource.includes('f.base.copy(f.neckPos)'));assert.ok(neckSource.includes('f.jaw.set('));assert.ok(neckSource.includes('v.face?.skin.removeFromParent()'));
