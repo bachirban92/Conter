@@ -999,7 +999,7 @@ function assaultShot(origin,direction,limit,from){
  }
  const end=origin.clone().addScaledVector(direction,nearest);
  const distance=from.distanceTo(end),clear=clearDistance(from,end);
- if(clear<distance-.035){blocked=true;best=null;end.copy(from).addScaledVector(end.clone().sub(from).normalize(),clear);}
+ if(clear<distance-.035){blocked=true;best=null;const travel=end.clone().sub(from).normalize();end.copy(from).addScaledVector(travel,clear);}
  return {target:best&&isEnemy(best)?best:null,end,blocked:blocked||(!best&&nearest<limit),avatar:!!best};
 }
 function queueFire(){sprintToggle=sprinting=false;fireQueuedUntil=combatTime+(assaultInput&&!netRoom?.20:.14);}
