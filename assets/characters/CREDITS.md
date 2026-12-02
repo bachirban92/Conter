@@ -7,3 +7,5 @@ V96.7.21 uses a generic tactical soldier mesh, not an official uniform reproduct
 - License: https://creativecommons.org/licenses/by/4.0/ and https://creativecommons.org/publicdomain/zero/1.0/
 
 V96.7.23: opposing-side fabric albedo recolored while retaining the tactical normal/roughness maps; exposed face uses the pre-existing CONTER face geometry/atlas rather than the tactical face covering.
+
+V96.7.28: retained tactical source, narrowed model silhouette, shared 512px existing face atlases with subdivided geometry and revised forward-facing head alignment.
