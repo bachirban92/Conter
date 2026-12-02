@@ -1,4 +1,4 @@
-// V96.6 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V96.7 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],rearLadders=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[],entrances=[];
 const ground=()=>0;
@@ -170,6 +170,12 @@ for(const {q} of furnishings){
  if(q.x===-526&&q.y===242)q.x=-650;
  if(q.x===-526&&q.y===478)q.x=-650;
 }
+// V96.7 — virtual capture-zone landmarks and dedicated four-slot team starts.
+const objectiveSites=[
+ {id:'A',name:'Market court',p:[-480,80,36],radius:60,color:0xd9af61},
+ {id:'B',name:'Fountain court',p:[400,40,36],radius:60,color:0xd9af61}
+];
+const teamStarts={CT:[[-920,-1200,36],[-680,-1200,36],[680,-1200,36],[920,-1200,36]],T:[[-920,1200,36],[-680,1200,36],[680,1200,36],[920,1200,36]]};
 const districts=[
  {name:'South arrival',x:0,y:-1100,w:1840,d:440},
  {name:'Central exchange',x:0,y:-100,w:400,d:760},
@@ -182,6 +188,7 @@ const districts=[
 function areaCallout(p){
  const [x,y,z]=p;
  const contains=q=>Math.abs(x-q.x)<=q.w/2&&Math.abs(y-q.y)<=q.d/2;
+ const site=objectiveSites.find(q=>z<75&&Math.hypot(x-q.p[0],y-q.p[1])<=q.radius);if(site)return 'Site '+site.id+' · '+site.name;
  const b=buildings.find(contains);
  if(b){if(z>130&&b.roof)return b.name+' terrace';return interiorRooms.find(r=>r.building===b.name&&contains(r))?.name||b.name;}
  if(x<=-920)return 'West service lane';if(x>=920)return 'East service lane';
@@ -275,6 +282,9 @@ function build(T,scene){
  }
  scene.userData.marketInteriors={rooms:interiorPlan().rooms.length,partitions:partitions.length,doorways:interiorPlan().links.length,allConnected:interiorPlan().allConnected};
 
+ // Static site boundary markings: two small unlit meshes, no new collision or texture.
+ const siteMaterial=new T.MeshBasicMaterial({color:0xd9af61,side:T.DoubleSide});
+ for(const q of objectiveSites){const ring=mesh(new T.RingGeometry((q.radius-3)/40,q.radius/40,24),siteMaterial,q.p[0]/40,.045,-q.p[1]/40);ring.rotation.x=-Math.PI/2;ring.castShadow=false;ring.receiveShadow=false;}
  // V82.3 — street reconstruction. These low visual features preserve the flat collision/nav baseline.
  const crossings=[-700,0,800],streetStats={curbHeightMetres:.125,drains:0,manholes:0,markPieces:0,pavingJoints:0};
  const ramp=y=>Math.min(1,...crossings.map(c=>Math.max(0,Math.min(1,(Math.abs(y-c)-36)/44))));
@@ -1401,8 +1411,15 @@ function tacticalPlan(){
  });
  // Verify the old straight street center is interrupted, but the full navigable street is connected.
  const centerBreaks=tacticalScreens.filter(q=>Math.abs(q.x)<q.w/2&&q.h>=72).length;
- return tacticalCache={districts,passages,centerBreaks,bounds:{x:X,y:Y},lanes,cross,shelters:tacticalShelters.map(q=>({...q})),screens:tacticalScreens.map(q=>({...q})),alleyLinks:alleyLinks.map(q=>({...q})),interior:interiorPlan(),buildings:buildings.map(({name,x,y,w,d,roof})=>({name,x,y,w,d,roof})),obstacles:S.filter(q=>q.b===0&&q.h>=18).map(({x,y,w,d,k,h})=>({x,y,w,d,k,h})),spawns:spawns.map(p=>p.slice(0,2)),ladders:rearLadders.map(l=>({name:l.name,point:l.route[0].slice(0,2)}))};
+ // Ground-only route lengths from each dedicated team slot; calculated only for the plan/tests.
+ const objectiveRoutes=objectiveSites.map(site=>{
+  const distances={};for(const team of ['CT','T'])distances[team]=teamStarts[team].map(p=>path(p,site.p,()=>true)?.metres??null);
+  const closest=Object.fromEntries(['CT','T'].map(team=>[team,Math.min(...distances[team].filter(Number.isFinite))]));
+  const entryDirections=n[find(site.p)]?.[4].filter(([i,mode])=>mode===0&&n[i][2]===36).length||0;
+  return {...site,distances,closest,entryDirections,freeNodes:n.filter(p=>p[2]===36&&Math.hypot(p[0]-site.p[0],p[1]-site.p[1])<=site.radius).length};
+ });
+ return tacticalCache={objectiveRoutes,teamStarts,districts,passages,centerBreaks,bounds:{x:X,y:Y},lanes,cross,shelters:tacticalShelters.map(q=>({...q})),screens:tacticalScreens.map(q=>({...q})),alleyLinks:alleyLinks.map(q=>({...q})),interior:interiorPlan(),buildings:buildings.map(({name,x,y,w,d,roof})=>({name,x,y,w,d,roof})),obstacles:S.filter(q=>q.b===0&&q.h>=18).map(({x,y,w,d,k,h})=>({x,y,w,d,k,h})),spawns:spawns.map(p=>p.slice(0,2)),ladders:rearLadders.map(l=>({name:l.name,point:l.route[0].slice(0,2)}))};
 }
 function diagnostics(){let n=navigation();return {area:3432,flat:true,buildings:buildings.length,trucks:trucks.length,stairs:stairsList.length,ladders:rearLadders.length,arches:arches.length,nodes:n.length,rawNodes:rawCount,spawns:spawns.length,roofAccess:buildings.filter(q=>q.roof).map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2&&p[2]===156).length})),interiors:buildings.map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2-20&&Math.abs(p[1]-q.y)<q.d/2-20&&p[2]===36).length}))}}
-return {id:'mountain-pass-compact',name:'Mountain Pass — Market District',label:'MOUNTAIN PASS · MARKET DISTRICT',type:'procedural',online:false,ladderRoutes:rearLadders.map(l=>l.route),mapView:{width:2160,height:2720,cx:0,cy:0},spawns,rescue:spawns.at(-1),extract:spawns[0],teamSide:(p,t)=>t==='CT'?p[1]<-650:p[1]>650,free,navigation,assets,build,diagnostics,tacticalPlan,interiorPlan,areaCallout,zones};
+return {id:'mountain-pass-compact',name:'Mountain Pass — Market District',label:'MOUNTAIN PASS · MARKET DISTRICT',type:'procedural',online:false,ladderRoutes:rearLadders.map(l=>l.route),mapView:{width:2160,height:2720,cx:0,cy:0},spawns,rescue:spawns.at(-1),extract:spawns[0],teamSide:(p,t)=>t==='CT'?p[1]<-650:p[1]>650,free,navigation,assets,build,diagnostics,tacticalPlan,interiorPlan,areaCallout,objectiveSites,teamStarts,zones};
 })();
