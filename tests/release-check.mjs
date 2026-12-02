@@ -1,7 +1,7 @@
 // Run with: node tests/release-check.mjs
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-const files=Object.fromEntries(['market-models.js','market-calibration.js','market-render.js','market-assets.js','market-inspect.js','market-inspect.html','compact-pass.js','mountain-pass.js','cedar-photo.js','cedar-art.js','cedar-lighting.js','cedar-ridge.js','map-registry.js','game.js','bootstrap.js','multiplayer.js','index.html','maps.html'].map(p=>[p,readFileSync(new URL('../'+p,import.meta.url),'utf8')]));
+const files=Object.fromEntries(['performance-monitor.js','market-models.js','market-calibration.js','market-render.js','market-assets.js','market-inspect.js','market-inspect.html','compact-pass.js','mountain-pass.js','cedar-photo.js','cedar-art.js','cedar-lighting.js','cedar-ridge.js','map-registry.js','game.js','bootstrap.js','multiplayer.js','index.html','maps.html'].map(p=>[p,readFileSync(new URL('../'+p,import.meta.url),'utf8')]));
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
 for(const p of Object.keys(files).filter(p=>p.endsWith('.js')))new AsyncFunction(files[p].replace(/^import .*$/gm,'').replace(/^export /gm,'').replaceAll('import.meta.url',"'https://example.invalid/script.js'"));
 const registry=new Function(files['compact-pass.js'].replace(/^export /gm,'')+'\n'+files['mountain-pass.js'].replace(/^export /gm,'')+'\n'+files['cedar-ridge.js'].replace(/^export /gm,'')+'\n'+files['map-registry.js'].replace(/^import .*$/gm,'').replace(/^export /gm,'')+';return {assault,beirut,cedarRidge,mountainPass,compactPass,selectMap,validateMap};')();
@@ -87,3 +87,8 @@ const tactical=registry.compactPass.tacticalPlan();assert.equal(tactical.lanes.l
 assert.equal(registry.compactPass.tacticalPlan().alleyLinks.length,4);assert.ok(files['compact-pass.js'].includes('scene.userData.marketBoundary=boundaryStats'));
 
 const interiors=registry.compactPass.interiorPlan();assert.equal(interiors.rooms.length,14);assert.equal(interiors.links.length,8);assert.ok(interiors.allConnected);assert.ok(interiors.rooms.every(r=>r.nodes>0&&r.connected));assert.ok(interiors.links.every(d=>d.connected));assert.equal(registry.compactPass.tacticalPlan().interior.allConnected,true);assert.ok(files['compact-pass.js'].includes('scene.userData.marketInteriors='));assert.ok(files['market-inspect.js'].includes('V96.4 Guest room / reception'));
+
+const makeMonitor=new Function(files['performance-monitor.js'].replace(/^export /gm,'')+';return createPerformanceMonitor')();
+const monitor=makeMonitor(30000);monitor.start();for(let i=0;i<=1801;i++)monitor.sample(i*1000/60,1.2);assert.ok(!monitor.active&&Math.abs(monitor.result.fps-60)<.01);assert.equal(monitor.result.p95Ms,17);assert.equal(monitor.result.over50,0);
+monitor.start();monitor.sample(0,1);for(let i=1,t=0;i<=600;i++){t+=i%10===0?100:50;monitor.sample(t,i<200?1:.65)}assert.ok(monitor.result.over50>0);assert.equal(monitor.result.minScale,.65);assert.ok(monitor.result.over33Pct>99);monitor.start();monitor.sample(0,1);monitor.cancel();assert.ok(!monitor.active&&!monitor.result);
+assert.ok(files['game.js'].includes("createPerformanceMonitor()"));assert.ok(!files['game.js'].includes("Math.max(.9,autoScale)"));assert.ok(files['index.html'].includes('id="perfBenchmark"'));assert.ok(files['bootstrap.js'].includes('game.js?v=96.5'));
