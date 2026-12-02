@@ -8,7 +8,7 @@ export async function rpc(name,body,signal){
  return value;
 }
 export function roomCode(value){const s=String(value||"").trim();try{const u=new URL(s);return roomCode(u.searchParams.get("room"))}catch{}return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)?s.toLowerCase():null;}
-export function inviteLink(code,map="assault"){const url=new URL(location.href);url.search="";url.hash="";url.searchParams.set("room",code);url.searchParams.set("map",map);return url.href;}
+export function inviteLink(code,map="assault"){const url=new URL(location.href);url.search="";url.hash="";url.searchParams.set("room",code);url.searchParams.set("map","assault");return url.href;}
 export function createSession(onState,onStatus){
  let session=null,timer=null,abort=null,epoch=0,errors=0;
  function credentials(s){return {p_room:s.room,p_id:s.id,p_secret:s.secret};}
@@ -17,6 +17,7 @@ export function createSession(onState,onStatus){
   if(old)try{await rpc("conter_leave_v2",credentials(old),AbortSignal.timeout?.(5000));}catch{}
  }
  async function join(code,getState,mode='ffa',map='assault'){
+  if(map!=='assault')throw Error('Only Assault is available.');
   await leave();const e=++epoch;onStatus("Connecting…");
   const joined=await rpc("conter_join_map",{p_room:code,p_mode:mode,p_map:map},AbortSignal.timeout?.(10000));
   if(e!==epoch){rpc("conter_leave_v2",credentials(joined)).catch(()=>{});return null;}
