@@ -1,8 +1,8 @@
 import {loadMarketModels} from './market-models.js?v=96.4';
-import {calibrateMarket,marketDiagnostic} from './market-calibration.js?v=96.6';
+import {calibrateMarket,marketDiagnostic} from './market-calibration.js?v=96.7';
 import {createMarketRenderer} from './market-render.js?v=96.4';
 import * as T from './vendor/three.module.min.js';
-import {compactPass} from './compact-pass.js?v=96.6';
+import {compactPass} from './compact-pass.js?v=96.7';
 import {makeCedarSky,cedarAtmospheres} from './cedar-lighting.js?v=77';
 import {loadMarketAssets,applyMarketMaterials,showMarketPhotos} from './market-assets.js?v=96.4';
 const $=id=>document.getElementById(id);
@@ -32,6 +32,7 @@ views.push({name:'49 · V96.2 West rear service lane',p:[-24,1.7,28],t:[-24,1.6,
 views.push({name:'53 · V96.3 North street gate',p:[0,1.7,-25],t:[0,2.7,-32.6]},{name:'54 · V96.3 South street gate',p:[0,1.7,25],t:[0,2.7,32.6]},{name:'55 · V96.3 Covered west alley',p:[-24,1.7,25],t:[-24,1.6,20]},{name:'56 · V96.3 Covered east alley',p:[24,1.7,-11.5],t:[24,1.6,-14.5]});
 views.push({name:'57 · V96.4 Cafe preparation portal',p:[-17,1.65,7.625],t:[-17,1.45,9.5]},{name:'58 · V96.4 Guest room / reception',p:[18,1.65,25.25],t:[18,1.5,23.4]},{name:'59 · V96.4 Restaurant service portal',p:[16,1.65,-12],t:[16,1.5,-14]},{name:'60 · V96.4 Workshop storage portal',p:[16,1.65,-26],t:[16,1.5,-28]});
 views.push({name:'61 · V96.6 South street thresholds',p:[0,1.7,25],t:[0,1.7,15]},{name:'62 · V96.6 Central exchange overview',p:[0,12,7],t:[0,0,-4]},{name:'63 · V96.6 Cafe cleared entry',p:[-11,1.65,9.1],t:[-17,1.5,9.1]},{name:'64 · V96.6 Market cleared entrance',p:[-10,1.65,-6.2],t:[-16,1.5,-6.2]});
+views.push({name:'65 · V96.7 Site A Market court',p:[-11,2.2,-.8],t:[-12,.2,-2]},{name:'66 · V96.7 Site B Fountain court',p:[8,2.4,1],t:[10,.2,-1]});
 let benchmarkRunning=false,benchmarkGeneration=0;
 let current=0,drag=null,yaw=0,pitch=0,sampleScene=null,sampleCamera=null;const target=new T.Vector3();
 function choose(i){sampleScene=null;sampleCamera=null;$('sample').textContent='Material swatches';current=i;const v=views[i];camera.position.set(...v.p);target.set(...v.t);camera.lookAt(target);camera.rotation.order='YXZ';yaw=camera.rotation.y;pitch=camera.rotation.x;$('view').value=String(i);render();}
