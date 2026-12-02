@@ -577,8 +577,8 @@ function samplePerf(now){
   const r=perfMonitor.sample(now,scale);
   if(r){
    perfButton.textContent='Benchmark 30s';
-   perfOutput.textContent='V96.7.3 · '+mapConfig.name+' · '+['auto','low','balanced','high'][qualityMode]+'\n'+r.seconds.toFixed(1)+' s · '+r.frames+' frames\nAverage '+r.fps.toFixed(1)+' FPS · p95 ≤ '+Math.ceil(r.p95Ms)+' ms · p99 ≤ '+Math.ceil(r.p99Ms)+' ms\nSlow frames (>33.3 ms): '+r.over33Pct.toFixed(1)+'% · >50 ms: '+r.over50+'\nWorst '+r.worstMs.toFixed(1)+' ms · DPR '+r.minScale.toFixed(2)+'–'+r.maxScale.toFixed(2)+'\nTargets: 60 FPS preferred; 30 FPS minimum.';
-   window.conterPerformanceReport={version:'96.7.3',map:mapConfig.id,quality:['auto','low','balanced','high'][qualityMode],...r};
+   perfOutput.textContent='V96.7.4 · '+mapConfig.name+' · '+['auto','low','balanced','high'][qualityMode]+'\n'+r.seconds.toFixed(1)+' s · '+r.frames+' frames\nAverage '+r.fps.toFixed(1)+' FPS · p95 ≤ '+Math.ceil(r.p95Ms)+' ms · p99 ≤ '+Math.ceil(r.p99Ms)+' ms\nSlow frames (>33.3 ms): '+r.over33Pct.toFixed(1)+'% · >50 ms: '+r.over50+'\nWorst '+r.worstMs.toFixed(1)+' ms · DPR '+r.minScale.toFixed(2)+'–'+r.maxScale.toFixed(2)+'\nTargets: 60 FPS preferred; 30 FPS minimum.';
+   window.conterPerformanceReport={version:'96.7.4',map:mapConfig.id,quality:['auto','low','balanced','high'][qualityMode],...r};
   }
  }
  if(!perfStart){perfStart=now;perfFrames=0;return}
@@ -623,7 +623,7 @@ function nearestNav(p,connect=false){let ix=Math.floor(p[0]/96),iy=Math.floor(p[
 function navDistance(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])}
 function navRoute(start,goal,blocked){if(start<0||goal<0)return [];let costs=new Map([[start,0]]),prev=new Map(),queue=[];function push(v){let i=queue.length;queue.push(v);while(i){let p=(i-1)>>1;if(queue[p][0]<=v[0])break;queue[i]=queue[p];i=p}queue[i]=v}function pop(){let root=queue[0],v=queue.pop();if(queue.length){let i=0;while(i*2+1<queue.length){let c=i*2+1;if(c+1<queue.length&&queue[c+1][0]<queue[c][0])c++;if(queue[c][0]>=v[0])break;queue[i]=queue[c];i=c}queue[i]=v}return root}push([0,start,0]);let best=start,bestD=navDistance(navNodes[start],navNodes[goal]),visits=0;while(queue.length&&visits++<4500){let [,i,g]=pop();if(g!==costs.get(i))continue;let h=navDistance(navNodes[i],navNodes[goal]);if(h<bestD){bestD=h;best=i}if(i===goal){best=i;break}for(let [j,mode] of navNodes[i][4]){if(blocked?.has(i+':'+j))continue;let ng=g+navDistance(navNodes[i],navNodes[j])*(mode===1?1.35:mode===2?1.55:mode===3?1.4:1);if(ng>=(costs.get(j)??Infinity))continue;costs.set(j,ng);prev.set(j,[i,mode]);push([ng+navDistance(navNodes[j],navNodes[goal]),j,ng])}}let path=[];for(let i=best;i!==start;){let p=prev.get(i);if(!p)break;path.push([i,p[1]]);i=p[0]}path.reverse();return [[start,navNodes[start][3]?1:0],...path]}
 function resetBotNav(b){
- b.animationSpeed=0;b.route=[];b.routeAt=0;b.routeGoal=null;b.routeFrom=-1;b.special=null;b.navDuck=false;b.navState='auto';b.stuck=0;b.lastSeen=null;b.seenAt=-100;b.reactAt=combatTime+difficultyModes[difficulty].reaction;b.mag=guns[b.weapon].mag;b.reloadUntil=0;b.target=undefined;
+ b.animationSpeed=0;b.behaviour='patrol';b.dwellUntil=0;b.searchUntil=0;b.knownGoal=null;b.target=undefined;b.thinkAt=combatTime+.04*(botNames.indexOf(b.name)+1);b.route=[];b.routeAt=0;b.routeGoal=null;b.routeFrom=-1;b.special=null;b.navDuck=false;b.navState='auto';b.stuck=0;b.lastSeen=null;b.seenAt=-100;b.reactAt=combatTime+difficultyModes[difficulty].reaction;b.mag=guns[b.weapon].mag;b.reloadUntil=0;b.target=undefined;
  b.patrol=null;b.patrolAt=0;b.visited=[];b.blocked=new Map();b.strafeSide=botNames.indexOf(b.name)%2?1:-1;b.strafeAt=0;b.role=botNames.indexOf(b.name)%3;
 }
 function reachableNav(goal,start){
@@ -638,18 +638,18 @@ function roamNav(start,b){
  }return best;
 }
 function patrolGoal(b){
- if(b.patrol==null&&combatTime<b.patrolAt)return null;
+ if(combatTime<b.dwellUntil)return null;if(b.patrol!=null&&navDistance(b.p,navNodes[b.patrol])<50){b.patrol=null;b.dwellUntil=combatTime+(difficulty===0?.65:.30)+Math.random()*.45;b.patrolAt=0;return null;}if(b.patrol==null&&combatTime<b.patrolAt)return null;
  if(b.patrol==null||combatTime>b.patrolAt||navDistance(b.p,navNodes[b.patrol])<50){
   let start=nearestNav(b.p,true);if(start<0){b.patrolAt=combatTime+1;return null;}
-  b.patrol=roamNav(start,b);b.patrolAt=combatTime+22;b.visited.push(b.patrol);if(b.visited.length>8)b.visited.shift();
+  b.patrol=roamNav(start,b);b.patrolAt=combatTime+18+Math.random()*5;b.visited.push(b.patrol);if(b.visited.length>8)b.visited.shift();
  }return navNodes[b.patrol].slice(0,3);
 }
 function localCarrierBot(){return !netRoom&&typeof matchCarrier==='string'&&matchCarrier.startsWith('bot:')?bots.find(b=>'bot:'+b.name===matchCarrier&&b.hp>0):null;}
 function botIdleGoal(b){
  if(matchMode==='classic'&&localCarrierBot()===b)return extractPoint;
- if(b.lastSeen&&combatTime-b.seenAt<(difficulty===0?3:8)){
-  if(navDistance(b.p,b.lastSeen)>65)return b.lastSeen;b.lastSeen=null;
- }
+ if(b.lastSeen&&combatTime-b.seenAt<(difficulty===0?3:6)){
+  if(navDistance(b.p,b.lastSeen)>65){b.behaviour='search';return b.lastSeen;}if(!b.searchUntil)b.searchUntil=combatTime+.65;if(combatTime<b.searchUntil){b.behaviour='search';return null;}b.lastSeen=null;b.searchUntil=0;
+ }else{b.lastSeen=null;b.searchUntil=0;}
  if(matchMode==='classic'){
   const carrier=localCarrierBot();
   if(b.team==='CT'){
@@ -664,7 +664,7 @@ function botIdleGoal(b){
   let ally=bots.find(x=>x!==b&&x.team===b.team&&x.hp>0&&x.lastSeen&&combatTime-x.seenAt<5&&navDistance(b.p,x.p)<850);
   if(ally&&navDistance(b.p,ally.lastSeen)>100)return ally.lastSeen;
  }
- return patrolGoal(b);
+ b.behaviour='patrol';return patrolGoal(b);
 }
 function planBot(b,goal){
  let start=nearestNav(b.p,true);if(start<0){b.route=[];b.routeAt=combatTime+.8;return;}
@@ -999,7 +999,7 @@ function localRound(){
  clearGrenades();matchRound++;matchEnd=combatTime+180;matchWinner=null;matchCarrier=null;matchWaiting=false;rescueRequested=false;hotspots=[];holdingFire=false;
  respawnPlayer(true);if(mapConfig.type==='procedural'&&matchMode==='ffa')pos=legalSpawn(0);if(matchMode!=='ffa')pos=teamSpawn(myTeam,matchRound);resetMotion();
  const teamSlots={CT:myTeam==='CT'?1:0,T:myTeam==='T'?1:0};
- bots.forEach((b,i)=>{b.hp=100;b.p=matchMode==='ffa'?legalSpawn(i+1):teamSpawn(b.team,matchRound+teamSlots[b.team]++);b.protectedUntil=combatTime+spawnShield;b.target=undefined;b.lastSeen=null;b.thinkAt=0;b.nextShot=combatTime+2;b.mag=guns[b.weapon].mag;b.reloadUntil=0;clearFall(b.actor);resetBotNav(b);b.actor.position.copy(toWorld(b.p));b.actor.position.y-=.9;});
+ bots.forEach((b,i)=>{b.hp=100;b.p=matchMode==='ffa'?legalSpawn(i+1):teamSpawn(b.team,matchRound+teamSlots[b.team]++);b.protectedUntil=combatTime+spawnShield;b.target=undefined;b.lastSeen=null;b.thinkAt=0;b.nextShot=combatTime+1.7+i*.12;b.mag=guns[b.weapon].mag;b.reloadUntil=0;clearFall(b.actor);resetBotNav(b);b.actor.position.copy(toWorld(b.p));b.actor.position.y-=.9;});
 }
 function startLocalMatch(mode){
  if(!worldReady||netRoom||!Object.prototype.hasOwnProperty.call(matchNames,mode))return;
@@ -1031,10 +1031,25 @@ function applyNetMatch(m){
 }
 
 function setupCombat(){wallMeshes=mapWallMeshes||scene.children.filter(o=>o.isMesh&&o.material?.isMeshBasicMaterial&&!o.material.alphaTest&&o.geometry?.attributes?.uv1);scene.add(camera);equipView();pos=legalSpawn(0);resetMotion();invulnerableUntil=spawnShield;for(let i=0;i<6;i++){let actor=person(outfits[i%outfits.length],i%faceNames.length,randomLook());scene.add(actor);equipActor(actor,i%guns.length);let p=legalSpawn(i+1,[pos,...bots.map(b=>b.p)]);bots.push({name:botNames[i],team:i<2?'CT':'T',actor,p,hp:100,kills:0,deaths:0,respawn:0,protectedUntil:1.8,heading:i,turnAt:0,nextShot:1+i*.3,thinkAt:0,target:undefined,poseDt:0,weapon:i%guns.length});actor.position.copy(toWorld(p));actor.position.y-=.9;resetBotNav(bots[bots.length-1]);}updateCombatHud();}
+// V96.7.4: bounded perception decisions, not a per-frame scene scan.
+function botCandidateScore(distance,retained){return distance*(retained?.78:1);}
+function thinkBot(b){
+ const cfg=difficultyModes[difficulty],previous=b.target,eye=actorPoint(b.p,b.navDuck);
+ b.thinkAt=combatTime+cfg.think+Math.random()*.12;
+ const candidates=[];
+ for(const other of bots){if(other===b||other.hp<=0||(matchMode!=='ffa'&&other.team===b.team))continue;const point=actorPoint(other.p,other.navDuck),distance=eye.distanceTo(point);if(distance<27)candidates.push({actor:other,p:other.p,point,distance});}
+ if(!dead&&(matchMode==='ffa'||b.team!==myTeam)){const point=actorPoint(pos,crouched),distance=eye.distanceTo(point);if(distance<27)candidates.push({actor:null,p:pos,point,distance});}
+ candidates.sort((a,c)=>botCandidateScore(a.distance,a.actor===previous)-botCandidateScore(c.distance,c.actor===previous));
+ b.target=undefined;b.knownGoal=null;
+ // At most three visibility checks per AI decision.
+ for(const c of candidates.slice(0,3)){if(lineVisible(eye,c.point)){b.target=c.actor;b.knownGoal=c.p.slice();b.lastSeen=c.p.slice();b.seenAt=combatTime;b.searchUntil=0;b.behaviour='engaged';break;}}
+ if(b.target!==previous)b.reactAt=combatTime+cfg.reaction;
+ if(b.target===undefined)b.behaviour=b.lastSeen?'search':'patrol';
+}
 function updateCombat(dt,now){if(!worldReady)return;combatTime+=dt;if(netRoom&&grenades.length)clearGrenades();if(dead){if(scopeLevel)setScope(0);$('combatMessage').textContent=matchMode==='classic'?'ELIMINATED · WAIT FOR NEXT ROUND':respawnAt-combatTime>.8?'ELIMINATED · RESPAWN IN '+Math.ceil(respawnAt-combatTime):'FINDING A SAFE SPAWN';if(!netRoom&&matchMode!=='classic'&&combatTime>=respawnAt)respawnPlayer()}if(reloadUntil&&combatTime>=reloadUntil){let g=guns[weaponIndex],a=inventory[weaponIndex],n=Math.min(g.shell?1:g.mag-a.ammo,a.reserve,g.mag-a.ammo);a.ammo+=n;a.reserve-=n;reloadUntil=0;if(g.shell&&!holdingFire&&a.ammo<g.mag&&a.reserve>0)reload();else updateCombatHud()}if(!dead&&(holdingFire||combatTime<=fireQueuedUntil))fire();if(grenadeQueued){grenadeQueued=false;throwGrenade();}tickGrenades(dt);audioMovement();viewTick(dt);actorRecoil(player);$('spawnStatus').hidden=dead||combatTime>=invulnerableUntil;$('spawnStatus').textContent='SPAWN PROTECTION · '+Math.ceil(Math.max(0,invulnerableUntil-combatTime))+'s';if(reloadUntil){let c=viewSource.models[weaponIndex===5?2:weaponIndex].clips.reload;$('reloadFill').style.width=(100*Math.min(1,(combatTime-viewModeAt)/((c.frames-1)/c.fps)))+'%'}$('reloadProgress').hidden=!reloadUntil;const spreadPx=Math.round(4+Math.min(13,shotSpread(weaponIndex,movingSpeed,crouched,scopeLevel,shotBloom)*400));if(spreadPx!==crossSpread){crossSpread=spreadPx;$('crosshair').style.setProperty('--spread',spreadPx+'px');}updateShotFeedback();
- for(let b of bots){if(b.hp<=0){if(b.actor.userData.fallAt!=null){poseAvatar(b.actor,dt,0,now/1000);if(combatTime-b.actor.userData.fallAt>2.3)b.actor.visible=false}else b.actor.visible=false;if(matchMode==='classic'||combatTime<b.respawn)continue;let spawn=legalSpawn(b.deaths,[...(!dead&&(matchMode==='ffa'||b.team!==myTeam)?[pos]:[]),...bots.filter(x=>x!==b&&x.hp>0&&(matchMode==='ffa'||x.team!==b.team)).map(x=>x.p)],true,matchMode==='ffa'?null:b.team);if(!spawn){b.respawn=combatTime+.75;continue}b.p=spawn;b.hp=100;clearFall(b.actor);b.mag=guns[b.weapon].mag;b.reloadUntil=0;b.protectedUntil=combatTime+spawnShield;resetBotNav(b);b.thinkAt=0;}let a=actorPoint(b.p,b.navDuck);if(combatTime>=b.thinkAt){let cfg=difficultyModes[difficulty],oldTarget=b.target;b.thinkAt=combatTime+cfg.think+Math.random()*.12;let candidates=bots.filter(x=>x!==b&&x.hp>0&&(matchMode==='ffa'||x.team!==b.team)).map(x=>({actor:x,p:x.p}));if(!dead&&(matchMode==='ffa'||b.team!==myTeam))candidates.push({actor:null,p:pos});candidates.sort((x,y)=>a.distanceToSquared(actorPoint(x.p))-a.distanceToSquared(actorPoint(y.p)));b.target=undefined;for(let c of candidates){let v=actorPoint(c.p);if(a.distanceTo(v)<27&&lineVisible(a,v)){b.target=c.actor;b.lastSeen=c.p.slice();b.seenAt=combatTime;break}}if(b.target!==oldTarget)b.reactAt=combatTime+cfg.reaction;}
- if(matchBlocked())continue;let speed=0,goal=b.target===null?(!dead?pos:null):b.target?.hp>0?b.target.p:null;let cfg=difficultyModes[difficulty];if(b.reloadUntil&&combatTime>=b.reloadUntil){b.mag=guns[b.weapon].mag;b.reloadUntil=0;}
- if(goal){let dx=goal[0]-b.p[0],dy=goal[1]-b.p[1],d=Math.hypot(dx,dy);b.heading=Math.atan2(dx,dy);speed=botCombatMove(b,goal,dt,cfg);b.heading=Math.atan2(goal[0]-b.p[0],goal[1]-b.p[1]);if(!b.special&&!b.reloadUntil&&combatTime>=Math.max(b.nextShot,b.reactAt||0)){b.nextShot=combatTime+(.52+Math.random()*.7)*cfg.delay;let from=actorPoint(b.p,b.navDuck),to=actorPoint(goal,b.target===null?crouched:!!b.target?.navDuck);if(from.distanceTo(to)<Math.min(27,guns[b.weapon].range)&&lineVisible(from,to)){let hit=Math.random()<(guns[b.weapon].melee?.75:cfg.accuracy);let end=hit?to:to.clone().add(new T.Vector3((Math.random()-.5)*1.4,.65,(Math.random()-.5)*1.4));b.protectedUntil=0;markCombat(b.p);gunAudio(b.weapon,b.p);if(guns[b.weapon].melee){b.actor.userData.kickAt=combatTime;}else{muzzle(b.actor);b.mag=(b.mag??guns[b.weapon].mag)-1;if(b.mag<=0){b.reloadUntil=combatTime+1.6;b.actor.userData.reloadAt=combatTime;b.actor.userData.reloadDuration=1.6;soundPlay('reload2',b.p,.32)}trail(from,end,0xffc582);}if(hit)takeDamage(b.target,Math.round(guns[b.weapon].damage*.52),b)}}}else{let goal=botIdleGoal(b);speed=botNavigate(b,goal,dt);}
+ for(let b of bots){if(b.hp<=0){if(b.actor.userData.fallAt!=null){poseAvatar(b.actor,dt,0,now/1000);if(combatTime-b.actor.userData.fallAt>2.3)b.actor.visible=false}else b.actor.visible=false;if(matchMode==='classic'||combatTime<b.respawn)continue;let spawn=legalSpawn(b.deaths,[...(!dead&&(matchMode==='ffa'||b.team!==myTeam)?[pos]:[]),...bots.filter(x=>x!==b&&x.hp>0&&(matchMode==='ffa'||x.team!==b.team)).map(x=>x.p)],true,matchMode==='ffa'?null:b.team);if(!spawn){b.respawn=combatTime+.75;continue}b.p=spawn;b.hp=100;clearFall(b.actor);b.mag=guns[b.weapon].mag;b.reloadUntil=0;b.protectedUntil=combatTime+spawnShield;resetBotNav(b);}if(combatTime>=b.thinkAt){thinkBot(b);}
+ if(matchBlocked())continue;let speed=0,goal=(b.target===null?!dead:b.target?.hp>0)?b.knownGoal:null;let cfg=difficultyModes[difficulty];if(b.reloadUntil&&combatTime>=b.reloadUntil){b.mag=guns[b.weapon].mag;b.reloadUntil=0;}
+ if(goal){let dx=goal[0]-b.p[0],dy=goal[1]-b.p[1],d=Math.hypot(dx,dy);b.heading=Math.atan2(dx,dy);speed=botCombatMove(b,goal,dt,cfg);b.heading=Math.atan2(goal[0]-b.p[0],goal[1]-b.p[1]);if(!b.special&&!b.reloadUntil&&combatTime>=Math.max(b.nextShot,b.reactAt||0)){b.nextShot=combatTime+(.52+Math.random()*.7)*cfg.delay;let current=b.target===null?pos:b.target.p;let from=actorPoint(b.p,b.navDuck),to=actorPoint(current,b.target===null?crouched:!!b.target?.navDuck);if(from.distanceTo(to)<Math.min(27,guns[b.weapon].range)&&lineVisible(from,to)){b.knownGoal=current.slice();b.lastSeen=current.slice();b.seenAt=combatTime;let hit=Math.random()<(guns[b.weapon].melee?.75:cfg.accuracy);let end=hit?to:to.clone().add(new T.Vector3((Math.random()-.5)*1.4,.65,(Math.random()-.5)*1.4));b.protectedUntil=0;markCombat(b.p);gunAudio(b.weapon,b.p);if(guns[b.weapon].melee){b.actor.userData.kickAt=combatTime;}else{muzzle(b.actor);b.mag=(b.mag??guns[b.weapon].mag)-1;if(b.mag<=0){b.reloadUntil=combatTime+1.6;b.actor.userData.reloadAt=combatTime;b.actor.userData.reloadDuration=1.6;soundPlay('reload2',b.p,.32)}trail(from,end,0xffc582);}if(hit)takeDamage(b.target,Math.round(guns[b.weapon].damage*.52),b)}}}else{let goal=botIdleGoal(b);speed=botNavigate(b,goal,dt);}
  b.animationSpeed=smoothVelocity(b.animationSpeed||0,speed,dt,14);b.actor.position.copy(toWorld(b.p));b.actor.position.y-=.9;b.actor.rotation.y+=Math.atan2(Math.sin(-b.heading-b.actor.rotation.y),Math.cos(-b.heading-b.actor.rotation.y))*(1-Math.exp(-dt*12));actorRecoil(b.actor);let hitAge=combatTime-(b.actor.userData.hitAt??-10);b.actor.rotation.z=hitAge<.2?Math.sin(hitAge/.2*Math.PI)*.07:0;b.poseDt+=dt;if(b.poseDt>=(Math.hypot(b.p[0]-pos[0],b.p[1]-pos[1],b.p[2]-pos[2])<680?.033:.075)){poseAvatar(b.actor,Math.min(.15,b.poseDt),b.animationSpeed,now/1000,0,b.navState||'auto');b.poseDt=0}}
  for(let i=effects.length-1;i>=0;i--){const e=effects[i],o=e.obj;if(e.until<combatTime){o.removeFromParent();if(!o.isSprite)o.geometry?.dispose();o.material?.dispose();effects.splice(i,1);}else if(e.animate){const t=Math.max(0,Math.min(1,(combatTime-e.born)/e.life));o.scale.setScalar(1+t*2);o.material.opacity=.8*(1-t);}}feed=feed.filter(x=>x.until>combatTime);let feedKey=feed.map(f=>f.text).join('|');if(feedKey!==lastFeedKey){lastFeedKey=feedKey;$('killFeed').textContent='';for(let f of feed){let div=document.createElement('div');div.textContent=f.text;$('killFeed').append(div)}}$('crosshair').classList.toggle('hit',combatTime<hitUntil);$('damageFlash').style.opacity=combatTime<hurtUntil?.28:0;localMatchTick();renderObjectives();matchHud();if(scoreOpen&&Math.floor(combatTime*2)!==Math.floor((combatTime-dt)*2))drawScores();}
 function drawScores(){let rows=[{name:profile.name,team:myTeam,kills:stats.kills,deaths:stats.deaths,self:true},...(netRoom?[...netPeers.values()].map(p=>({name:p.name,team:p.team,kills:p.kills,deaths:p.deaths})):bots)].sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths);let el=$('scoreboard');el.innerHTML='<button class="close" id="scoreClose">Close</button><h2>'+matchName()+' standings</h2><p class="muted">'+(netRoom?'Online · live standings':'Local match · AI opponents')+'</p><table><thead><tr><th>Player</th><th>K</th><th>D</th></tr></thead><tbody></tbody></table>';let body=el.querySelector('tbody');for(let r of rows){let tr=document.createElement('tr');if(r.self)tr.className='self';for(let v of [(matchMode==='ffa'?'':(r.team||'CT')+' · ')+r.name+(r.self?' (you)':''),r.kills,r.deaths]){let td=document.createElement('td');td.textContent=v;tr.append(td)}body.append(tr)}$('scoreClose').onclick=()=>toggleScores(false)}
