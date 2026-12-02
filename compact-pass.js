@@ -1,4 +1,4 @@
-// V96.4 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V96.6 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],rearLadders=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[],entrances=[];
 const ground=()=>0;
@@ -111,9 +111,12 @@ const tacticalShelters=[
  {name:'North market passage',x:-520,y:1200,w:136,d:100}
 ];
 const tacticalScreens=[
- {x:-225,y:-820,d:150,h:78},{x:225,y:-830,d:160,h:78},
- {x:-240,y:-100,d:130,h:52},{x:220,y:440,d:160,h:78},
- {x:-240,y:770,d:150,h:78},{x:240,y:850,d:120,h:52}
+ {x:-65,y:-820,w:170,d:16,h:78,axis:'x',name:'South arrival gate wing'},
+ {x:65,y:-650,w:170,d:16,h:78,axis:'x',name:'South pedestrian threshold'},
+ {x:-240,y:-100,w:12,d:130,h:52,axis:'y',name:'Cafe forecourt edge'},
+ {x:-65,y:440,w:170,d:16,h:78,axis:'x',name:'Market street gate wing'},
+ {x:65,y:770,w:170,d:16,h:78,axis:'x',name:'North pedestrian threshold'},
+ {x:240,y:850,w:12,d:120,h:52,axis:'y',name:'Workshop forecourt edge'}
 ];
 for(const q of tacticalShelters){
  for(const a of [-1,1])for(const b of [-1,1])add(q.x+a*(q.w/2-7),q.y+b*(q.d/2-7),14,14,104,0,'stone').tacticalPier=true;
@@ -121,8 +124,8 @@ for(const q of tacticalShelters){
  zones.push({name:q.name,x:q.x,y:q.y,w:q.w,d:q.d});
 }
 for(const q of tacticalScreens){
- add(q.x,q.y,12,q.d,q.h,0,'stone').tacticalScreen=true;
- for(const a of [-1,1])add(q.x,q.y+a*(q.d/2-9),20,18,q.h+5,0,'stone').tacticalPier=true;
+ add(q.x,q.y,q.w,q.d,q.h,0,'stone').tacticalScreen=true;
+ for(const a of [-1,1])add(q.x+(q.axis==='x'?a*(q.w/2-9):0),q.y+(q.axis==='y'?a*(q.d/2-9):0),20,20,q.h+5,0,'stone').tacticalPier=true;
 }
 // Continuous perimeter collision, with realistic town buildings behind it.
 for(const side of [-1,1]){add(side*1032,0,16,2640,146,0,'stone').boundary=true;add(0,side*1312,2080,16,146,0,'stone').boundary=true;}
@@ -160,6 +163,30 @@ for(const b of buildings){
 }
 // Two privacy screens inside the covered courtyard wings, not across the open court or entrances.
 for(const a of [-1,1])add(-680+a*162,925+a*75,60,12,70,0,'plaster').interiorPartition=true;
+
+// V96.6 — re-use existing furniture; clear three previously obstructed street-facing approaches.
+for(const {q} of furnishings){
+ if(q.x===-576&&q.y===-383){q.x=-710;q.y=-405;}
+ if(q.x===-526&&q.y===242)q.x=-650;
+ if(q.x===-526&&q.y===478)q.x=-650;
+}
+const districts=[
+ {name:'South arrival',x:0,y:-1100,w:1840,d:440},
+ {name:'Central exchange',x:0,y:-100,w:400,d:760},
+ {name:'Fountain square',x:490,y:-120,w:470,d:480},
+ {name:'Cafe forecourt',x:-420,y:-240,w:340,d:380},
+ {name:'Market approach',x:-350,y:360,w:260,d:340},
+ {name:'Restaurant approach',x:340,y:440,w:280,d:380},
+ {name:'North service court',x:0,y:1110,w:1840,d:420}
+];
+function areaCallout(p){
+ const [x,y,z]=p;
+ const contains=q=>Math.abs(x-q.x)<=q.w/2&&Math.abs(y-q.y)<=q.d/2;
+ const b=buildings.find(contains);
+ if(b){if(z>130&&b.roof)return b.name+' terrace';return interiorRooms.find(r=>r.building===b.name&&contains(r))?.name||b.name;}
+ if(x<=-920)return 'West service lane';if(x>=920)return 'East service lane';
+ return districts.find(contains)?.name||(Math.abs(x)<220?'Main street':x<0?'West arcade walk':'East plaza walk');
+}
 
 const buckets=new Map(),B=128;
 for(const q of S)for(let i=Math.floor((q.x-q.w/2-R)/B);i<=Math.floor((q.x+q.w/2+R)/B);i++)for(let j=Math.floor((q.y-q.d/2-R)/B);j<=Math.floor((q.y+q.d/2+R)/B);j++){let k=i+','+j;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(q)}
@@ -227,10 +254,10 @@ function build(T,scene){
   part(q.x,q.y,16,10,2,97,'lamp');
  }
  for(const q of tacticalScreens){
-  part(q.x,q.y,17,q.d+5,4,q.h,'heroLimestone');
-  for(let h=12;h<q.h;h+=12)part(q.x,q.y,12.8,q.d,.6,h,'mortar');
+  part(q.x,q.y,q.w+5,q.d+5,4,q.h,'heroLimestone');
+  for(let h=12;h<q.h;h+=12)part(q.x,q.y,q.w+.8,q.d+.8,.6,h,'mortar');
  }
- scene.userData.marketTactical={lanes:3,crossConnections:4,shelters:tacticalShelters.length,screens:tacticalScreens.length,removedRearCrates:2};
+ scene.userData.marketTactical={lanes:3,crossConnections:4,shelters:tacticalShelters.length,screens:tacticalScreens.length,removedRearCrates:2,centerBreaks:4,throughBuildings:7};
  const groundGeo=new T.PlaneGeometry(2*X/40,2*Y/40);{const uv=groundGeo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2*X/40,uv.getY(i)*2*Y/40);uv.needsUpdate=true;}let base=mesh(groundGeo,M.pavers,0,0,0,true);base.rotation.x=-Math.PI/2;
  // V96.4 — finished room surfaces and timber portal surrounds, with no visual-only blocking geometry.
  M.roomWarm=mat(0xb5a18a);M.roomCool=mat(0x8b9690);M.roomTile=mat(0xc6bba5);M.roomTrim=mat(0x75695b);
@@ -1358,11 +1385,24 @@ function tacticalPlan(){
   const points=[];for(let v=end;v!==-1;v=prev.get(v))points.push(n[v].slice(0,2));points.reverse();
   return {points,metres:Math.round(points.slice(1).reduce((d,p,i)=>d+Math.hypot(p[0]-points[i][0],p[1]-points[i][1]),0)/40*10)/10};
  }
- const specs=[['West service lane',[-960,-1240],[-960,1240],p=>p[0]<=-920],['Main street',[0,-1240],[0,1240],p=>Math.abs(p[0])<=160],['East service lane',[960,-1240],[960,1240],p=>p[0]>=920]];
+ const specs=[['West service lane',[-960,-1240],[-960,1240],p=>p[0]<=-920],['Main street',[0,-1240],[0,1240],p=>Math.abs(p[0])<=200],['East service lane',[960,-1240],[960,1240],p=>p[0]>=920]];
  const lanes=specs.map(([name,a,b,ok])=>({name,...path(a,b,ok)}));
  const cross=[-1200,-480,200,1200].map((y,i)=>({name:['South arrival','Cafe / plaza','Market / restaurant','North service'][i],...path([-960,y],[960,y],p=>Math.abs(p[1]-y)<=80)}));
- return tacticalCache={bounds:{x:X,y:Y},lanes,cross,shelters:tacticalShelters.map(q=>({...q})),screens:tacticalScreens.map(q=>({...q})),alleyLinks:alleyLinks.map(q=>({...q})),interior:interiorPlan(),buildings:buildings.map(({name,x,y,w,d,roof})=>({name,x,y,w,d,roof})),obstacles:S.filter(q=>q.b===0&&q.h>=18).map(({x,y,w,d,k,h})=>({x,y,w,d,k,h})),spawns:spawns.map(p=>p.slice(0,2)),ladders:rearLadders.map(l=>({name:l.name,point:l.route[0].slice(0,2)}))};
+ // Building-specific through-routes: search stays inside the building's frontage-to-rear strip.
+ const passages=buildings.map(b=>{
+  const side=b.x<0?1:-1,edge=b.x+side*b.w/2,back=b.x-side*b.w/2;
+  const allowed=p=>p[2]===36&&p[1]>=b.y-b.d/2+14&&p[1]<=b.y+b.d/2-14&&(p[0]-edge)*side<=130&&(p[0]-back)*side>=-100;
+  const starts=n.map((p,i)=>allowed(p)&&(p[0]-edge)*side>=30?i:-1).filter(i=>i>=0);
+  const ends=new Set(n.map((p,i)=>allowed(p)&&(p[0]-back)*side<=-30?i:-1).filter(i=>i>=0));
+  const q=starts.slice(),prev=new Map(q.map(i=>[i,-1]));let end=-1;
+  for(let k=0;k<q.length;k++){const i=q[k];if(ends.has(i)){end=i;break;}for(const [j,mode] of n[i][4])if(mode===0&&allowed(n[j])&&!prev.has(j)){prev.set(j,i);q.push(j);}}
+  const points=[];for(let i=end;i!==-1;i=prev.get(i))points.push(n[i].slice(0,2));points.reverse();
+  return {name:b.name,connected:points.length>0,points,metres:Math.round(points.slice(1).reduce((d,p,i)=>d+Math.hypot(p[0]-points[i][0],p[1]-points[i][1]),0)/40*10)/10};
+ });
+ // Verify the old straight street center is interrupted, but the full navigable street is connected.
+ const centerBreaks=tacticalScreens.filter(q=>Math.abs(q.x)<q.w/2&&q.h>=72).length;
+ return tacticalCache={districts,passages,centerBreaks,bounds:{x:X,y:Y},lanes,cross,shelters:tacticalShelters.map(q=>({...q})),screens:tacticalScreens.map(q=>({...q})),alleyLinks:alleyLinks.map(q=>({...q})),interior:interiorPlan(),buildings:buildings.map(({name,x,y,w,d,roof})=>({name,x,y,w,d,roof})),obstacles:S.filter(q=>q.b===0&&q.h>=18).map(({x,y,w,d,k,h})=>({x,y,w,d,k,h})),spawns:spawns.map(p=>p.slice(0,2)),ladders:rearLadders.map(l=>({name:l.name,point:l.route[0].slice(0,2)}))};
 }
 function diagnostics(){let n=navigation();return {area:3432,flat:true,buildings:buildings.length,trucks:trucks.length,stairs:stairsList.length,ladders:rearLadders.length,arches:arches.length,nodes:n.length,rawNodes:rawCount,spawns:spawns.length,roofAccess:buildings.filter(q=>q.roof).map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2&&p[2]===156).length})),interiors:buildings.map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2-20&&Math.abs(p[1]-q.y)<q.d/2-20&&p[2]===36).length}))}}
-return {id:'mountain-pass-compact',name:'Mountain Pass — Market District',label:'MOUNTAIN PASS · MARKET DISTRICT',type:'procedural',online:false,ladderRoutes:rearLadders.map(l=>l.route),mapView:{width:2160,height:2720,cx:0,cy:0},spawns,rescue:spawns.at(-1),extract:spawns[0],teamSide:(p,t)=>t==='CT'?p[1]<-650:p[1]>650,free,navigation,assets,build,diagnostics,tacticalPlan,interiorPlan,zones};
+return {id:'mountain-pass-compact',name:'Mountain Pass — Market District',label:'MOUNTAIN PASS · MARKET DISTRICT',type:'procedural',online:false,ladderRoutes:rearLadders.map(l=>l.route),mapView:{width:2160,height:2720,cx:0,cy:0},spawns,rescue:spawns.at(-1),extract:spawns[0],teamSide:(p,t)=>t==='CT'?p[1]<-650:p[1]>650,free,navigation,assets,build,diagnostics,tacticalPlan,interiorPlan,areaCallout,zones};
 })();
