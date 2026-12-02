@@ -1,4 +1,4 @@
-// V96.3 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V96.4 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],rearLadders=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[],entrances=[];
 const ground=()=>0;
@@ -129,6 +129,38 @@ for(const side of [-1,1]){add(side*1032,0,16,2640,146,0,'stone').boundary=true;a
 // Four non-walkable roof links, preserving full ground clearance and rear ladder routes.
 const alleyLinks=[{x:-950,y:-920,w:148,d:84},{x:-952,y:280,w:144,d:84},{x:967,y:540,w:114,d:84},{x:970,y:-920,w:108,d:84}];
 for(const q of alleyLinks){add(q.x,q.y,q.w,q.d,8,104,'dark').alleyRoof=true;zones.push({name:'Covered rear alley',...q});}
+// V96.4 — permanent interior partitions and room-specific circulation.
+const interiorLayouts={
+ 'South arcade':[{offset:60,doors:[-80,80],rooms:['Trading gallery','Stockroom']}],
+ 'Corner cafe':[{offset:-60,doors:[40],rooms:['Preparation room','Cafe dining']}],
+ 'Market hall':[{offset:60,doors:[-80,80],rooms:['Market floor','Stock & dispatch']}],
+ 'North courtyard':[],
+ 'Restaurant arcade':[{offset:80,doors:[-80,80],rooms:['Dining hall','Kitchen & service']}],
+ 'Guest house':[{offset:-60,doors:[-40],rooms:['Guest room A','Reception corridor']},{offset:60,doors:[40],rooms:['Reception corridor','Guest room B']}],
+ 'North workshops':[{offset:60,doors:[-80,80],rooms:['Repair garage','Tool storage']}]
+};
+const partitions=[],interiorRooms=[];
+for(const b of buildings){
+ const layout=interiorLayouts[b.name],cx=Math.round(b.x/40)*40;
+ for(const p of layout){
+  const y=b.y+p.offset;
+  // Leave a side vestibule wherever a partition approaches an existing facade door.
+  const inset=side=>entrances.some(e=>e.building===b.name&&e.axis==='y'&&Math.abs(e.x-(b.x+side*b.w/2))<1&&Math.abs(e.u-y)<e.w/2+24)?64:6;
+  const left=b.x-b.w/2+inset(-1),right=b.x+b.w/2-inset(1);
+  let doors=p.doors.map(dx=>({x:cx+dx,w:88})).filter(d=>d.x-d.w/2>=left+12&&d.x+d.w/2<=right-12).sort((a,b)=>a.x-b.x);
+  if(!doors.length)doors=[{x:cx,w:88}];
+  let cursor=left;
+  const segment=(l,r,h=112,base=0)=>{if(r>l)add((l+r)/2,y,r-l,12,h,base,'plaster').interiorPartition=true;};
+  for(const d of doors){segment(cursor,d.x-d.w/2);segment(d.x-d.w/2,d.x+d.w/2,16,96);cursor=d.x+d.w/2;}
+  segment(cursor,right);partitions.push({building:b.name,y,left,right,doors,rooms:p.rooms});
+ }
+ const edges=[b.y-b.d/2,...layout.map(p=>b.y+p.offset),b.y+b.d/2];
+ const names=layout.length?[layout[0].rooms[0],...layout.map(p=>p.rooms[1])]:['Open central courtyard'];
+ for(let i=0;i<names.length;i++)interiorRooms.push({building:b.name,name:names[i],x:b.x,y:(edges[i]+edges[i+1])/2,w:b.w-16,d:edges[i+1]-edges[i]-12});
+}
+// Two privacy screens inside the covered courtyard wings, not across the open court or entrances.
+for(const a of [-1,1])add(-680+a*162,925+a*75,60,12,70,0,'plaster').interiorPartition=true;
+
 const buckets=new Map(),B=128;
 for(const q of S)for(let i=Math.floor((q.x-q.w/2-R)/B);i<=Math.floor((q.x+q.w/2+R)/B);i++)for(let j=Math.floor((q.y-q.d/2-R)/B);j<=Math.floor((q.y+q.d/2+R)/B);j++){let k=i+','+j;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(q)}
 const near=(x,y)=>buckets.get(Math.floor(x/B)+','+Math.floor(y/B))||[],over=(q,x,y)=>Math.abs(x-q.x)<q.w/2+R&&Math.abs(y-q.y)<q.d/2+R;
@@ -200,6 +232,22 @@ function build(T,scene){
  }
  scene.userData.marketTactical={lanes:3,crossConnections:4,shelters:tacticalShelters.length,screens:tacticalScreens.length,removedRearCrates:2};
  const groundGeo=new T.PlaneGeometry(2*X/40,2*Y/40);{const uv=groundGeo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2*X/40,uv.getY(i)*2*Y/40);uv.needsUpdate=true;}let base=mesh(groundGeo,M.pavers,0,0,0,true);base.rotation.x=-Math.PI/2;
+ // V96.4 — finished room surfaces and timber portal surrounds, with no visual-only blocking geometry.
+ M.roomWarm=mat(0xb5a18a);M.roomCool=mat(0x8b9690);M.roomTile=mat(0xc6bba5);M.roomTrim=mat(0x75695b);
+ for(const r of interiorRooms){
+  if(r.name==='Open central courtyard')continue;
+  const service=/Stock|Preparation|Kitchen|Tool|Repair|dispatch/.test(r.name),k=service?'roomCool':/Guest|Reception/.test(r.name)?'roomWarm':'roomTile';
+  const floor=mesh(new T.PlaneGeometry(r.w/40,r.d/40),M[k],r.x/40,.018,-r.y/40);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
+  for(let xx=r.x-r.w/2+32;xx<r.x+r.w/2;xx+=32)part(xx,r.y,.45,r.d,.07,.75,'roomTrim');
+  for(let yy=r.y-r.d/2+32;yy<r.y+r.d/2;yy+=32)part(r.x,yy,r.w,.45,.07,.75,'roomTrim');
+ }
+ for(const p of partitions)for(const d of p.doors){
+  for(const side of [-1,1])part(d.x+side*(d.w/2+2),p.y,4,14,96,0,'wood');
+  part(d.x,p.y,d.w+8,14,4,96,'wood');
+  part(d.x,p.y,d.w,14,.12,0,'dressed');
+ }
+ scene.userData.marketInteriors={rooms:interiorPlan().rooms.length,partitions:partitions.length,doorways:interiorPlan().links.length,allConnected:interiorPlan().allConnected};
+
  // V82.3 — street reconstruction. These low visual features preserve the flat collision/nav baseline.
  const crossings=[-700,0,800],streetStats={curbHeightMetres:.125,drains:0,manholes:0,markPieces:0,pavingJoints:0};
  const ramp=y=>Math.min(1,...crossings.map(c=>Math.max(0,Math.min(1,(Math.abs(y-c)-36)/44))));
@@ -695,6 +743,10 @@ function build(T,scene){
   // street-facing facade and separate side entrance identification
   sign(title,sub,q.x+side*(q.w/2+11),q.y,q.roof?141:106,side*Math.PI/2,2.65,.46);
   sign(title,sub,q.x-q.w*.22,q.y-q.d/2-10,105,0);
+ }
+ for(const p of partitions)for(const d of p.doors){
+  sign(p.rooms[1].toUpperCase(),'INTERIOR',d.x,p.y-7,104,0,1.75,.28);
+  sign(p.rooms[0].toUpperCase(),'INTERIOR',d.x,p.y+7,104,Math.PI,1.75,.28);
  }
  const hero=buildings.find(q=>q.name==='Restaurant arcade');
  for(const q of buildings.filter(b=>b.roof&&!b.hero)){
@@ -1273,6 +1325,27 @@ function build(T,scene){
  scene.userData.marketMaterialTargets={stone:[M.stone,M.planter],road:[M.road],pavers:[M.pavers],roof:[M.roof],wood:[M.wood,M.heroTimber]};
  scene.userData.compactPass={outerBuildings:outer,trucks:trucks.length,stairs:stairsList.length,arches:arches.length};return walls;
 }
+let interiorCache;
+function interiorPlan(){
+ if(interiorCache)return interiorCache;
+ const n=navigation(),rooms=[],links=[];
+ for(const b of buildings){
+  const inside=p=>p[2]===36&&Math.abs(p[0]-b.x)<b.w/2-8&&Math.abs(p[1]-b.y)<b.d/2-8;
+  const ids=n.map((p,i)=>inside(p)?i:-1).filter(i=>i>=0),allowed=new Set(ids);
+  const remaining=new Set(ids);let components=[];
+  while(remaining.size){const start=remaining.values().next().value,q=[start];remaining.delete(start);
+   for(let i=0;i<q.length;i++)for(const [j,mode] of n[q[i]][4])if(mode===0&&allowed.has(j)&&remaining.delete(j))q.push(j);
+   components.push(q);
+  }
+  components.sort((a,b)=>b.length-a.length);
+  const local=interiorRooms.filter(r=>r.building===b.name),contains=(r,p)=>Math.abs(p[0]-r.x)<r.w/2&&Math.abs(p[1]-r.y)<r.d/2;
+  const best=components.find(c=>local.every(r=>c.some(i=>contains(r,n[i]))))||[];
+  for(const r of local)rooms.push({...r,nodes:ids.filter(i=>contains(r,n[i])).length,connected:best.some(i=>contains(r,n[i]))});
+ }
+ for(const p of partitions)for(const d of p.doors){const a=[d.x,p.y-26,36],b=[d.x,p.y+26,36];links.push({building:p.building,x:d.x,y:p.y,w:d.w,connected:free(a)&&free(b)&&connect(a,b)&&connect(b,a)});}
+ return interiorCache={rooms,links,partitions,allConnected:rooms.every(r=>r.nodes>0&&r.connected)&&links.every(d=>d.connected)};
+}
+
 let tacticalCache;
 function tacticalPlan(){
  if(tacticalCache)return tacticalCache;
@@ -1288,8 +1361,8 @@ function tacticalPlan(){
  const specs=[['West service lane',[-960,-1240],[-960,1240],p=>p[0]<=-920],['Main street',[0,-1240],[0,1240],p=>Math.abs(p[0])<=160],['East service lane',[960,-1240],[960,1240],p=>p[0]>=920]];
  const lanes=specs.map(([name,a,b,ok])=>({name,...path(a,b,ok)}));
  const cross=[-1200,-480,200,1200].map((y,i)=>({name:['South arrival','Cafe / plaza','Market / restaurant','North service'][i],...path([-960,y],[960,y],p=>Math.abs(p[1]-y)<=80)}));
- return tacticalCache={bounds:{x:X,y:Y},lanes,cross,shelters:tacticalShelters.map(q=>({...q})),screens:tacticalScreens.map(q=>({...q})),alleyLinks:alleyLinks.map(q=>({...q})),buildings:buildings.map(({name,x,y,w,d,roof})=>({name,x,y,w,d,roof})),obstacles:S.filter(q=>q.b===0&&q.h>=18).map(({x,y,w,d,k,h})=>({x,y,w,d,k,h})),spawns:spawns.map(p=>p.slice(0,2)),ladders:rearLadders.map(l=>({name:l.name,point:l.route[0].slice(0,2)}))};
+ return tacticalCache={bounds:{x:X,y:Y},lanes,cross,shelters:tacticalShelters.map(q=>({...q})),screens:tacticalScreens.map(q=>({...q})),alleyLinks:alleyLinks.map(q=>({...q})),interior:interiorPlan(),buildings:buildings.map(({name,x,y,w,d,roof})=>({name,x,y,w,d,roof})),obstacles:S.filter(q=>q.b===0&&q.h>=18).map(({x,y,w,d,k,h})=>({x,y,w,d,k,h})),spawns:spawns.map(p=>p.slice(0,2)),ladders:rearLadders.map(l=>({name:l.name,point:l.route[0].slice(0,2)}))};
 }
 function diagnostics(){let n=navigation();return {area:3432,flat:true,buildings:buildings.length,trucks:trucks.length,stairs:stairsList.length,ladders:rearLadders.length,arches:arches.length,nodes:n.length,rawNodes:rawCount,spawns:spawns.length,roofAccess:buildings.filter(q=>q.roof).map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2&&p[2]===156).length})),interiors:buildings.map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2-20&&Math.abs(p[1]-q.y)<q.d/2-20&&p[2]===36).length}))}}
-return {id:'mountain-pass-compact',name:'Mountain Pass — Market District',label:'MOUNTAIN PASS · MARKET DISTRICT',type:'procedural',online:false,ladderRoutes:rearLadders.map(l=>l.route),mapView:{width:2160,height:2720,cx:0,cy:0},spawns,rescue:spawns.at(-1),extract:spawns[0],teamSide:(p,t)=>t==='CT'?p[1]<-650:p[1]>650,free,navigation,assets,build,diagnostics,tacticalPlan,zones};
+return {id:'mountain-pass-compact',name:'Mountain Pass — Market District',label:'MOUNTAIN PASS · MARKET DISTRICT',type:'procedural',online:false,ladderRoutes:rearLadders.map(l=>l.route),mapView:{width:2160,height:2720,cx:0,cy:0},spawns,rescue:spawns.at(-1),extract:spawns[0],teamSide:(p,t)=>t==='CT'?p[1]<-650:p[1]>650,free,navigation,assets,build,diagnostics,tacticalPlan,interiorPlan,zones};
 })();
