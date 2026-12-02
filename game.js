@@ -1434,7 +1434,7 @@ async function netJoin(code){
  if(!worldReady){netStatus('Wait until the arena finishes loading.');return;}
  if(netBusy||netRoom)return;netBusy=true;$('netCreate').disabled=$('netJoin').disabled=true;
  try{
-  netStatus('Connecting to room…');netModule||=await import('./multiplayer.js?v=96.7.14');
+  netStatus('Connecting to room…');netModule||=await import('./multiplayer.js?v=96.7.24');
   netSession||=netModule.createSession(netAccept,msg=>{netStatus(msg);if(msg.startsWith('Disconnected'))netExitLocal();});
   const value=code?netModule.roomCode(code):null;if(code&&!value)throw Error('Paste a valid invite link or room code.');
   if(value&&code){let inviteMap;try{inviteMap=new URL(code).searchParams.get('map')}catch{}if(inviteMap&&inviteMap!=='assault')throw Error('This map has been retired. Create a new Assault room.');}

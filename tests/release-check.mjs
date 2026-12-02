@@ -1,7 +1,7 @@
 // Run with: node tests/release-check.mjs
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-const files=Object.fromEntries(['control-mode.js','performance-monitor.js','map-registry.js','game.js','bootstrap.js','multiplayer.js','index.html','maps.html'].map(p=>[p,readFileSync(new URL('../'+p,import.meta.url),'utf8')]));
+const files=Object.fromEntries(['control-mode.js','performance-monitor.js','map-registry.js','game.js','bootstrap.js','multiplayer.js','voice-chat.js','index.html','maps.html'].map(p=>[p,readFileSync(new URL('../'+p,import.meta.url),'utf8')]));
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
 for(const p of Object.keys(files).filter(p=>p.endsWith('.js')))new AsyncFunction(files[p].replace(/^import .*$/gm,'').replace(/^export /gm,'').replaceAll('import.meta.url',"'https://example.invalid/script.js'"));
 const registry=new Function(files['map-registry.js'].replace(/^export /gm,'')+';return {assault,selectMap,validateMap}')();
@@ -11,8 +11,8 @@ assert.ok(files['maps.html'].includes('map=assault'));assert.ok(!files['index.ht
 const makeMonitor=new Function(files['performance-monitor.js'].replace(/^export /gm,'')+';return createPerformanceMonitor')();
 const monitor=makeMonitor(30000);monitor.start();for(let i=0;i<=1801;i++)monitor.sample(i*1000/60,1.2);assert.ok(!monitor.active&&Math.abs(monitor.result.fps-60)<.01);assert.equal(monitor.result.p95Ms,17);assert.equal(monitor.result.over50,0);
 monitor.start();monitor.sample(0,1);for(let i=1,t=0;i<=600;i++){t+=i%10===0?100:50;monitor.sample(t,i<200?1:.65)}assert.ok(monitor.result.over50>0);assert.equal(monitor.result.minScale,.65);assert.ok(monitor.result.over33Pct>99);monitor.start();monitor.sample(0,1);monitor.cancel();assert.ok(!monitor.active&&!monitor.result);
-assert.ok(files['game.js'].includes("createPerformanceMonitor()"));assert.ok(!files['game.js'].includes("Math.max(.9,autoScale)"));assert.ok(files['index.html'].includes('id="perfBenchmark"'));assert.ok(files['bootstrap.js'].includes('game.js?v=96.7.23'));
-assert.ok(!/id="(?:cam|turnL|turnR)"/.test(files['index.html']));assert.ok(!/\$\('(?:cam|turnL|turnR)'\)/.test(files['game.js']));assert.ok(files['index.html'].includes('id="profileCamera"'));assert.ok(files['index.html'].includes('setCollapsed(matchMedia'));assert.ok(files['index.html'].includes('.map.compact> :not(canvas):not(#arenaSettings)'));assert.ok(files['index.html'].includes('bootstrap.js?v=96.7.23'));
+assert.ok(files['game.js'].includes("createPerformanceMonitor()"));assert.ok(!files['game.js'].includes("Math.max(.9,autoScale)"));assert.ok(files['index.html'].includes('id="perfBenchmark"'));assert.ok(files['bootstrap.js'].includes('game.js?v=96.7.24'));
+assert.ok(!/id="(?:cam|turnL|turnR)"/.test(files['index.html']));assert.ok(!/\$\('(?:cam|turnL|turnR)'\)/.test(files['game.js']));assert.ok(files['index.html'].includes('id="profileCamera"'));assert.ok(files['index.html'].includes('setCollapsed(matchMedia'));assert.ok(files['index.html'].includes('.map.compact> :not(canvas):not(#arenaSettings)'));assert.ok(files['index.html'].includes('bootstrap.js?v=96.7.24'));
 
 const smooth=new Function(files['game.js'].match(/function smoothVelocity\([^\n]+/)[0]+';return smoothVelocity')();let v=0;for(let i=0;i<10;i++)v=smooth(v,150,.01,19);assert.ok(v>120&&v<150);assert.ok(Math.abs(v-smooth(0,150,.1,19))<1e-8);assert.ok(smooth(150,0,.2,30)<1);assert.ok(files['game.js'].includes('camera.updateMatrixWorld(true);updateCombat'));assert.ok(files['game.js'].includes('fireQueuedUntil'));assert.ok(files['game.js'].includes('function tickGrenades(dt)'));assert.ok(files['game.js'].includes('grenades.length>=2'));assert.ok(files['index.html'].includes('id="grenade"'));assert.ok(files['index.html'].includes('-webkit-touch-callout:none'));assert.ok(files['index.html'].includes("area.addEventListener('contextmenu'"));
 
@@ -60,3 +60,5 @@ assert.ok(files['game.js'].includes("characterAssets.spawn(team)"));assert.ok(fi
 assert.ok(files['game.js'].includes('q.mesh.scale.setScalar(.8+2.0'));assert.ok(files['game.js'].includes('getNormalMatrix(hit.object.matrixWorld)'));
 
 assert.ok(files['game.js'].includes('createCharacterAssets(T,tacticalVisibleFace)'));assert.ok(files['game.js'].includes('function tacticalVisibleFace'));
+
+assert.ok(files['voice-chat.js'].includes('RTCPeerConnection'));assert.ok(files['voice-chat.js'].includes('track.enabled=false'));assert.ok(files['voice-chat.js'].includes('pointercancel'));assert.ok(files['multiplayer.js'].includes('voice?.close()'));assert.ok(files['index.html'].includes('id="voiceTalk"'));
