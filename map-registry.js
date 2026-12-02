@@ -1,4 +1,4 @@
-import {compactPass} from './compact-pass.js?v=96.1';
+import {compactPass} from './compact-pass.js?v=96.2';
 import {mountainPass} from './mountain-pass.js?v=81.2';
 import {cedarRidge} from './cedar-ridge.js?v=77';
 // CONTER map adapters. Existing engine units, no real-world geography.
