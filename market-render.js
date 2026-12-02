@@ -1,7 +1,7 @@
 // V87 — Market District HDR post-processing, shared by gameplay and inspection.
 export function marketRenderProfile(quality,scale=1){
  if(quality<1||scale<.9)return {name:'Classic',enabled:false,samples:0,ao:0,bloom:0,aa:0};
- return quality>=2?{name:'High FX',enabled:true,samples:12,ao:.30,bloom:.12,aa:1}:{name:'Balanced FX',enabled:true,samples:6,ao:.21,bloom:0,aa:.85};
+ return quality>=2?{name:'High FX',enabled:true,samples:12,ao:.38,bloom:.085,aa:1}:{name:'Balanced FX',enabled:true,samples:6,ao:.27,bloom:0,aa:.85};
 }
 const vertex='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const brightShader=`
@@ -35,7 +35,7 @@ float occlusion(float depth){
  vec3 a=reconstruct(safeUv(vUv+dx),dep(vUv+dx))-p,b=p-reconstruct(safeUv(vUv-dx),dep(vUv-dx));
  vec3 c=reconstruct(safeUv(vUv+dy),dep(vUv+dy))-p,d=p-reconstruct(safeUv(vUv-dy),dep(vUv-dy));
  vec3 n=cross(length(a)<length(b)?a:b,length(c)<length(d)?c:d);float nl=length(n);if(nl<.000001)return 0.;n/=nl;if(n.z<0.)n=-n;
- float radius=.52,screen=clamp(radius/max(.6,-p.z),.002,.06),sum=0.,weight=0.;
+ float radius=.72,screen=clamp(radius/max(.6,-p.z),.002,.065),sum=0.,weight=0.;
  vec2 aspect=vec2(texel.x/texel.y,1.);
  // Two interleaved radii, stable golden-angle sampling, reject sky and unrelated depths.
  for(int i=0;i<12;i++){
@@ -71,7 +71,7 @@ void main(){
   col+=glow*bloomStrength;
  }
  float l=dot(col,vec3(.2126,.7152,.0722));
- col=mix(vec3(l),col,1.02);col*=mix(vec3(.985,1.,1.025),vec3(1.025,1.,.975),smoothstep(.15,1.3,l)*grade);
+ col=mix(vec3(l),col,1.045);col*=mix(vec3(.985,1.,1.025),vec3(1.025,1.,.975),smoothstep(.15,1.3,l)*grade);
  gl_FragColor=vec4(max(col,vec3(0.)),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

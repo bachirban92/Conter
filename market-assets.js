@@ -49,6 +49,17 @@ function calibratedStone(T,source,scene){
   scene.userData.marketStoneCalibration={sourceMean:Math.round(mean),gain:+gain.toFixed(2),derived:true};return tex;
  }catch(e){scene.userData.marketStoneCalibration={derived:false,error:String(e.message||e)};return source;}
 }
+function stoneGrain(T,source){
+ const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d',{willReadFrequently:true});
+ const iw=source.image.width,ih=source.image.height,span=Math.min(iw,ih)*.13;
+ ctx.drawImage(source.image,iw*.39,ih*.39,span,span,0,0,128,128);
+ const raw=ctx.getImageData(0,0,128,128).data,n=256,bytes=new Uint8Array(n*n*4);
+ const read=(x,y)=>{x=Math.max(0,Math.min(127,x));y=Math.max(0,Math.min(127,y));const i=(y*128+x)*4;return raw[i]*.2126+raw[i+1]*.7152+raw[i+2]*.0722;};
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=x<128?x:255-x,v=y<128?y:255-y,base=read(u,v),avg=(read(u-4,v)+read(u+4,v)+read(u,v-4)+read(u,v+4)+read(u-3,v-3)+read(u+3,v+3))/6;
+  const k=(y*n+x)*4,l=Math.max(177,Math.min(255,233+(base-avg)*1.05));bytes[k]=l;bytes[k+1]=l;bytes[k+2]=Math.max(0,l-3);bytes[k+3]=255;
+ }
+ const tex=new T.DataTexture(bytes,n,n,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(3,3);tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true;return tex;
+}
 export function applyMarketMaterials(T,scene,report,renderer){
  scene.userData.marketAssetReport=report;const targets=scene.userData.marketMaterialTargets;if(!targets)return {applied:0,total:required.length,errors:['No market material targets']};
  const result={applied:0,total:required.length,errors:[]};
@@ -60,15 +71,24 @@ export function applyMarketMaterials(T,scene,report,renderer){
    mat.color.setHex(settings.tint);mat.map=t.diff;mat.normalMap=t.nor_gl;mat.roughnessMap=t.rough;mat.normalScale.set(settings.normal,settings.normal);mat.roughness=1;mat.metalness=0;mat.needsUpdate=true;}
   result.applied++;
  }
+ // The individual modeled ashlar courses keep their vertex color, and receive only fine photographic grain.
+ const grainTargets=scene.userData.marketGrainTargets||[];
+ if(report.materials.stone?.textures.diff&&grainTargets.length)try{
+  const grain=stoneGrain(T,report.materials.stone.textures.diff);
+  for(const mat of grainTargets){mat.userData.marketGrain=grain;mat.map=grain;mat.needsUpdate=true;}
+  result.stoneGrain={applied:grainTargets.length,resolution:256,source:'verified stone diffuse'};
+ }catch(e){result.grainError=String(e.message||e);}
  scene.userData.marketMaterialResult=result;
  scene.userData.setMarketTextureQuality=(quality)=>{
   const cap=renderer?.capabilities?.getMaxAnisotropy?.()||1,desired=Math.min(cap,[2,8,16][Math.max(0,Math.min(2,quality|0))]);
   const textures=new Set(Object.values(report.materials).flatMap(item=>Object.values(item.textures)));for(const group of Object.values(targets))for(const mat of group)for(const tex of Object.values(mat.userData.marketPhoto?.maps||{}))textures.add(tex);for(const tex of textures)if(tex.anisotropy!==desired){tex.anisotropy=desired;tex.needsUpdate=true;}
+  for(const mat of grainTargets){const tex=mat.userData.marketGrain;if(tex&&tex.anisotropy!==desired){tex.anisotropy=desired;tex.needsUpdate=true;}}
   const micro=scene.userData.marketMicroNormal;if(micro&&micro.anisotropy!==desired){micro.anisotropy=desired;micro.needsUpdate=true;}
  };
  return result;
 }
 export function showMarketPhotos(scene,enabled){
+ for(const mat of scene.userData.marketGrainTargets||[])if(mat.userData.marketGrain){mat.map=enabled?mat.userData.marketGrain:null;mat.needsUpdate=true;}
  for(const group of Object.values(scene.userData.marketMaterialTargets||{}))for(const mat of group){
   const p=mat.userData.marketPhoto,o=mat.userData.marketOriginal;if(!p||!o)continue;
   mat.map=enabled?p.maps.diff:null;mat.normalMap=enabled?p.maps.nor_gl:null;mat.roughnessMap=enabled?p.maps.rough:null;mat.color.setHex(enabled?p.tint:o.color);mat.roughness=enabled?1:o.roughness;mat.metalness=enabled?0:o.metalness;mat.needsUpdate=true;

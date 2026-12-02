@@ -1,4 +1,4 @@
-// V96 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
+// V96.1 — Compact Mountain Pass. Fictional flat Mediterranean town, inspired by approved concept.
 export const compactPass=(()=>{
 const X=1040,Y=1320,R=14,S=[],A=[],buildings=[],stairsList=[],rearLadders=[],trucks=[],arches=[],zones=[],masonryWalls=[],furnishings=[],entrances=[];
 const ground=()=>0;
@@ -146,6 +146,8 @@ function build(T,scene){
  function box(q,collision=false,visible=true){const o=mesh(new T.BoxGeometry(q.w/40,q.h/40,q.d/40),M[q.k],q.x/40,(q.b+q.h/2)/40,-q.y/40,collision);if(!visible){scene.remove(o);o.updateMatrixWorld(true)}else draw.push(o);return o}
  const part=(x,y,w,d,h,b,k)=>box({x,y,w,d,h,b,k});
  M.heroLimestone=mat(0xd7c4a5,{roughness:.88});M.heroTimber=mat(0x67472e,{roughness:.73});M.heroGlass=mat(0x455c56,{roughness:.19,metalness:.18});M.heroFabric=mat(0x963e35,{roughness:.91,side:T.DoubleSide});M.heroBrass=mat(0xc3a46e,{metalness:.55,roughness:.36});M.heroCeiling=mat(0xa58b68);M.heroLight=mat(0xffdfaa,{emissive:0xffc47a,emissiveIntensity:1.4});
+ // Metre UVs also on dressed trim and timber pavilion components.
+ for(const m of [M.heroLimestone,M.dressed,M.heroTimber])photoSet.add(m);
 
  const slot=(file,x,y,b,rotation=0,scale=null,fallback=[])=>modelSlots.push({file,position:[x/40,b/40,-y/40],rotation,scale,fallback});
  M.plazaLight=mat(0xc6b8a1,{roughness:.95});M.plazaDark=mat(0xa99b85,{roughness:.95});M.plazaBorder=mat(0x817963,{roughness:.95});M.courtStone=mat(0xbeb09a,{roughness:.93});M.servicePave=mat(0x8f8c80,{roughness:.96});
@@ -362,6 +364,7 @@ function build(T,scene){
   masonry.triangles+=b.p.length/9;masonry.batches++;
  }
  scene.userData.marketMasonry=masonry;
+ scene.userData.marketGrainTargets=[M.ashlar,M.heroLimestone,M.dressed];
  // V83 — individual building identities, roof construction, commercial facades and roof terraces.
  const architecture={facades:0,shopfronts:0,windowAssemblies:0,shutters:0,canopies:0,pitchedRoofs:0,parapetCaps:0,pergolas:0,roofTerraces:0,outerFacades:0,outerBalconies:0,outerWindows:0,roofVentStacks:0,outerRoofPavilions:0};
  // Face-local coordinates: u along the frontage, v height, n positive outwards.
@@ -1036,13 +1039,17 @@ function build(T,scene){
  }
  scene.userData.marketArchitecture=architecture;
  // V86 — local lighting, contact shading and physically based reflective finishes.
- const lighting={interiors:buildings.length,fixtures:0,pointLightSlots:2,contactPatches:0,reflectionMaterials:0,reflectionResolution:128};
+ const lighting={interiors:buildings.length,fixtures:0,pointLightSlots:3,contactPatches:0,reflectionMaterials:0,reflectionResolution:128};
  M.fixture=mat(0xffe6bf,{emissive:0xffc47a,emissiveIntensity:.8,roughness:.72});
  M.glass.color.setHex(0x718b8b);M.glass.roughness=.16;M.glass.metalness=.28;M.glass.envMapIntensity=.95;
  M.steel.roughness=.29;M.steel.envMapIntensity=.95;M.chrome.roughness=.19;M.chrome.envMapIntensity=1.12;
  M.water.color.setHex(0x75a7ae);M.water.roughness=.14;M.water.metalness=.28;M.water.envMapIntensity=1.05;
  lighting.reflectionMaterials=4;
- const rooms=buildings.map(q=>({x:q.x/40,z:-q.y/40,w:q.w/80,d:q.d/80,color:q.name==='North workshops'?0xe6eeff:0xffd5a1,power:q.name==='North workshops'?20:17}));
+ const rooms=buildings.filter(q=>q.design?.type!=='court').map(q=>({x:q.x/40,y:2.52,z:-q.y/40,w:q.w/80,d:q.d/80,color:q.name==='North workshops'?0xe6eeff:0xffd5a1,power:q.name==='North workshops'?23:21}));
+ // Rooftop pavilion has its own light source, rather than a ground-floor light leaking through its roof.
+ rooms.push({x:746/40,y:4.93,z:-535/40,w:3.25,d:2.25,color:0xffd29a,power:16});
+ const doorLights=entrances.filter(e=>e.building==='Restaurant arcade'||e.building==='Corner cafe'||e.building==='Market hall').map(e=>({x:(e.axis==='x'?e.u:e.x)/40,y:1.95,z:-(e.axis==='x'?e.y:e.u)/40,w:.36,d:.36,color:0xffc68b,power:5.5}));
+ rooms.push(...doorLights);lighting.indirectZones=rooms.length;lighting.entranceLights=doorLights.length;
  for(const q of buildings){
   if(q.design?.type==='court')continue;
   for(const dx of [-q.w*.22,q.w*.22]){
@@ -1051,23 +1058,55 @@ function build(T,scene){
  }
  // Fixed two light slots, blended by camera proximity and confined to the interior floor.
  // No shadow maps for these point lights: retain a single directional shadow system.
- const localLights=Array.from({length:2},()=>{const l=new T.PointLight(0xffd5a1,0,6.5,2);l.castShadow=false;scene.add(l);return l;});
+ const localLights=Array.from({length:3},()=>{const l=new T.PointLight(0xffd5a1,0,6.5,2);l.castShadow=false;scene.add(l);return l;});
  let lightMode=0,lastLightTime=null;
- scene.userData.setMarketLightMode=(index)=>{lightMode=Math.max(0,Math.min(3,index|0));M.fixture.emissiveIntensity=[.75,.95,1.35,1.9][lightMode];M.lamp.emissiveIntensity=[.24,.40,1.10,1.85][lightMode];};
+ scene.userData.setMarketLightMode=(index)=>{lightMode=Math.max(0,Math.min(3,index|0));M.fixture.emissiveIntensity=[.75,.95,1.35,1.9][lightMode];M.lamp.emissiveIntensity=[.24,.40,1.10,1.85][lightMode];M.heroLight.emissiveIntensity=[.85,1.15,2.1,3.1][lightMode];};
  scene.userData.updateMarketLighting=(camera,seconds,quality=1)=>{
   const p=camera.position||camera,dt=lastLightTime===null?1:Math.max(0,Math.min(.25,seconds-lastLightTime));lastLightTime=seconds;
   const blend=1-Math.exp(-dt*9),active=rooms.map(r=>{
    const dx=Math.max(0,Math.abs(p.x-r.x)-r.w),dz=Math.max(0,Math.abs(p.z-r.z)-r.d),dist=Math.hypot(dx,dz);
-   const height=1-Math.max(0,Math.min(1,(p.y-2.65)/.65));
+   const height=Math.max(0,1-Math.max(0,Math.abs(p.y-(r.y-.8))-.75)/1.35);
    return {r,weight:Math.max(0,1-dist/1.8)*height};
   }).sort((a,b)=>b.weight-a.weight);
   for(let i=0;i<localLights.length;i++){
-   const l=localLights[i],v=active[i],goal=(i===1&&quality===0)?0:v.weight*v.r.power*[.75,1,1.32,1.65][lightMode];
-   if(l.userData.room!==v.r){l.userData.room=v.r;l.position.set(v.r.x,2.52,v.r.z);l.color.setHex(v.r.color);l.intensity=0;}
+   const l=localLights[i],v=active[i],goal=(i>=1&&quality===0||i>=2&&quality===1)?0:v.weight*v.r.power*[.60,.85,1.35,1.85][lightMode];
+   if(l.userData.room!==v.r){l.userData.room=v.r;l.position.set(v.r.x,v.r.y,v.r.z);l.color.setHex(v.r.color);l.intensity=0;}
    l.intensity+=(goal-l.intensity)*blend;
   }
  };
  scene.userData.setMarketLightMode(0);
+ // V96.1: CPU-baked ground ambient occlusion field from real building walls, roofs and solid cover.
+ // Bake once per map build, no GPU raymarch or per-frame generation. Alpha approximates nearby sky occlusion.
+ const bw=256,bh=320,field=new Float32Array(bw*bh),stepX=2*X/bw,stepY=2*Y/bh;
+ let occluders=0;
+ for(const q of S){
+  if(q.h<18||q.b>1||q.k==='furniture')continue;
+  const radius=Math.min(76,18+q.h*.34),strength=Math.min(.32,.10+q.h*.002),hx=q.w/2,hy=q.d/2;
+  const x0=Math.max(0,Math.floor((q.x-hx-radius+X)/stepX)),x1=Math.min(bw-1,Math.ceil((q.x+hx+radius+X)/stepX));
+  const y0=Math.max(0,Math.floor((q.y-hy-radius+Y)/stepY)),y1=Math.min(bh-1,Math.ceil((q.y+hy+radius+Y)/stepY));
+  for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){
+   const x=-X+(i+.5)*stepX,y=-Y+(j+.5)*stepY,dx=Math.max(0,Math.abs(x-q.x)-hx),dy=Math.max(0,Math.abs(y-q.y)-hy),d=Math.hypot(dx,dy);
+   if(d>=radius)continue;const t=1-d/radius,k=j*bw+i,alpha=strength*t*t*(3-2*t);
+   field[k]=1-(1-field[k])*(1-alpha);
+  }occluders++;
+ }
+ // Under roof slabs: softer enclosure shading, excluding the open courtyard.
+ for(const q of buildings.filter(q=>q.design?.type!=='court')){
+  const x0=Math.max(0,Math.floor((q.x-q.w/2+X)/stepX)),x1=Math.min(bw-1,Math.ceil((q.x+q.w/2+X)/stepX));
+  const y0=Math.max(0,Math.floor((q.y-q.d/2+Y)/stepY)),y1=Math.min(bh-1,Math.ceil((q.y+q.d/2+Y)/stepY));
+  for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){
+   const x=-X+(i+.5)*stepX,y=-Y+(j+.5)*stepY,d=Math.min(q.w/2-Math.abs(x-q.x),q.d/2-Math.abs(y-q.y));
+   if(d>0){const v=.14*Math.min(1,d/40),k=j*bw+i;field[k]=1-(1-field[k])*(1-v);}
+  }
+ }
+ const bakedBytes=new Uint8Array(bw*bh*4);let darkened=0,peak=0;
+ // Plane UV v=0 at world +Z (map y=-Y), so rows match map y.
+ for(let i=0;i<field.length;i++){const v=Math.min(.43,field[i]);bakedBytes[i*4]=45;bakedBytes[i*4+1]=39;bakedBytes[i*4+2]=34;bakedBytes[i*4+3]=Math.round(v*255);if(v>.025)darkened++;peak=Math.max(peak,v);}
+ const bakedTex=new T.DataTexture(bakedBytes,bw,bh,T.RGBAFormat);bakedTex.colorSpace=T.SRGBColorSpace;bakedTex.magFilter=T.LinearFilter;bakedTex.minFilter=T.LinearFilter;bakedTex.needsUpdate=true;
+ const bakedMat=new T.MeshBasicMaterial({map:bakedTex,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,opacity:.82});
+ const baked=mesh(new T.PlaneGeometry(2*X/40,2*Y/40),bakedMat,0,.013,0);baked.rotation.x=-Math.PI/2;baked.castShadow=false;baked.receiveShadow=false;baked.renderOrder=1;baked.name='Market baked ground ambient occlusion';
+ scene.userData.marketBakedAO={resolution:[bw,bh],occluders,darkenedTexels:darkened,peakAlpha:peak,bytes:bakedBytes.byteLength};
+ scene.userData.setMarketBakedAO=enabled=>{baked.visible=!!enabled;};
  // Baked-style soft contact patches below furniture, vehicles, planters and fountain.
  // A single transparent mesh interpolates vertex alpha from core to edge; no textures or extra shadow maps.
  const cp=[],cc=[],ci=[],segments=16;
@@ -1151,7 +1190,7 @@ function build(T,scene){
   optimization.foliageActive=active;return active;
  };
  scene.userData.marketOptimization=optimization;
- scene.userData.marketMaterialTargets={stone:[M.stone,M.planter],road:[M.road],pavers:[M.pavers],roof:[M.roof],wood:[M.wood]};
+ scene.userData.marketMaterialTargets={stone:[M.stone,M.planter],road:[M.road],pavers:[M.pavers],roof:[M.roof],wood:[M.wood,M.heroTimber]};
  scene.userData.compactPass={outerBuildings:outer,trucks:trucks.length,stairs:stairsList.length,arches:arches.length};return walls;
 }
 function diagnostics(){let n=navigation();return {area:3432,flat:true,buildings:buildings.length,trucks:trucks.length,stairs:stairsList.length,ladders:rearLadders.length,arches:arches.length,nodes:n.length,rawNodes:rawCount,spawns:spawns.length,roofAccess:buildings.filter(q=>q.roof).map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2&&Math.abs(p[1]-q.y)<q.d/2&&p[2]===156).length})),interiors:buildings.map(q=>({name:q.name,nodes:n.filter(p=>Math.abs(p[0]-q.x)<q.w/2-20&&Math.abs(p[1]-q.y)<q.d/2-20&&p[2]===36).length}))}}

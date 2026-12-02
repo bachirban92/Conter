@@ -22,7 +22,7 @@ const compact=registry.validateMap(registry.compactPass);assert.equal(compact.no
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketStreets=streetStats'));
 assert.ok(files['compact-pass.js'].includes('const crossings=[-700,0,800]'));
 assert.ok(files['compact-pass.js'].includes('curbHeightMetres:.125'));
-assert.ok(files['map-registry.js'].includes('compact-pass.js?v=96'));
+assert.ok(files['map-registry.js'].includes('compact-pass.js?v=96.1'));
 
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketMasonry=masonry'));
 assert.ok(files['market-inspect.js'].includes('Limestone close-up'));
@@ -77,3 +77,7 @@ assert.ok(files['market-inspect.js'].includes('V95 Olive trees'));
 
 assert.ok(files['compact-pass.js'].includes('scene.userData.marketEntrances=entranceStats'));
 assert.ok(!files['compact-pass.js'].includes('Market distant ridge'));
+
+assert.ok(files['compact-pass.js'].includes('scene.userData.marketBakedAO='));
+assert.ok(files['market-assets.js'].includes('function stoneGrain'));
+assert.ok(files['market-inspect.html'].includes('id="bakedAO"'));

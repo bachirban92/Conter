@@ -1,16 +1,16 @@
-import {loadMarketModels} from './market-models.js?v=96';
-import {calibrateMarket,marketDiagnostic} from './market-calibration.js?v=96';
-import {createMarketRenderer} from './market-render.js?v=96';
+import {loadMarketModels} from './market-models.js?v=96.1';
+import {calibrateMarket,marketDiagnostic} from './market-calibration.js?v=96.1';
+import {createMarketRenderer} from './market-render.js?v=96.1';
 import * as T from './vendor/three.module.min.js';
-import {compactPass} from './compact-pass.js?v=96';
+import {compactPass} from './compact-pass.js?v=96.1';
 import {makeCedarSky,cedarAtmospheres} from './cedar-lighting.js?v=77';
-import {loadMarketAssets,applyMarketMaterials,showMarketPhotos} from './market-assets.js?v=96';
+import {loadMarketAssets,applyMarketMaterials,showMarketPhotos} from './market-assets.js?v=96.1';
 const $=id=>document.getElementById(id);
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.AgXToneMapping;renderer.toneMappingExposure=1.1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 $('stage').append(renderer.domElement);
 const scene=new T.Scene();scene.background=makeCedarSky(T,0);scene.environment=scene.background;scene.environmentIntensity=.55;
-const hemi=new T.HemisphereLight(0xe4efff,0x9e8063,.85);scene.add(hemi);const sun=new T.DirectionalLight(0xffe0bb,3);sun.position.set(-24,36,18);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-38,right:38,top:42,bottom:-42,near:.5,far:105});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.025;scene.add(sun,sun.target);
+const hemi=new T.HemisphereLight(0xe4efff,0x9e8063,.85);scene.add(hemi);const sun=new T.DirectionalLight(0xffe0bb,3);sun.position.set(-24,36,18);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-38,right:38,top:42,bottom:-42,near:.5,far:105});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.016;sun.shadow.bias=-.00012;scene.add(sun,sun.target);
 const walls=compactPass.build(T,scene);calibrateMarket(scene,renderer,hemi,sun,0);scene.updateMatrixWorld(true);const marketFX=createMarketRenderer(T);let fxQuality=2;
 const camera=new T.PerspectiveCamera(62,1,.05,150);
 const views=[{name:'01 · Street',p:[2,1.65,24],t:[-2,2,-9]},{name:'02 · Fountain plaza',p:[7,1.65,4],t:[16,2,-11]},{name:'03 · Food truck lane',p:[-4,1.65,12],t:[-11,2,-5]},{name:'04 · Rooftop overview',p:[8,11,22],t:[-3,0,-9]},{name:'05 · Masterplan',p:[0,80,1],t:[0,0,0]}];
@@ -27,6 +27,7 @@ views.push({name:'32 · V93 Fountain square',p:[5.7,2.1,8.6],t:[12.4,1.1,3]},{na
 views.push({name:'36 · V94 Jabal Grill truck',p:[-4.7,1.6,12],t:[-8.75,1.2,14.1]},{name:'37 · V94 Lemon & Zaatar truck',p:[-4.5,1.7,-5.8],t:[-9.1,1.3,-2.6]},{name:'38 · V94 Cedar Coffee truck',p:[7.7,1.7,-18],t:[12.5,1.3,-19.1]},{name:'39 · V94 Rear roof ladder',p:[24.3,1.8,-7.5],t:[22.75,2.2,-9]});
 views.push({name:'40 · V95 Olive trees and flowering square',p:[7.2,1.9,9.8],t:[14.5,2.9,4.5]},{name:'41 · V95 Restaurant flower terraces',p:[7.5,3.1,-10.5],t:[14,4.2,-11]},{name:'42 · V95 Guesthouse flower boxes',p:[8.8,1.8,22.6],t:[14,2.4,22.7]});
 views.push({name:'43 · V96 Urban enclosure',p:[9,5.5,6],t:[-15,4,-14]},{name:'44 · V96 Restaurant entrance',p:[8.2,1.7,-11],t:[12.25,1.45,-11]},{name:'45 · V96 Cafe doorway',p:[-9,1.7,9.1],t:[-13.1,1.45,9.1]});
+views.push({name:'46 · V96.1 Limestone & doorway',p:[-12.7,1.7,8.5],t:[-13.35,1.65,7.2]},{name:'47 · V96.1 Restaurant interior',p:[14.2,1.65,-10.5],t:[18.4,1.7,-12]},{name:'48 · V96.1 Pavilion light',p:[15.2,4.5,-10.9],t:[19,4.8,-13.5]});
 let benchmarkRunning=false,benchmarkGeneration=0;
 let current=0,drag=null,yaw=0,pitch=0,sampleScene=null,sampleCamera=null;const target=new T.Vector3();
 function choose(i){sampleScene=null;sampleCamera=null;$('sample').textContent='Material swatches';current=i;const v=views[i];camera.position.set(...v.p);target.set(...v.t);camera.lookAt(target);camera.rotation.order='YXZ';yaw=camera.rotation.y;pitch=camera.rotation.x;$('view').value=String(i);render();}
@@ -34,6 +35,7 @@ function render(){renderer.info.autoReset=false;renderer.info.reset();if(sampleS
 function resize(){let w=$('stage').clientWidth,h=$('stage').clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();render();}
 for(let i=0;i<views.length;i++){let o=document.createElement('option');o.value=i;o.textContent=views[i].name;$('view').append(o);}
 $('lighting').onchange=e=>{const index=Number(e.target.value),m=cedarAtmospheres[index],old=scene.background;scene.background=makeCedarSky(T,index);scene.environment=scene.background;old?.dispose?.();scene.fog.color.setHex(m.fog);const preset=calibrateMarket(scene,renderer,hemi,sun,index);sun.position.set(...preset.offset).multiplyScalar(2.4);scene.userData.setMarketLightMode(index);scene.userData.invalidateMarketReflection();render();};
+let bakedAO=true;$('bakedAO').onclick=()=>{bakedAO=!bakedAO;scene.userData.setMarketBakedAO?.(bakedAO);$('bakedAO').textContent=bakedAO?'Baked AO: on':'Baked AO: off';render();};
 $('renderQuality').onchange=e=>{fxQuality=Number(e.target.value);scene.userData.setMarketTextureQuality?.(fxQuality);render();};
 // Interactive benchmark: warm up, then measure a fixed slow pan at the selected camera and quality.
  $('benchmark').onclick=()=>{
@@ -61,7 +63,7 @@ $('renderQuality').onchange=e=>{fxQuality=Number(e.target.value);scene.userData.
   requestAnimationFrame(step);
  };
  $('view').onchange=e=>choose(Number(e.target.value));$('reset').onclick=()=>choose(current);
-$('capture').onclick=()=>{render();renderer.domElement.toBlob(b=>{if(!b)return;let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='market-v96-view-'+(current+1)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png')};
+$('capture').onclick=()=>{render();renderer.domElement.toBlob(b=>{if(!b)return;let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='market-v96.1-view-'+(current+1)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png')};
 const cv=renderer.domElement;cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!drag||sampleScene)return;yaw-=(e.clientX-drag[0])*.004;pitch=Math.max(-1.55,Math.min(1.5,pitch-(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY];camera.rotation.set(pitch,yaw,0,'YXZ');render()});for(const type of ['pointerup','pointercancel'])cv.addEventListener(type,()=>drag=null);
 $('diagnostics').onclick=()=>{const out=$('diagnosticResult');out.hidden=!out.hidden;const d=marketDiagnostic(scene,renderer,marketFX,fxQuality,renderer.getPixelRatio());window.marketDiagnostics=d;out.textContent=JSON.stringify(d,null,2);};
 window.addEventListener('resize',resize);const requestedView=Number(new URL(location.href).searchParams.get('view')||1);choose(Math.max(0,Math.min(views.length-1,requestedView-1)));resize();
