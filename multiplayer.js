@@ -26,7 +26,7 @@ export function createSession(onState,onStatus,onBots=()=>{},getBotSteps=()=>[])
   async function tick(){
    if(e!==epoch||!session)return;
    const started=performance.now();abort=new AbortController();const t=setTimeout(()=>abort.abort(),5000);
-   try{const peers=await rpc("conter_sync_v2",{...credentials(joined),p_state:{...getState(),voice:voice?1:0}},abort.signal);
+   try{const peers=await rpc("conter_sync_van_v1",{...credentials(joined),p_state:{...getState(),voice:voice?1:0}},abort.signal);
     if(e!==epoch)return;errors=0;try{voice?.update(Array.isArray(peers)?peers:peers?.peers);}catch(e){console.warn('Voice peer update',e);}onState(peers);onStatus("Connected");
    }catch(err){if(e!==epoch)return;errors++;onStatus("Reconnecting · "+err.message);if(errors>=5||/expired/i.test(err.message)){await leave();onStatus("Disconnected · rejoin the room");return;}}
    finally{clearTimeout(t);}
