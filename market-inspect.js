@@ -1,10 +1,10 @@
-import {loadMarketModels} from './market-models.js?v=96.3';
-import {calibrateMarket,marketDiagnostic} from './market-calibration.js?v=96.3';
-import {createMarketRenderer} from './market-render.js?v=96.3';
+import {loadMarketModels} from './market-models.js?v=96.4';
+import {calibrateMarket,marketDiagnostic} from './market-calibration.js?v=96.4';
+import {createMarketRenderer} from './market-render.js?v=96.4';
 import * as T from './vendor/three.module.min.js';
-import {compactPass} from './compact-pass.js?v=96.3';
+import {compactPass} from './compact-pass.js?v=96.4';
 import {makeCedarSky,cedarAtmospheres} from './cedar-lighting.js?v=77';
-import {loadMarketAssets,applyMarketMaterials,showMarketPhotos} from './market-assets.js?v=96.3';
+import {loadMarketAssets,applyMarketMaterials,showMarketPhotos} from './market-assets.js?v=96.4';
 const $=id=>document.getElementById(id);
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.AgXToneMapping;renderer.toneMappingExposure=1.1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -30,6 +30,7 @@ views.push({name:'43 · V96 Urban enclosure',p:[9,5.5,6],t:[-15,4,-14]},{name:'4
 views.push({name:'46 · V96.1 Limestone & doorway',p:[-12.7,1.7,8.5],t:[-13.35,1.65,7.2]},{name:'47 · V96.1 Restaurant interior',p:[14.2,1.65,-10.5],t:[18.4,1.7,-12]},{name:'48 · V96.1 Pavilion light',p:[15.2,4.5,-10.9],t:[19,4.8,-13.5]});
 views.push({name:'49 · V96.2 West rear service lane',p:[-24,1.7,28],t:[-24,1.6,8]},{name:'50 · V96.2 Covered cafe-plaza passage',p:[10.6,1.65,12],t:[16,1.65,12]},{name:'51 · V96.2 Main street masonry screen',p:[1.5,1.65,19],t:[-5.6,1.5,20.5]},{name:'52 · V96.2 East rear service lane',p:[24,1.7,-15],t:[24,1.6,-28]});
 views.push({name:'53 · V96.3 North street gate',p:[0,1.7,-25],t:[0,2.7,-32.6]},{name:'54 · V96.3 South street gate',p:[0,1.7,25],t:[0,2.7,32.6]},{name:'55 · V96.3 Covered west alley',p:[-24,1.7,25],t:[-24,1.6,20]},{name:'56 · V96.3 Covered east alley',p:[24,1.7,-11.5],t:[24,1.6,-14.5]});
+views.push({name:'57 · V96.4 Cafe preparation portal',p:[-17,1.65,7.625],t:[-17,1.45,9.5]},{name:'58 · V96.4 Guest room / reception',p:[18,1.65,25.25],t:[18,1.5,23.4]},{name:'59 · V96.4 Restaurant service portal',p:[16,1.65,-12],t:[16,1.5,-14]},{name:'60 · V96.4 Workshop storage portal',p:[16,1.65,-26],t:[16,1.5,-28]});
 let benchmarkRunning=false,benchmarkGeneration=0;
 let current=0,drag=null,yaw=0,pitch=0,sampleScene=null,sampleCamera=null;const target=new T.Vector3();
 function choose(i){sampleScene=null;sampleCamera=null;$('sample').textContent='Material swatches';current=i;const v=views[i];camera.position.set(...v.p);target.set(...v.t);camera.lookAt(target);camera.rotation.order='YXZ';yaw=camera.rotation.y;pitch=camera.rotation.x;$('view').value=String(i);render();}
