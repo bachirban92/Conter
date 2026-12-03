@@ -1,6 +1,7 @@
 // CONTER superhero roster. Original lightweight fan-style geometry, animated using the existing humanoid clips.
 // The military mesh is never rendered. The six hero templates share one vertex-color PBR material.
 import {GLTFLoader} from './vendor/GLTFLoader.js';
+import {IMPORTED_HEROES,loadImportedHero,spawnImportedHero,poseImportedHero} from './imported-heroes.js?v=96.7.38';
 export const HEROES=[
  {name:'Spider-Man',primary:0xb91f2b,secondary:0x183b78,accent:0x17202b,kind:'spider',bulk:1},
  {name:'Batman',primary:0x333b45,secondary:0x151a22,accent:0xd4a52d,kind:'bat',bulk:1.08},
@@ -13,6 +14,7 @@ const key=n=>n.replace(/^mixamorig[:_]?/i,'').replace(/_\d+$/,'');
 function rigBones(root){const m=new Map();root.traverse(o=>{if(o.isBone&&!m.has(key(o.name)))m.set(key(o.name),o);});return m;}
 const required=['Hips','Neck','Head','HeadTop_End','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot'];
 export async function createHeroAssets(T){
+ const imported=new Map(),importJobs=Object.keys(IMPORTED_HEROES).map(async id=>{let timer;try{const model=await Promise.race([loadImportedHero(T,Number(id)),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Model load timeout')),20000);})]);if(model)imported.set(Number(id),model);}catch(e){console.warn('Uploaded hero fallback: '+IMPORTED_HEROES[id].name,e);}finally{clearTimeout(timer);}});
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.73,metalness:.08,side:T.DoubleSide});
  material.userData.conterSharedCharacter=true;
  const templates=new Map(),sphere=new T.SphereGeometry(1,20,14),axisY=new T.Vector3(0,1,0),one=new T.Vector3(1,1,1);
@@ -99,13 +101,14 @@ export async function createHeroAssets(T){
   const result={head:head.finish(),torso:torso.finish(),hips:hips.finish(),neck:neck.finish(),arm:arm.finish(),fore:fore.finish(),hand:hand.finish(),thigh:thigh.finish(),shin:shin.finish(),foot:foot.finish()};templates.set(i,result);return result;
  }
  function createMesh(g){const m=new T.Mesh(g,material);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;return m;}
+ await Promise.all(importJobs);if(imported.size)source+=' + '+imported.size+' uploaded textured heroes';
  function spawn(team,index=0){
-  index=Number.isInteger(index)&&HEROES[index]?index:0;const actor=new T.Group(),visual=new T.Group(),template=makeTemplate(index),parts={};actor.add(visual);
-  for(const name of ['head','torso','hips','neck']){parts[name]=createMesh(template[name]);visual.add(parts[name]);}
-  for(const side of ['Left','Right'])for(const name of ['arm','fore','hand','thigh','shin','foot']){parts[side+name]=createMesh(template[name]);visual.add(parts[side+name]);}
+  index=Number.isInteger(index)&&HEROES[index]?index:0;const actor=new T.Group(),visual=new T.Group(),parts={},importedModel=imported.has(index)?spawnImportedHero(T,imported.get(index)):null,template=importedModel?null:makeTemplate(index);actor.add(visual);if(importedModel)visual.add(importedModel.root);
+  if(!importedModel){for(const name of ['head','torso','hips','neck']){parts[name]=createMesh(template[name]);visual.add(parts[name]);}
+  for(const side of ['Left','Right'])for(const name of ['arm','fore','hand','thigh','shin','foot']){parts[side+name]=createMesh(template[name]);visual.add(parts[side+name]);}}
   let model=null,mixer=null,joints=null,rest=null,headRest=null;
   if(rig){model=rig.clone(true);model.scale.multiplyScalar(scale);model.position.y-=minY*scale;model.rotation.y+=Math.PI;actor.add(model);actor.updateMatrixWorld(true);joints=rigBones(model);const hips=joints.get('Hips').getWorldPosition(new T.Vector3());model.position.x-=hips.x;const f=joints.get('LeftFoot').getWorldPosition(new T.Vector3()).add(joints.get('RightFoot').getWorldPosition(new T.Vector3())).multiplyScalar(.5);model.position.z-=f.z;actor.updateMatrixWorld(true);headRest=joints.get('Head').getWorldQuaternion(new T.Quaternion()).invert();rest=[...joints.values()].map(b=>[b,b.position.clone(),b.quaternion.clone(),b.scale.clone()]);mixer=new T.AnimationMixer(model);}
-  actor.userData.character={model,mixer,joints,rest,headRest,visual,parts,index,team,name:'',action:null,clock:0,points:Object.fromEntries(required.map(n=>[n,new T.Vector3()])),inv:new T.Matrix4(),headQ:new T.Quaternion(),actorQ:new T.Quaternion()};actor.userData.heroIndex=index;pose(actor,0,0,'portrait',0);return actor;
+  actor.userData.character={model,mixer,joints,rest,headRest,visual,parts,importedModel,index,team,name:'',action:null,clock:0,points:Object.fromEntries(required.map(n=>[n,new T.Vector3()])),inv:new T.Matrix4(),headQ:new T.Quaternion(),actorQ:new T.Quaternion()};actor.userData.heroIndex=index;pose(actor,0,0,'portrait',0);return actor;
  }
  function setTeam(actor,team){actor.userData.character.team=team;} // Teams use existing colored rings, not costume recoloring.
  function fallback(v,speed,state,dead){const p=v.points,phase=v.clock*(speed>2.8?10:6),walk=Math.min(1,speed/2),duck=state==='duck'?.28:0,bob=Math.abs(Math.sin(phase))*.035*walk;
@@ -127,9 +130,9 @@ export async function createHeroAssets(T){
    actor.getWorldQuaternion(v.actorQ).invert();v.joints.get('Head').getWorldQuaternion(v.headQ);v.headQ.premultiply(v.actorQ).multiply(v.headRest).normalize();
    if(state==='portrait'){v.headQ.identity();const p=v.points;for(const [side,sign] of [['Left',1],['Right',-1]]){const a=p[side+'Arm'];p[side+'ForeArm'].copy(a).add(new T.Vector3(sign*.065,-.24,0));p[side+'Hand'].copy(p[side+'ForeArm']).add(new T.Vector3(sign*.02,-.24,-.015));}}
   }else{fallback(v,speed,state,dead);v.headQ.identity();}
-  place(v);if(u.gun){u.gun.visible=!dead;if(!dead){v3.copy(v.points.RightHand);v3.z-=.07;u.gun.position.lerp(v3,dt?Math.min(1,dt*24):1);}}
+  const importedHand=v.importedModel?poseImportedHero(T,v.importedModel,v.points,v.headQ):null;if(!v.importedModel)place(v);if(u.gun){u.gun.visible=!dead;if(!dead){v3.copy(importedHand||v.points.RightHand);v3.z-=.07;u.gun.position.lerp(v3,dt?Math.min(1,dt*24):1);}}
  }
  function reset(actor){const v=actor.userData.character;v.mixer?.stopAllAction();v.name='';v.action=null;v.visual.rotation.set(0,0,0);v.visual.position.set(0,0,0);}
- function dispose(actor){const v=actor.userData.character;v.mixer?.stopAllAction();if(v.mixer&&v.model)v.mixer.uncacheRoot(v.model);v.model?.removeFromParent();v.visual.removeFromParent();}
- return {spawn,pose,setTeam,reset,dispose,source};
+ function dispose(actor){const v=actor.userData.character;v.mixer?.stopAllAction();if(v.mixer&&v.model)v.mixer.uncacheRoot(v.model);v.model?.removeFromParent();v.importedModel?.skeleton.dispose();v.visual.removeFromParent();}
+ return {spawn,pose,setTeam,reset,dispose,source,imported:[...imported.keys()]};
 }
