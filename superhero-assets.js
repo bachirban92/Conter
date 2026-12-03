@@ -1,14 +1,11 @@
 // CONTER superhero roster. Original lightweight fan-style geometry, animated using the existing humanoid clips.
-// The military mesh is never rendered. The six hero templates share one vertex-color PBR material.
+// The military mesh is never rendered. The two hero templates share one vertex-color PBR material.
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {IMPORTED_HEROES,loadImportedHero,spawnImportedHero,poseImportedHero} from './imported-heroes.js?v=96.7.38';
 export const HEROES=[
  {name:'Spider-Man',primary:0xb91f2b,secondary:0x183b78,accent:0x17202b,kind:'spider',bulk:1},
- {name:'Batman',primary:0x333b45,secondary:0x151a22,accent:0xd4a52d,kind:'bat',bulk:1.08},
- {name:'Hulk',primary:0x65983e,secondary:0x493461,accent:0x263322,kind:'hulk',bulk:1.42},
- {name:'Iron Man',primary:0x9e1427,secondary:0xc7993b,accent:0xc4f4ff,kind:'iron',bulk:1.07},
- {name:'Captain America',primary:0x244d88,secondary:0x992a31,accent:0xe1e7eb,kind:'captain',bulk:1.07},
- {name:'Superman',primary:0x2457a0,secondary:0xbd2738,accent:0xe9b844,kind:'super',bulk:1.1}
+ , // Retired hero ID; preserve Hulk's imported asset and network ID.
+ {name:'Hulk',primary:0x65983e,secondary:0x493461,accent:0x263322,kind:'hulk',bulk:1.42}
 ];
 const key=n=>n.replace(/^mixamorig[:_]?/i,'').replace(/_\d+$/,'');
 function rigBones(root){const m=new Map();root.traverse(o=>{if(o.isBone&&!m.has(key(o.name)))m.set(key(o.name),o);});return m;}
@@ -110,7 +107,11 @@ export async function createHeroAssets(T){
   if(rig){model=rig.clone(true);model.scale.multiplyScalar(scale);model.position.y-=minY*scale;model.rotation.y+=Math.PI;actor.add(model);actor.updateMatrixWorld(true);joints=rigBones(model);const hips=joints.get('Hips').getWorldPosition(new T.Vector3());model.position.x-=hips.x;const f=joints.get('LeftFoot').getWorldPosition(new T.Vector3()).add(joints.get('RightFoot').getWorldPosition(new T.Vector3())).multiplyScalar(.5);model.position.z-=f.z;actor.updateMatrixWorld(true);headRest=joints.get('Head').getWorldQuaternion(new T.Quaternion()).invert();rest=[...joints.values()].map(b=>[b,b.position.clone(),b.quaternion.clone(),b.scale.clone()]);mixer=new T.AnimationMixer(model);}
   actor.userData.character={model,mixer,joints,rest,headRest,visual,parts,importedModel,index,team,name:'',action:null,clock:0,points:Object.fromEntries(required.map(n=>[n,new T.Vector3()])),inv:new T.Matrix4(),headQ:new T.Quaternion(),actorQ:new T.Quaternion()};actor.userData.heroIndex=index;pose(actor,0,0,'portrait',0);return actor;
  }
- function setTeam(actor,team){actor.userData.character.team=team;} // Teams use existing colored rings, not costume recoloring.
+ function setTeam(actor,team,index=team==='T'?2:0){
+  const old=actor.userData.character;if(old.index===index){old.team=team;return;}
+  const replacement=spawn(team,index);dispose(actor);for(const child of [...replacement.children])actor.add(child);
+  actor.userData.character=replacement.userData.character;actor.userData.heroIndex=index;
+ } // Keep actor identity, gun, team ring and network/motion state when its model changes.
  function fallback(v,speed,state,dead){const p=v.points,phase=v.clock*(speed>2.8?10:6),walk=Math.min(1,speed/2),duck=state==='duck'?.28:0,bob=Math.abs(Math.sin(phase))*.035*walk;
   p.Hips.set(0,.91-duck+bob,0);p.Neck.set(0,1.50-duck+bob,0);p.Head.set(0,1.57-duck+bob,0);p.HeadTop_End.set(0,1.80-duck+bob,0);
   for(const [side,sign] of [['Left',1],['Right',-1]]){const stride=Math.sin(phase)*walk*sign;p[side+'Arm'].set(sign*.19,1.43-duck+bob,0);p[side+'ForeArm'].set(sign*.22,1.19-duck+bob,state==='portrait'?0:-.12);p[side+'Hand'].set(sign*.18,.98-duck+bob,state==='portrait'?0:-.35);p[side+'UpLeg'].set(sign*.095,.87-duck+bob,0);p[side+'Leg'].set(sign*.10,.48-duck*.5,-stride*.15);p[side+'Foot'].set(sign*.11,.095, stride*.24);}
