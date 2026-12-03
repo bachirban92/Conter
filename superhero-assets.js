@@ -19,7 +19,7 @@ export async function createHeroAssets(T){
  const q=new T.Quaternion(),matrix=new T.Matrix4(),v0=new T.Vector3(),v1=new T.Vector3(),v2=new T.Vector3(),v3=new T.Vector3();
  let rig=null,scale=1,minY=0,clipMap=new Map(),source='custom superhero geometry + procedural motion';
  try{
-  const asset=await new GLTFLoader().loadAsync(new URL('assets/characters/soldier.glb',import.meta.url).href);
+  let timer;const asset=await Promise.race([new GLTFLoader().loadAsync(new URL('assets/characters/soldier.glb',import.meta.url).href),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Hero rig download timed out')),12000);})]).finally(()=>clearTimeout(timer));
   const nodes=rigBones(asset.scene);if(required.some(n=>!nodes.has(n)))throw Error('Incomplete animation rig');
   asset.scene.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(asset.scene),top=nodes.get('HeadTop_End').getWorldPosition(new T.Vector3()).y;
   scale=1.8/(top-bounds.min.y);minY=bounds.min.y;if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid rig scale');
