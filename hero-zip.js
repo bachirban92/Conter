@@ -1,0 +1,21 @@
+// Small bounded ZIP/DEFLATE reader for uploaded model archives. No external CDN.
+export function inflateRaw(data,size){
+ if(!Number.isInteger(size)||size<0||size>32*1024*1024)throw Error('Unsupported archive entry size');
+ const out=new Uint8Array(size);let bit=0,pos=0;
+ const read=n=>{let x=0;for(let j=0;j<n;j++){if(bit>=data.length*8)throw Error('Truncated deflate');x|=((data[bit>>3]>>(bit&7))&1)<<j;bit++;}return x;};
+ function tree(lens){const count=new Uint16Array(16),next=new Uint16Array(16),maps=Array.from({length:16},()=>new Map());for(const n of lens){if(n>15)throw Error('Invalid Huffman code');if(n)count[n]++;}let c=0;for(let n=1;n<=15;n++){c=(c+count[n-1])<<1;next[n]=c;}for(let i=0;i<lens.length;i++){const n=lens[i];if(n)maps[n].set(next[n]++,i);}return maps;}
+ function symbol(t){let c=0;for(let n=1;n<=15;n++){c=(c<<1)|read(1);const v=t[n].get(c);if(v!==undefined)return v;}throw Error('Invalid deflate symbol');}
+ const lb=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],le=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],db=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],de=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+ let final=0;while(!final){final=read(1);const type=read(2);if(type===0){bit=(bit+7)&~7;const n=read(16),check=read(16);if((n^65535)!==check||pos+n>size)throw Error('Invalid stored block');for(let i=0;i<n;i++)out[pos++]=read(8);continue;}
+ let lt,dt;if(type===1){lt=tree(Array.from({length:288},(_,i)=>i<144?8:i<256?9:i<280?7:8));dt=tree(Array(32).fill(5));}
+ else if(type===2){const nl=read(5)+257,nd=read(5)+1,nc=read(4)+4,order=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15],cl=Array(19).fill(0);for(let i=0;i<nc;i++)cl[order[i]]=read(3);const ct=tree(cl),lens=[];while(lens.length<nl+nd){const v=symbol(ct);if(v<16)lens.push(v);else{const n=v===16?read(2)+3:v===17?read(3)+3:read(7)+11;if(v===16&&!lens.length)throw Error('Bad code repeat');const value=v===16?lens[lens.length-1]:0;for(let i=0;i<n;i++)lens.push(value);}if(lens.length>nl+nd)throw Error('Invalid code lengths');}lt=tree(lens.slice(0,nl));dt=tree(lens.slice(nl));}else throw Error('Invalid deflate block');
+ while(true){const sym=symbol(lt);if(sym<256){if(pos>=size)throw Error('Archive size exceeded');out[pos++]=sym;}else if(sym===256)break;else{const j=sym-257;if(j<0||j>=lb.length)throw Error('Invalid match');const n=lb[j]+read(le[j]),k=symbol(dt);if(k>=db.length)throw Error('Invalid distance');const dist=db[k]+read(de[k]);if(dist>pos||pos+n>size)throw Error('Invalid match bounds');for(let i=0;i<n;i++){out[pos]=out[pos-dist];pos++;}}}
+ }if(pos!==size)throw Error('Archive size mismatch');return out;
+}
+export function readZip(bytes){
+ const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),files=new Map();let e=-1;
+ for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--)if(d.getUint32(i,true)===0x06054b50&&i+22+d.getUint16(i+20,true)===bytes.length){e=i;break;}
+ if(e<0)throw Error('ZIP directory missing');let p=d.getUint32(e+16,true);const count=d.getUint16(e+10,true);if(count>256)throw Error('Too many archive entries');
+ for(let i=0;i<count;i++){if(p+46>bytes.length||d.getUint32(p,true)!==0x02014b50)throw Error('Invalid ZIP directory');const flags=d.getUint16(p+8,true),method=d.getUint16(p+10,true),compressed=d.getUint32(p+20,true),size=d.getUint32(p+24,true),n=d.getUint16(p+28,true),extra=d.getUint16(p+30,true),comment=d.getUint16(p+32,true),off=d.getUint32(p+42,true),name=Array.from(bytes.subarray(p+46,p+46+n),v=>String.fromCharCode(v)).join('');p+=46+n+extra+comment;if(name.endsWith('/'))continue;if(flags&1||off+30>bytes.length||d.getUint32(off,true)!==0x04034b50||size>32*1024*1024)throw Error('Unsupported ZIP entry');const start=off+30+d.getUint16(off+26,true)+d.getUint16(off+28,true);if(start+compressed>bytes.length)throw Error('Truncated ZIP entry');files.set(name,{size,read:()=>{const data=bytes.subarray(start,start+compressed);if(method===0&&size===compressed)return data;if(method===8)return inflateRaw(data,size);throw Error('Unsupported ZIP compression');}});}
+ return files;
+}
