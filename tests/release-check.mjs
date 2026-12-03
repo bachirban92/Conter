@@ -40,7 +40,7 @@ const remoteFns=new Function(files['game.js'].slice(files['game.js'].indexOf('fu
 const rp={p:[0,0,36]};remoteFns.remoteSnapshot(rp,{p:[0,0,36],yaw:Math.PI-.1},1000);remoteFns.remoteSnapshot(rp,{p:[40,0,36],yaw:-Math.PI+.1},1180);remoteFns.remoteMotion(rp,1256.5,.0765);assert.ok(Math.abs(rp.p[0]-20)<1e-8);assert.ok(Math.abs(rp.renderYaw-Math.PI)<1e-8);remoteFns.remoteMotion(rp,1800,.1);assert.equal(rp.p[0],40);assert.equal(rp.animationSpeed,0);remoteFns.remoteSnapshot(rp,{p:[500,0,36],yaw:0},1810,true);assert.equal(rp.p[0],500);assert.equal(rp.renderYaw,0);assert.ok(files['multiplayer.js'].includes('180-(performance.now()-started)'));assert.ok(files['game.js'].includes('mat.map=factionPattern(team)'));assert.ok(files['game.js'].includes('base:0xd6aa35'));
 
 // Assault faction visuals are cosmetic and scoped to Assault.
-assert.ok(files['game.js'].includes("CT:'Blue Team',T:'Gold Team'"));assert.ok(files['game.js'].includes('function factionKitMesh'));assert.ok(files['game.js'].includes('updateFactionGear(g,mm,floor)'));assert.ok(files['game.js'].includes("key==='FFA'?(u.factionPreference||'CT'):key"));assert.ok(files['game.js'].includes('factionWeaponFinish(actor,actor.userData.factionVisual'));
+assert.ok(files['game.js'].includes("CT:'Spider-Man (CT)',T:'Hulk (T)'"));assert.ok(files['game.js'].includes('function factionKitMesh'));assert.ok(files['game.js'].includes('updateFactionGear(g,mm,floor)'));assert.ok(files['game.js'].includes("key==='FFA'?(u.factionPreference||'CT'):key"));assert.ok(files['game.js'].includes('factionWeaponFinish(actor,actor.userData.factionVisual'));
 
 const factionOf=new Function(files['game.js'].match(/function outfitFaction\([^\n]+/)[0]+';return outfitFaction')();assert.equal(factionOf(0),'CT');assert.equal(factionOf(2),'T');assert.ok(!files['game.js'].includes('mdlSource[0].suitTextures[i].src'));assert.ok(!files['index.html'].includes('Choose your suit style'));assert.ok(files['game.js'].includes('conterSharedFaction'));
 
@@ -77,7 +77,7 @@ assert.ok(files['game.js'].includes('function extractVanMapMesh'));assert.ok(fil
 
 assert.ok(files['game.js'].includes('function acceptNetVan'));assert.ok(files['game.js'].includes('vanNetSnapshot'));assert.ok(files['game.js'].includes('height=10.8*Math.max'));assert.ok(files['multiplayer.js'].includes('conter_sync_van_v1'));assert.ok(files['game.js'].includes('multiplayer.js?v=96.7.31'));
 
-assert.ok(files['game.js'].includes("CT:'Blue Team',T:'Gold Team'"));assert.ok(!/hezbollah|hizbullah|lebanese army/i.test(files['game.js']+files['index.html']));
+assert.ok(files['game.js'].includes("CT:'Spider-Man (CT)',T:'Hulk (T)'"));assert.ok(!/hezbollah|hizbullah|lebanese army/i.test(files['game.js']+files['index.html']));
 
 const neckSource=readFileSync(new URL('../character-assets.js',import.meta.url),'utf8');assert.ok(neckSource.includes('Anatomical neck'));assert.ok(neckSource.includes('f.base.copy(f.neckPos)'));assert.ok(neckSource.includes('f.jaw.set('));assert.ok(neckSource.includes('v.face?.skin.removeFromParent()'));
 
