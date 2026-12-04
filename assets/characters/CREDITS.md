@@ -11,3 +11,5 @@ V96.7.23: opposing-side fabric albedo recolored while retaining the tactical nor
 V96.7.28: retained tactical source, narrowed model silhouette, shared 512px existing face atlases with subdivided geometry and revised forward-facing head alignment.
 
 V96.7.50: Super Sonic (Modern), from Sonic Generations (SEGA/Sonic Team), user-supplied archive. Original textured OBJ; combat rig adapted by CONTER. Fan asset; no commercial redistribution license verified.
+
+V96.7.51: Sonic, from Sonic Unleashed (Wii; SEGA/Sonic Team), user-supplied archive. Original textured OBJ; axis conversion and combat rig adapted by CONTER. Fan asset; no commercial redistribution license verified.
