@@ -1,7 +1,7 @@
 import {selectMap} from './map-registry.js?v=96.7.14';
 import {createControlRound,stepControlRound,insideControlSite} from './control-mode.js?v=96.7.5';
 import {createPerformanceMonitor} from './performance-monitor.js?v=96.5';
-import {vehicleSpecs,vehiclePoint,vehicleContains,vehicleOverlap,findVehicleGround,vehicleSurface} from './vehicle-physics.js?v=96.7.43';
+import {vehicleSpecs,vehiclePoint,vehicleContains,vehicleOverlap,findVehicleGround,vehicleSurface} from './vehicle-physics.js?v=96.7.44';
 const mapConfig=selectMap(location.href);let mapWallMeshes=null,characterAssets=null,driveVan=null,vanDriving=false,vanCameraWalls=null;const vehicles=[];
 let netRoom=null,netSession=null,netModule=null,netBusy=false,netShot=0,netGunShot=0,netPausedBots=[],netPeers=new Map(),netEvents=[],netLastHit=0;
 const mountainLighting=false,cedarPhotoPreview=false;
@@ -248,7 +248,7 @@ function resetMotion(){moveVX=moveVY=0;sprintToggle=sprinting=sprintLocked=false
 function ladderAt(p){if(inside>=0)return null;return data.ladders.find(b=>p[0]>=b[0]-28&&p[0]<=b[3]+28&&p[1]>=b[1]-28&&p[1]<=b[4]+28&&p[2]-36>=b[2]-40&&p[2]-36<=b[5]+10)}
 // Two independently drivable imported vehicles. Original baked truck triangles are removed.
 const vanOrigin=[372,328,36],vanForward=-Math.PI/2;
-const vanExtraTextures=new Set(['recharged','basetrim01','basetrim02','~lab1_comp7','~lab1_comp7b','lab1_comp7b','lab1_comp3d','lab1_comp6d','+0~light4a','fifties_dsk5a','lab1_comp10f','glass_bright']);
+const vanExtraTextures=new Set(['recharged','basetrim01','basetrim02','~lab1_comp7','~lab1_comp7b','lab1_comp7b','lab1_comp3d','lab1_comp3e','+0~light4a','fifties_dsk5a','lab1_comp10f','glass_bright']);
 function vanTriangle(name,p,i){if(name.startsWith('trk_'))return true;if(!vanExtraTextures.has(name))return false;for(let k=0;k<9;k+=3)if(p[i+k]<5.55||p[i+k]>13.05||p[i+k+1]<.05||p[i+k+1]>2.85||p[i+k+2]<-10.27||p[i+k+2]>-6.15)return false;return true;}
 function vanSliceGeometry(geo,vertices,offset){const result=new T.BufferGeometry();for(const [name,attr] of Object.entries(geo.attributes)){const a=new Float32Array(vertices.length*attr.itemSize);for(let i=0;i<vertices.length;i++)for(let k=0;k<attr.itemSize;k++)a[i*attr.itemSize+k]=attr.array[vertices[i]*attr.itemSize+k]-(name==='position'?offset[k]:0);result.setAttribute(name,new T.BufferAttribute(a,attr.itemSize));}result.computeBoundingBox();result.computeBoundingSphere();return result;}
 function extractVanMapMesh(geo,mat,name){if(mapConfig.id!=='assault')return geo;const p=geo.attributes.position.array,keep=[];for(let i=0;i<p.length;i+=9)if(!vanTriangle(name,p,i))keep.push(i/3,i/3+1,i/3+2);if(keep.length===p.length/3)return geo;const remaining=keep.length?vanSliceGeometry(geo,keep,[0,0,0]):null;geo.dispose();return remaining;}
@@ -957,7 +957,7 @@ function soundPlay(k,where=null,volume=1,rate=1){
  }catch(e){audioError=e.message;console.warn('Audio playback',e);}
 }
 function gunAudio(i,where=null){let keys=['smg','pistol','shotgun','revolver','melee','revolver'];let k=i===0&&Math.random()<.5?'smg2':keys[i];soundPlay(k,where,where ? .72 : .76,i===1?1.15:i===3?.87:i===5?.75:1+(Math.random()-.5)*.07)}
-function audioMovement(){if(dead||$('profileDialog').open||scoreOpen){wasGrounded=grounded;return}if(grounded&&!wasGrounded)soundPlay('land',null,.26);if(grounded&&movingSpeed>.38&&combatTime>=nextStep){nextStep=combatTime+(crouched?.55:.33);soundPlay('step',null,crouched?.16:.34,.92+Math.random()*.14)}wasGrounded=grounded;}
+function audioMovement(){if(vanDriving||dead||$('profileDialog').open||scoreOpen){wasGrounded=grounded;return}if(grounded&&!wasGrounded)soundPlay('land',null,.26);if(grounded&&movingSpeed>.38&&combatTime>=nextStep){nextStep=combatTime+(crouched?.55:.33);soundPlay('step',null,crouched?.16:.34,.92+Math.random()*.14)}wasGrounded=grounded;}
 soundLabel();
 $('soundToggle').onclick=()=>{
  if(!soundOn||(legacyAudio?!htmlSoundReady:audioCtx?.state!=='running'||!soundBuffers.size||safariAudio&&!mixerReady&&!mixerFallback)){
