@@ -1,7 +1,7 @@
 import {selectMap} from './map-registry.js?v=96.7.14';
 import {createControlRound,stepControlRound,insideControlSite} from './control-mode.js?v=96.7.5';
 import {createPerformanceMonitor} from './performance-monitor.js?v=96.5';
-import {vehicleSpecs,vehiclePoint,vehicleContains,vehicleOverlap,findVehicleGround,vehicleSurface,sweepVehicle} from './vehicle-physics.js?v=96.7.46';
+import {vehicleSpecs,vehiclePoint,vehicleContains,vehicleOverlap,findVehicleGround,vehicleSurface,sweepVehicle} from './vehicle-physics.js?v=96.7.49';
 const mapConfig=selectMap(location.href);let mapWallMeshes=null,characterAssets=null,driveVan=null,vanDriving=false,vanCameraWalls=null;const vehicles=[];
 let netRoom=null,netSession=null,netModule=null,netBusy=false,netShot=0,netGunShot=0,netPausedBots=[],netPeers=new Map(),netEvents=[],netLastHit=0;
 const mountainLighting=false,cedarPhotoPreview=false;
@@ -669,8 +669,8 @@ function samplePerf(now){
   const r=perfMonitor.sample(now,scale);
   if(r){
    perfButton.textContent='Benchmark 30s';
-   perfOutput.textContent='V96.7.48 · '+mapConfig.name+' · '+['auto','low','balanced','high'][qualityMode]+'\n'+r.seconds.toFixed(1)+' s · '+r.frames+' frames\nAverage '+r.fps.toFixed(1)+' FPS · p95 ≤ '+Math.ceil(r.p95Ms)+' ms · p99 ≤ '+Math.ceil(r.p99Ms)+' ms\nSlow frames (>33.3 ms): '+r.over33Pct.toFixed(1)+'% · >50 ms: '+r.over50+'\nWorst '+r.worstMs.toFixed(1)+' ms · DPR '+r.minScale.toFixed(2)+'–'+r.maxScale.toFixed(2)+'\nTargets: 60 FPS preferred; 30 FPS minimum.';
-   window.conterPerformanceReport={version:'96.7.48',map:mapConfig.id,quality:['auto','low','balanced','high'][qualityMode],...r};
+   perfOutput.textContent='V96.7.49 · '+mapConfig.name+' · '+['auto','low','balanced','high'][qualityMode]+'\n'+r.seconds.toFixed(1)+' s · '+r.frames+' frames\nAverage '+r.fps.toFixed(1)+' FPS · p95 ≤ '+Math.ceil(r.p95Ms)+' ms · p99 ≤ '+Math.ceil(r.p99Ms)+' ms\nSlow frames (>33.3 ms): '+r.over33Pct.toFixed(1)+'% · >50 ms: '+r.over50+'\nWorst '+r.worstMs.toFixed(1)+' ms · DPR '+r.minScale.toFixed(2)+'–'+r.maxScale.toFixed(2)+'\nTargets: 60 FPS preferred; 30 FPS minimum.';
+   window.conterPerformanceReport={version:'96.7.49',map:mapConfig.id,quality:['auto','low','balanced','high'][qualityMode],...r};
   }
  }
  if(!perfStart){perfStart=now;perfFrames=0;return}
