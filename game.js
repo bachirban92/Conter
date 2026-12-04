@@ -230,7 +230,7 @@ function initControlSettings(){const dlg=$('controlsDialog'),form=$('controlsFor
 const joy=$('joy');let pointer=null,stickBounds=null,stickOrigin=null,aimPointer=null,fireAimX=0,fireAimY=0;
 const assaultInput=mapConfig.id==='assault';
 function gameplayInputAllowed(){return !controlsOpen()&&!$('profileDialog').open&&($('netPanel')?.hidden??true)&&!scoreOpen&&!dead&&!matchBlocked();}
-function applyAim(dx,dy){if(spectatorActive()){const [az,el]=aimDelta(dx,dy,0,controlPrefs);spectator.yaw+=az;spectator.pitch=Math.max(-1.52,Math.min(1.52,spectator.pitch+el));return;}if(vanDriving)return;const [az,el]=aimDelta(dx,dy,scopeLevel,controlPrefs);const focus=scopeLevel&&!guns[weaponIndex].sniper?1.45:1;yaw+=az*focus;pitch=Math.max(-1.1,Math.min(1.1,pitch+el*focus));}
+function applyAim(dx,dy){if(spectator&&spectatorActive()){const [az,el]=aimDelta(dx,dy,0,controlPrefs);spectator.yaw+=az;spectator.pitch=Math.max(-1.52,Math.min(1.52,spectator.pitch+el));return;}if(vanDriving)return;const [az,el]=aimDelta(dx,dy,scopeLevel,controlPrefs);const focus=scopeLevel&&!guns[weaponIndex].sniper?1.45:1;yaw+=az*focus;pitch=Math.max(-1.1,Math.min(1.1,pitch+el*focus));}
 function joystick(e){if(!stickBounds||!stickOrigin)return;const r=stickBounds,x=(e.clientX-stickOrigin.x)/(r.width*.36),y=(e.clientY-stickOrigin.y)/(r.height*.36);move=stickVector(x,y,controlPrefs.deadzone);$('knob').style.transform=`translate(${move.x*r.width*.26}px,${move.y*r.height*.26}px)`;}
 joy.onpointerdown=e=>{if(pointer!==null||!cameraInputAllowed()||e.button>0)return;e.preventDefault();pointer=e.pointerId;stickBounds=joy.getBoundingClientRect();const r=stickBounds;stickOrigin=assaultInput&&controlPrefs.floatingStick&&e.pointerType!=='mouse'?{x:e.clientX,y:e.clientY}:{x:r.left+r.width/2,y:r.top+r.height/2};joy.setPointerCapture(pointer);joystick(e);};
 joy.onpointermove=e=>{if(e.pointerId===pointer&&cameraInputAllowed())joystick(e);};
@@ -1579,7 +1579,7 @@ netInit();initControlSettings();initArsenalShop();
  let spectator=null;
  const spectatorVertical=new Map();
  function spectatorActive(){return worldReady&&dead&&matchMode==='classic'&&inside<0;}
- function cameraInputAllowed(){return gameplayInputAllowed()||(spectatorActive()&&!controlsOpen()&&!$('profileDialog').open&&$('netPanel').hidden&&!scoreOpen);}
+ function cameraInputAllowed(){return gameplayInputAllowed()||(!!spectator&&spectatorActive()&&!controlsOpen()&&!$('profileDialog').open&&$('netPanel').hidden&&!scoreOpen);}
  function clearSpectatorVertical(){spectatorVertical.clear();}
  const specStyle=document.createElement('style');
  specStyle.textContent=`
