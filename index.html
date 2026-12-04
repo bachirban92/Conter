@@ -59,7 +59,7 @@ document.addEventListener('touchend',e=>{
   if(!inArena(el)||el.closest(editable))continue;
   // Fire, grenade charging, aiming, jump, joystick and voice already use pointer events.
   // Suppress Safari's subsequent native tap/zoom without generating a second game input.
-  if(el.closest(pointerControls)){stop(e);continue;}
+  if(el.closest(pointerControls)){if(el.closest('#enter,#jump,#voiceTalk'))stop(e);continue;}
   const b=el.closest('button');
   if(!b||!entry||entry.button!==b||b.disabled||Math.hypot(t.clientX-entry.x,t.clientY-entry.y)>12||performance.now()-entry.time>650)continue;
   const now=performance.now(),previous=lastTap.get(b);lastTap.set(b,now);
@@ -69,4 +69,4 @@ document.addEventListener('touchend',e=>{
  }
 },{capture:true,passive:false});
 for(const name of ['gesturestart','gesturechange','gestureend'])document.addEventListener(name,e=>{if(inArena(e.target)||e.target===document||e.target===document.body)stop(e);},{capture:true,passive:false});
-})();</script><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script><script type="module">import("./bootstrap.js?v=96.7.47")</script></body></html>
+})();</script><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script><script type="module">import("./bootstrap.js?v=96.7.48")</script></body></html>

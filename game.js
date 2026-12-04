@@ -249,7 +249,7 @@ function ladderAt(p){if(inside>=0)return null;return data.ladders.find(b=>p[0]>=
 // Two independently drivable imported vehicles. Original baked truck triangles are removed.
 const vanOrigin=[372,328,36],vanForward=-Math.PI/2;
 const vanExtraTextures=new Set(['recharged','basetrim01','basetrim02','~lab1_comp7','~lab1_comp7b','lab1_comp7b','lab1_comp3d','lab1_comp3e','+0~light4a','fifties_dsk5a','lab1_comp10f','glass_bright']);
-function vanTriangle(name,p,i){if(name.startsWith('trk_'))return true;if(!vanExtraTextures.has(name))return false;for(let k=0;k<9;k+=3)if(p[i+k]<5.55||p[i+k]>13.05||p[i+k+1]<.05||p[i+k+1]>2.85||p[i+k+2]<-10.27||p[i+k+2]>-6.15)return false;return true;}
+function vanTriangle(name,p,i){if(name.startsWith('trk_'))return true;if(name==='fifties_dsk5a'){let horn=true;for(let k=0;k<9;k+=3)if(p[i+k]<11.0||p[i+k]>11.70||p[i+k+1]<2.79||p[i+k+1]>4.12||p[i+k+2]<-8.62||p[i+k+2]>-7.58)horn=false;if(horn)return true;}if(!vanExtraTextures.has(name))return false;for(let k=0;k<9;k+=3)if(p[i+k]<5.55||p[i+k]>13.05||p[i+k+1]<.05||p[i+k+1]>2.85||p[i+k+2]<-10.27||p[i+k+2]>-6.15)return false;return true;}
 function vanSliceGeometry(geo,vertices,offset){const result=new T.BufferGeometry();for(const [name,attr] of Object.entries(geo.attributes)){const a=new Float32Array(vertices.length*attr.itemSize);for(let i=0;i<vertices.length;i++)for(let k=0;k<attr.itemSize;k++)a[i*attr.itemSize+k]=attr.array[vertices[i]*attr.itemSize+k]-(name==='position'?offset[k]:0);result.setAttribute(name,new T.BufferAttribute(a,attr.itemSize));}result.computeBoundingBox();result.computeBoundingSphere();return result;}
 function extractVanMapMesh(geo,mat,name){if(mapConfig.id!=='assault')return geo;const p=geo.attributes.position.array,keep=[];for(let i=0;i<p.length;i+=9)if(!vanTriangle(name,p,i))keep.push(i/3,i/3+1,i/3+2);if(keep.length===p.length/3)return geo;const remaining=keep.length?vanSliceGeometry(geo,keep,[0,0,0]):null;geo.dispose();return remaining;}
 async function initVehicles(){const {GLTFLoader}=await import('./vendor/GLTFLoader.js');const loader=new GLTFLoader();await Promise.all(vehicleSpecs.map(async spec=>{const root=new T.Group(),visual=new T.Group();root.name=spec.name;root.add(visual);let model;try{const gltf=await loader.loadAsync('./assets/vehicles/'+spec.file);model=gltf.scene;model.updateMatrixWorld(true);const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3()),scale=spec.length/size.z;if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid vehicle size');model.scale.multiplyScalar(scale);model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});const assetFacing=new T.Group();assetFacing.rotation.y=spec.modelYaw;assetFacing.add(model);visual.add(assetFacing);}catch(e){console.warn('Vehicle asset unavailable: '+spec.file,e);return;}const v={spec,root,visual,p:spec.origin.slice(),yaw:spec.yaw,speed:0,pitch:0,roll:0,lean:0,owner:null,intent:'idle',seen:0,snapshot:null,netDriving:false,claimAt:0,meshes:[]};model.traverse(o=>{if(o.isMesh)v.meshes.push(o);});vehicles.push(v);scene.add(root);vanPose(v);}));vehicles.sort((a,b)=>vehicleSpecs.indexOf(a.spec)-vehicleSpecs.indexOf(b.spec));driveVan=vehicles[0]||null;}
@@ -258,7 +258,7 @@ function vanStaticFree(p,duck=false){if(vanLegacyFootprint(p))return true;return
 function vanOccupies(p){return vehicles.some(v=>vehicleContains(v,p));}
 function vanPose(v){if(!v)return;v.root.position.set(v.p[0]/40,(v.p[2]-36)/40,-v.p[1]/40);v.root.rotation.y=-v.yaw;v.visual.rotation.set(v.pitch,0,v.roll+v.lean,'YXZ');v.root.updateMatrixWorld(true);}
 function vanGround(p,duck=false){return findVehicleGround(p,q=>vanStaticFree(q,duck),24,32);}
-function vanFits(v,next,heading){const support=vehicleSurface(v,next,heading,q=>vanStaticFree(q,v.spec.kind==='car'));if(!support)return null;const test={spec:v.spec,p:support.p,yaw:heading};if(vehicles.some(other=>other!==v&&vehicleOverlap(test,other)))return null;return support;}
+function vanFits(v,next,heading){const support=vehicleSurface(v,next,heading,q=>vanStaticFree(q,v.spec.kind==='car'));if(!support)return null;const test={spec:v.spec,p:support.p,yaw:heading};if(vehicles.some(other=>other.spec.id!==v.spec.id&&vehicleOverlap(test,other)))return null;return support;}
 function vanReset(){vanDriving=false;for(const v of vehicles){Object.assign(v,{p:v.spec.origin.slice(),yaw:v.spec.yaw,speed:0,pitch:0,roll:0,lean:0,owner:null,intent:'idle',seen:0,snapshot:null,netDriving:false});vanPose(v);}driveVan=vehicles[0]||null;updateVanHud();}
 function vanStopDriving(){if(!driveVan)return;vanDriving=false;driveVan.speed=0;driveVan.lean=0;if(netRoom)driveVan.intent='release';updateVanHud();}
 function vehicleDistance(v){return Math.hypot(pos[0]-v.p[0],pos[1]-v.p[1],pos[2]-v.p[2]);}
@@ -655,8 +655,8 @@ function animateEnvironment(now){
 }
 
 // Mobile performance governor: automatic resolution only, manual presets retain control.
-let qualityMode=0,autoScale=1.35,perfStart=0,perfFrames=0,perfFPS=0,renderFrame=0,lastRenderedScene=null,slowWindows=0,fastWindows=0;
-function nextScale(scale,fps,slow,fast){return slow>=2&&fps<50?Math.max(1,Math.round((scale-.10)*100)/100):fast>=3&&fps>=57?Math.min(1.5,Math.round((scale+.10)*100)/100):Math.max(1,scale)}
+let qualityMode=0,autoScale=1.5,perfStart=0,perfFrames=0,perfFPS=0,renderFrame=0,lastRenderedScene=null,slowWindows=0,fastWindows=0;
+function nextScale(scale,fps,slow,fast){return slow>=2&&fps<42?Math.max(1.35,Math.round((scale-.10)*100)/100):fast>=3&&fps>=57?Math.min(1.75,Math.round((scale+.10)*100)/100):Math.max(1.35,scale)}
 function pixelRatio(){const market=mapConfig.id==='mountain-pass-compact';return Math.min(window.devicePixelRatio||1,qualityMode===0?(autoScale):(market?[.9,1.35,2][quality]:[1,1.4,2][quality]))}
 function applyRenderScale(){if(renderer&&Math.abs(renderer.getPixelRatio()-pixelRatio())>.001)renderer.setPixelRatio(pixelRatio())}
 function resetPerf(){stopBenchmark('Benchmark interrupted. Keep quality and tab unchanged, then retry.');perfStart=0;perfFrames=0;slowWindows=0;fastWindows=0;last=0;}
@@ -669,8 +669,8 @@ function samplePerf(now){
   const r=perfMonitor.sample(now,scale);
   if(r){
    perfButton.textContent='Benchmark 30s';
-   perfOutput.textContent='V96.7.46 · '+mapConfig.name+' · '+['auto','low','balanced','high'][qualityMode]+'\n'+r.seconds.toFixed(1)+' s · '+r.frames+' frames\nAverage '+r.fps.toFixed(1)+' FPS · p95 ≤ '+Math.ceil(r.p95Ms)+' ms · p99 ≤ '+Math.ceil(r.p99Ms)+' ms\nSlow frames (>33.3 ms): '+r.over33Pct.toFixed(1)+'% · >50 ms: '+r.over50+'\nWorst '+r.worstMs.toFixed(1)+' ms · DPR '+r.minScale.toFixed(2)+'–'+r.maxScale.toFixed(2)+'\nTargets: 60 FPS preferred; 30 FPS minimum.';
-   window.conterPerformanceReport={version:'96.7.46',map:mapConfig.id,quality:['auto','low','balanced','high'][qualityMode],...r};
+   perfOutput.textContent='V96.7.48 · '+mapConfig.name+' · '+['auto','low','balanced','high'][qualityMode]+'\n'+r.seconds.toFixed(1)+' s · '+r.frames+' frames\nAverage '+r.fps.toFixed(1)+' FPS · p95 ≤ '+Math.ceil(r.p95Ms)+' ms · p99 ≤ '+Math.ceil(r.p99Ms)+' ms\nSlow frames (>33.3 ms): '+r.over33Pct.toFixed(1)+'% · >50 ms: '+r.over50+'\nWorst '+r.worstMs.toFixed(1)+' ms · DPR '+r.minScale.toFixed(2)+'–'+r.maxScale.toFixed(2)+'\nTargets: 60 FPS preferred; 30 FPS minimum.';
+   window.conterPerformanceReport={version:'96.7.48',map:mapConfig.id,quality:['auto','low','balanced','high'][qualityMode],...r};
   }
  }
  if(!perfStart){perfStart=now;perfFrames=0;return}
@@ -679,7 +679,7 @@ function samplePerf(now){
  $('perfReadout').textContent=perfFPS+' FPS · '+Math.round(scale*100)+'% · '+(graphicsEnabled()?'FX':'Classic');
  if(perfMonitor.active)perfOutput.textContent='Recording '+Math.floor(perfMonitor.seconds)+'/30 s · play normally.';
  perfStart=now;perfFrames=0;if(qualityMode!==0)return;
- slowWindows=perfFPS<50?slowWindows+1:0;fastWindows=perfFPS>=57?fastWindows+1:0;
+ slowWindows=perfFPS<42?slowWindows+1:0;fastWindows=perfFPS>=57?fastWindows+1:0;
  let n=nextScale(autoScale,perfFPS,slowWindows,fastWindows);
  if(n!==autoScale){autoScale=n;applyRenderScale();if(mapConfig.id==='mountain-pass-compact'){lightingQuality();districtWorld?.userData.setMarketTextureQuality?.(autoScale<.9?0:1);}slowWindows=fastWindows=0}
 }
