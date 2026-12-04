@@ -1,7 +1,7 @@
 // CONTER superhero roster. Original lightweight fan-style geometry, animated using the existing humanoid clips.
 // Uploaded character models are loaded on demand; the hidden rig supplies shared animation.
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {IMPORTED_HEROES,loadImportedHero,spawnImportedHero,poseImportedHero} from './imported-heroes.js?v=96.7.41';
+import {IMPORTED_HEROES,loadImportedHero,spawnImportedHero,poseImportedHero} from './imported-heroes.js?v=96.7.46';
 export const HEROES=[
  {name:'Spider-Man',primary:0xb91f2b,secondary:0x183b78,accent:0x17202b,kind:'spider',bulk:1},
  , // Retired hero ID; preserve Hulk's imported asset and network ID.
@@ -27,7 +27,7 @@ export async function createHeroAssets(T,onReady=()=>{},selected=0){
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.73,metalness:.08,side:T.DoubleSide});
  material.userData.conterSharedCharacter=true;
  const templates=new Map(),sphere=new T.SphereGeometry(1,20,14),axisY=new T.Vector3(0,1,0),one=new T.Vector3(1,1,1);
- const q=new T.Quaternion(),matrix=new T.Matrix4(),v0=new T.Vector3(),v1=new T.Vector3(),v2=new T.Vector3(),v3=new T.Vector3();
+ const gunEuler=new T.Euler(),gunTarget=new T.Quaternion();const q=new T.Quaternion(),matrix=new T.Matrix4(),v0=new T.Vector3(),v1=new T.Vector3(),v2=new T.Vector3(),v3=new T.Vector3();
  let rig=null,scale=1,minY=0,clipMap=new Map(),source='custom superhero geometry + procedural motion';
  try{
   let timer;const asset=await Promise.race([new GLTFLoader().loadAsync(new URL('assets/characters/soldier.glb',import.meta.url).href),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Hero rig download timed out')),12000);})]).finally(()=>clearTimeout(timer));
@@ -134,14 +134,14 @@ export async function createHeroAssets(T,onReady=()=>{},selected=0){
   const u=actor.userData,v=u.character,dead=u.fallAt!=null;v.clock+=Math.max(0,dt);
   if(v.mixer){
    if(state==='portrait'){v.mixer.stopAllAction();v.name='portrait';v.action=null;for(const [b,p,q,s] of v.rest){b.position.copy(p);b.quaternion.copy(q);b.scale.copy(s);}}
-   else{const reload=!dead&&u.reloadAt!=null&&now-u.reloadAt>=0&&now-u.reloadAt<(u.reloadDuration||1),fire=!dead&&u.kickAt!=null&&now-u.kickAt>=0&&now-u.kickAt<.12;const name=dead?'death':reload?'reload':fire?'shoot':state==='jump'?'jump_loop':state==='duck'?(speed>.12?'aim_crouch_walk':'aim_crouch_idle'):speed>2.8?'aim_run':speed>.12?'aim_walk':u.gun?'aim_idle':'idle';const clip=clipMap.get(name)||clipMap.get('aim_idle');if(v.name!==clip.name){const next=v.mixer.clipAction(clip);next.reset();next.enabled=true;next.setEffectiveWeight(1);const once=['death','reload','shoot'].includes(name);next.setLoop(once?T.LoopOnce:T.LoopRepeat,once?1:Infinity);next.clampWhenFinished=once;next.play();if(v.action&&v.action!==next)v.action.crossFadeTo(next,.12,false);v.action=next;v.name=clip.name;}v.action.setEffectiveTimeScale(reload?clip.duration/Math.max(.15,u.reloadDuration||1):name==='aim_walk'?Math.max(.65,Math.min(1.6,speed/1.6)):name==='aim_run'?Math.max(.7,Math.min(1.5,speed/3.5)):1);v.mixer.update(Math.max(0,dt));}
-   actor.updateMatrixWorld(true);v.inv.copy(actor.matrixWorld).invert();for(const n of required)v.points[n].setFromMatrixPosition(v.joints.get(n).matrixWorld).applyMatrix4(v.inv);
-   actor.getWorldQuaternion(v.actorQ).invert();v.joints.get('Head').getWorldQuaternion(v.headQ);v.headQ.premultiply(v.actorQ).multiply(v.headRest).normalize();
+   else{const reload=!dead&&u.reloadAt!=null&&now-u.reloadAt>=0&&now-u.reloadAt<(u.reloadDuration||1),fire=!dead&&u.kickAt!=null&&now-u.kickAt>=0&&now-u.kickAt<.12;const moving=speed>(v.moving?.10:.20),running=speed>(v.running?2.55:2.95);v.moving=moving;v.running=running;const name=dead?'death':reload?'reload':state==='jump'?'jump_loop':state==='duck'?(moving?'aim_crouch_walk':'aim_crouch_idle'):moving?(running?'aim_run':'aim_walk'):fire?'shoot':u.gun?'aim_idle':'idle';const clip=clipMap.get(name)||clipMap.get('aim_idle');if(v.name!==clip.name){const next=v.mixer.clipAction(clip);next.reset();next.enabled=true;next.setEffectiveWeight(1);const once=['death','reload','shoot'].includes(name);next.setLoop(once?T.LoopOnce:T.LoopRepeat,once?1:Infinity);next.clampWhenFinished=once;next.play();if(v.action&&v.action!==next)v.action.crossFadeTo(next,.12,false);v.action=next;v.name=clip.name;}v.action.setEffectiveTimeScale(reload?clip.duration/Math.max(.15,u.reloadDuration||1):name==='aim_walk'?Math.max(.65,Math.min(1.6,speed/1.6)):name==='aim_run'?Math.max(.7,Math.min(1.5,speed/3.5)):1);v.mixer.update(Math.max(0,dt));}
+   actor.updateWorldMatrix(true,false);v.model.updateMatrixWorld(true);v.inv.copy(actor.matrixWorld).invert();for(const n of required)v.points[n].setFromMatrixPosition(v.joints.get(n).matrixWorld).applyMatrix4(v.inv);
+   v.actorQ.setFromRotationMatrix(matrix.extractRotation(actor.matrixWorld)).invert();v.headQ.setFromRotationMatrix(matrix.extractRotation(v.joints.get('Head').matrixWorld));v.headQ.premultiply(v.actorQ).multiply(v.headRest).normalize();
    if(state==='portrait'){v.headQ.identity();const p=v.points;for(const [side,sign] of [['Left',1],['Right',-1]]){const a=p[side+'Arm'];p[side+'ForeArm'].copy(a).add(new T.Vector3(sign*.065,-.24,0));p[side+'Hand'].copy(p[side+'ForeArm']).add(new T.Vector3(sign*.02,-.24,-.015));}}
   }else{fallback(v,speed,state,dead);v.headQ.identity();}
-  const importedHand=v.importedModel?poseImportedHero(T,v.importedModel,v.points,v.headQ):null;if(!v.importedModel)place(v);if(u.gun){u.gun.visible=!dead;if(!dead){v3.copy(importedHand||v.points.RightHand);v3.z-=.07;u.gun.position.lerp(v3,dt?Math.min(1,dt*24):1);}}
+  const importedHand=v.importedModel?poseImportedHero(T,v.importedModel,v.points,v.headQ):null;if(!v.importedModel)place(v);if(u.gun){u.gun.visible=!dead;if(!dead){v3.copy(importedHand||v.points.RightHand);const age=now-(u.kickAt??-100),kick=age>=0&&age<.18?Math.sin(Math.PI*age/.18)*.055:0;v3.z-=.07-kick;const blend=dt?1-Math.exp(-dt*30):1;u.gun.position.lerp(v3,blend);const reloadAge=now-(u.reloadAt??-100),reloadTilt=reloadAge>=0&&reloadAge<(u.reloadDuration||1)?Math.sin(Math.PI*reloadAge/(u.reloadDuration||1))*.22:0;gunEuler.set(-kick*2+reloadTilt,0,u.gun.userData.heldGrenade?.15:0);gunTarget.setFromEuler(gunEuler);u.gun.quaternion.slerp(gunTarget,blend);}}
  }
- function reset(actor){const v=actor.userData.character;v.mixer?.stopAllAction();v.name='';v.action=null;v.visual.rotation.set(0,0,0);v.visual.position.set(0,0,0);}
+ function reset(actor){const v=actor.userData.character;v.mixer?.stopAllAction();v.name='';v.action=null;v.moving=false;v.running=false;v.visual.rotation.set(0,0,0);v.visual.position.set(0,0,0);}
  function dispose(actor){const v=actor.userData.character;v.disposed=true;v.mixer?.stopAllAction();if(v.mixer&&v.model)v.mixer.uncacheRoot(v.model);v.model?.removeFromParent();v.importedModel?.skeleton.dispose();v.visual.removeFromParent();}
  return {spawn,pose,setTeam,reset,dispose,source,imported:[...imported.keys()]};
 }

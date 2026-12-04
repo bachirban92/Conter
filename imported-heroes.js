@@ -109,25 +109,27 @@ export function spawnImportedHero(T,asset){
 }
 export function poseImportedHero(T,instance,points,headQ){
  const {asset,bones}=instance,{profile}=asset,rest=profile.points;
- const current={},rot=new T.Quaternion(),torsoQ=new T.Quaternion().setFromUnitVectors(rest.Neck.clone().sub(rest.Hips).normalize(),points.Neck.clone().sub(points.Hips).normalize());
- // Preserve the original mesh proportions while using the same motion directions as the animation rig.
- current.Hips=points.Hips.clone();current.Hips.y+=rest.Hips.y-.91;current.Neck=rest.Neck.clone().sub(rest.Hips).applyQuaternion(torsoQ).add(current.Hips);
- current.Head=rest.Head.clone().sub(rest.Neck).applyQuaternion(torsoQ).add(current.Neck);
- current.HeadTop_End=rest.HeadTop_End.clone().sub(rest.Head).applyQuaternion(headQ).add(current.Head);
- const direction=(a,b,fallback)=>{const v=points[b].clone().sub(points[a]);return v.lengthSq()>.000001?v.normalize():fallback.clone().normalize();};
+ // Reuse all retargeting vectors across frames; the geometry and rig remain unchanged.
+ const scratch=instance.poseScratch||=( {current:Object.fromEntries(Object.keys(rest).map(k=>[k,new T.Vector3()])),rot:new T.Quaternion(),torsoQ:new T.Quaternion(),a:new T.Vector3(),b:new T.Vector3(),dir:new T.Vector3()} );
+ const {current,rot,torsoQ,a,b,dir}=scratch;
+ torsoQ.setFromUnitVectors(a.copy(rest.Neck).sub(rest.Hips).normalize(),b.copy(points.Neck).sub(points.Hips).normalize());
+ current.Hips.copy(points.Hips);current.Hips.y+=rest.Hips.y-.91;
+ current.Neck.copy(rest.Neck).sub(rest.Hips).applyQuaternion(torsoQ).add(current.Hips);
+ current.Head.copy(rest.Head).sub(rest.Neck).applyQuaternion(torsoQ).add(current.Neck);
+ current.HeadTop_End.copy(rest.HeadTop_End).sub(rest.Head).applyQuaternion(headQ).add(current.Head);
+ const direction=(x,y,f,g)=>{dir.copy(points[y]).sub(points[x]);if(dir.lengthSq()<=.000001)dir.copy(rest[g]).sub(rest[f]);return dir.normalize();};
+ const sameSide=Math.sign(points.LeftArm.x-points.RightArm.x)===Math.sign(rest.LeftArm.x-rest.RightArm.x);
  for(const side of ['Left','Right']){
-  for(const [a,b,c,d] of [['Arm','ForeArm','Hand','HandEnd'],['UpLeg','Leg','Foot','Toe']]){
-   const ka=side+a,kb=side+b,kc=side+c,kd=side+d,anchor=a==='Arm'?'Neck':'Hips';
-   // Source and target left/right convention may differ; choose based on the actual rig shoulder sign.
-   const other=side==='Left'?'Right':'Left',leftSign=Math.sign(points.LeftArm.x-points.RightArm.x),restSign=Math.sign(rest.LeftArm.x-rest.RightArm.x),targetSide=leftSign===restSign?side:other;
-   const ta=targetSide+a,tb=targetSide+b,tc=targetSide+c;
-   current[ka]=rest[ka].clone().sub(rest[anchor]).applyQuaternion(torsoQ).add(current[anchor]);
-   current[kb]=current[ka].clone().addScaledVector(direction(ta,tb,rest[kb].clone().sub(rest[ka])),rest[ka].distanceTo(rest[kb]));
-   current[kc]=current[kb].clone().addScaledVector(direction(tb,tc,rest[kc].clone().sub(rest[kb])),rest[kb].distanceTo(rest[kc]));
-   const endDirection=a==='Arm'?direction(tb,tc,rest[kd].clone().sub(rest[kc])):rest[kd].clone().sub(rest[kc]).applyQuaternion(torsoQ).normalize();
-   current[kd]=current[kc].clone().addScaledVector(endDirection,rest[kc].distanceTo(rest[kd]));
+  for(const [j,k,l,m] of [['Arm','ForeArm','Hand','HandEnd'],['UpLeg','Leg','Foot','Toe']]){
+   const ka=side+j,kb=side+k,kc=side+l,kd=side+m,anchor=j==='Arm'?'Neck':'Hips',targetSide=sameSide?side:side==='Left'?'Right':'Left',ta=targetSide+j,tb=targetSide+k,tc=targetSide+l;
+   current[ka].copy(rest[ka]).sub(rest[anchor]).applyQuaternion(torsoQ).add(current[anchor]);
+   current[kb].copy(current[ka]).addScaledVector(direction(ta,tb,ka,kb),rest[ka].distanceTo(rest[kb]));
+   current[kc].copy(current[kb]).addScaledVector(direction(tb,tc,kb,kc),rest[kb].distanceTo(rest[kc]));
+   const end=j==='Arm'?direction(tb,tc,kc,kd):dir.copy(rest[kd]).sub(rest[kc]).applyQuaternion(torsoQ).normalize();
+   current[kd].copy(current[kc]).addScaledVector(end,rest[kc].distanceTo(rest[kd]));
   }
  }
- for(let i=0;i<keys.length;i++){const k=keys[i], [a,b]=profile.segments[k],bone=bones[i];bone.position.copy(current[a]);if(k==='head')bone.quaternion.copy(headQ);else if(k==='hips'||k==='torso'||k.endsWith('foot'))bone.quaternion.copy(torsoQ);else{const from=rest[b].clone().sub(rest[a]).normalize(),to=current[b].clone().sub(current[a]).normalize();rot.setFromUnitVectors(from,to);bone.quaternion.copy(rot);}}
- instance.root.updateMatrixWorld(true);const right= Math.sign(points.RightArm.x-points.LeftArm.x)===Math.sign(rest.RightArm.x-rest.LeftArm.x)?'Right':'Left';return current[right+'Hand'];
+ for(let i=0;i<keys.length;i++){const k=keys[i],[x,y]=profile.segments[k],bone=bones[i];bone.position.copy(current[x]);if(k==='head')bone.quaternion.copy(headQ);else if(k==='hips'||k==='torso'||k.endsWith('foot'))bone.quaternion.copy(torsoQ);else{rot.setFromUnitVectors(a.copy(rest[y]).sub(rest[x]).normalize(),b.copy(current[y]).sub(current[x]).normalize());bone.quaternion.copy(rot);}}
+ // The renderer updates the skeleton world matrices before drawing.
+ return current[(sameSide?'Right':'Left')+'Hand'];
 }
