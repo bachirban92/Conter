@@ -9,3 +9,5 @@ V96.7.21 uses a generic tactical soldier mesh, not an official uniform reproduct
 V96.7.23: opposing-side fabric albedo recolored while retaining the tactical normal/roughness maps; exposed face uses the pre-existing CONTER face geometry/atlas rather than the tactical face covering.
 
 V96.7.28: retained tactical source, narrowed model silhouette, shared 512px existing face atlases with subdivided geometry and revised forward-facing head alignment.
+
+V96.7.50: Super Sonic (Modern), from Sonic Generations (SEGA/Sonic Team), user-supplied archive. Original textured OBJ; combat rig adapted by CONTER. Fan asset; no commercial redistribution license verified.

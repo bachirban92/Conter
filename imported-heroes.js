@@ -11,7 +11,8 @@ export const IMPORTED_HEROES={
 12:{"name":"The Flash","file":"Mobile - Injustice_ Gods Among Us - Heroes - Flash (Injustice).zip","profile":[-0.001,1.889,0.94,1.62,1.509,1.348,1.235,0.77,0.11,0.49],"color":14889266},
 13:{"name":"Venom","file":"Mobile - Marvel Future Fight - Villains - Venom (Classic).zip","profile":[0.043,2.362,1.17,1.98,1.85,1.688,1.36,0.856,0.18,0.6],"color":3289666},
 14:{"name":"Wolverine","file":"PC _ Computer - X-Men_ The Official Game - Playable Characters - Wolverine (Comic).zip","profile":[-1.121,0.801,-0.11,0.503,0.337,0.199,0.127,1.176,0.14,-0.63],"color":14199337},
-15:{"name":"Deadpool","file":"Xbox 360 - Marvel vs. Capcom 3 - Characters (Marvel) - Deadpool.zip","profile":[0.009,12.849,6,10.97,10.77,10.505,10.366,7.16,0.75,3.2],"color":10295336,"normal":"deadpool_tex01_nm.png"}
+15:{"name":"Deadpool","file":"Xbox 360 - Marvel vs. Capcom 3 - Characters (Marvel) - Deadpool.zip","profile":[0.009,12.849,6,10.97,10.77,10.505,10.366,7.16,0.75,3.2],"color":10295336,"normal":"deadpool_tex01_nm.png"},
+ 16:{name:"Super Sonic",file:"PC _ Computer - Sonic Generations - Playable Characters - Super Sonic (Modern).zip",profile:[0.000224,1.272849,0.501910,0.683,0.65,0.65,0.65,0.563865,0.09,0.31],color:0xf6cb28,hedgehog:true}
 };
 const keys=['hips','torso','head','Leftarm','Leftfore','Lefthand','Leftthigh','Leftshin','Leftfoot','Rightarm','Rightfore','Righthand','Rightthigh','Rightshin','Rightfoot'];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -19,15 +20,20 @@ const mix=(a,b,t)=>a+(b-a)*t;
 function smooth(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
 const decode=b=>new TextDecoder().decode(b);
 function newProfile(T,index){
- const [bottom,top,hip,neck,shoulderY,elbowY,wristY,span,legX,kneeY]=IMPORTED_HEROES[index].profile,scale=1.8/(top-bottom),height=top-bottom,torso=neck-hip,cartoon=index>=6&&index<=10,armX=span*(cartoon?.30:.27),elbowX=span*.58,handX=span*.80,headY=neck+Math.min((top-neck)*.22,height*.07);
+ const [bottom,top,hip,neck,shoulderY,elbowY,wristY,span,legX,kneeY]=IMPORTED_HEROES[index].profile,scale=1.8/(top-bottom),height=top-bottom,torso=neck-hip,hedgehog=!!IMPORTED_HEROES[index].hedgehog,cartoon=index>=6&&index<=10,armX=span*(hedgehog?.246:cartoon?.30:.27),elbowX=span*(hedgehog?.422:.58),handX=span*(hedgehog?.67:.80),headY=neck+Math.min((top-neck)*.22,height*.07);
  const raw={Hips:[0,hip,0],Neck:[0,neck,0],Head:[0,headY,0],HeadTop_End:[0,top,0]};
  for(const [side,sign] of [['Left',1],['Right',-1]]){raw[side+'Arm']=[sign*armX,shoulderY,0];raw[side+'ForeArm']=[sign*elbowX,elbowY,0];raw[side+'Hand']=[sign*handX,wristY,0];raw[side+'HandEnd']=[sign*span,wristY,0];raw[side+'UpLeg']=[sign*legX,hip-height*.025,0];raw[side+'Leg']=[sign*legX*1.08,kneeY,0];raw[side+'Foot']=[sign*legX*1.25,bottom+height*.05,0];raw[side+'Toe']=[sign*legX*1.25,bottom+height*.02,height*.075];}
  const transform=(x,y,z)=>new T.Vector3(-x*scale,(y-bottom)*scale,-z*scale),points=Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,transform(...v)])),segments={hips:['Hips','Neck'],torso:['Hips','Neck'],head:['Head','HeadTop_End']};
  for(const side of ['Left','Right'])for(const [part,a,b] of [['arm','Arm','ForeArm'],['fore','ForeArm','Hand'],['hand','Hand','HandEnd'],['thigh','UpLeg','Leg'],['shin','Leg','Foot'],['foot','Foot','Toe']])segments[side+part]=[side+a,side+b];
- return {points,segments,transform,scale,h:false,custom:{bottom,top,hip,neck,shoulderY,elbowY,wristY,span,legX,kneeY,height,torso,armX,elbowX,handX,cartoon}};
+ return {points,segments,transform,scale,h:false,custom:{bottom,top,hip,neck,shoulderY,elbowY,wristY,span,legX,kneeY,height,torso,armX,elbowX,handX,cartoon,hedgehog}};
 }
 function newWeights(x,y,z,p,material,object){
  const c=p.custom,out=new Map(),side=x>=0?'Left':'Right',a=Math.abs(x),put=(k,w)=>{if(w>1e-6)out.set(k,(out.get(k)||0)+w);};
+ if(c.hedgehog){
+  if(/_(head|mouth|nose|eye[LR])$/i.test(material)){put('head',1);return out;}
+  if(/_shoes_/i.test(material)||(/_cloth$/i.test(material)&&y<c.bottom+c.height*.135)){put(side+'foot',1);return out;}
+  if(/_cloth$/i.test(material)&&a>c.span*.65&&y>c.hip){put(side+'hand',1);return out;}
+ }
  if(/head|helmet|ears/i.test(object)||/hair|eye/i.test(material)){put('head',1);return out;}
  if(c.cartoon&&z< -c.height*.28){put('hips',1);return out;}
  const head=smooth(c.neck-c.height*.035,c.neck+c.height*.055,y)*(1-smooth(c.armX*.95,c.armX*1.45,a));put('head',head);let remain=1-head;

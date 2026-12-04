@@ -1,7 +1,7 @@
 // CONTER superhero roster. Original lightweight fan-style geometry, animated using the existing humanoid clips.
 // Uploaded character models are loaded on demand; the hidden rig supplies shared animation.
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {IMPORTED_HEROES,loadImportedHero,spawnImportedHero,poseImportedHero} from './imported-heroes.js?v=96.7.46';
+import {IMPORTED_HEROES,loadImportedHero,spawnImportedHero,poseImportedHero} from './imported-heroes.js?v=96.7.50';
 export const HEROES=[
  {name:'Spider-Man',primary:0xb91f2b,secondary:0x183b78,accent:0x17202b,kind:'spider',bulk:1},
  , // Retired hero ID; preserve Hulk's imported asset and network ID.
@@ -15,7 +15,8 @@ export const HEROES=[
 {"name":"The Flash","primary":14889266,"secondary":3290172,"accent":12239296,"kind":"generic","bulk":1},
 {"name":"Venom","primary":3289666,"secondary":3290172,"accent":12239296,"kind":"generic","bulk":1},
 {"name":"Wolverine","primary":14199337,"secondary":3290172,"accent":12239296,"kind":"generic","bulk":1},
-{"name":"Deadpool","primary":10295336,"secondary":3290172,"accent":12239296,"kind":"generic","bulk":1}
+{"name":"Deadpool","primary":10295336,"secondary":3290172,"accent":12239296,"kind":"generic","bulk":1},
+{name:"Super Sonic",primary:0xf6cb28,secondary:0xc82924,accent:0xffffff,kind:"generic",bulk:1}
 ];
 const key=n=>n.replace(/^mixamorig[:_]?/i,'').replace(/_\d+$/,'');
 function rigBones(root){const m=new Map();root.traverse(o=>{if(o.isBone&&!m.has(key(o.name)))m.set(key(o.name),o);});return m;}
