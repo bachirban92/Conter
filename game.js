@@ -413,6 +413,8 @@ let outfit=0;const outfits=[12132139,null,6658110,null,null,null,10067365,315807
 function outfitFaction(i){return i===2?'T':'CT';}
 function fixedFactionOutfit(i){return Number.isInteger(i)&&(i===0||i===2||i>=6&&i<=15)?i:0;}
 const selectableFactionOutfits=[0,2,6,7,8,9,10,11,12,13,14,15];
+function shuffledBotOutfits(random=Math.random){const pool=selectableFactionOutfits.slice();for(let i=pool.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}return pool;}
+function roomBotOutfits(rows,room){const ids=[...new Set(rows.filter(row=>typeof row?.id==='string'&&row.state?.bot===true).map(row=>row.id))].sort();let seed=2166136261;for(const ch of String(room||'')){seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;}const pool=shuffledBotOutfits(()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;});return new Map(ids.map((id,i)=>[id,pool[i%pool.length]]));}
 const faceNames=mdlSource[0].faces.map(f=>f.name);
 // Locomotion remains on the original lower-body rig. Authored GoldSrc upper-body
 // sequences use the same skeleton, with the upper spine anchored to the gait.
@@ -1364,7 +1366,7 @@ function applyNetMatch(m){
  if(matchCarrier===matchSelfId||!nearObjective(pos,rescuePoint))rescueRequested=false;
 }
 
-function setupCombat(){wallMeshes=mapWallMeshes||scene.children.filter(o=>o.isMesh&&o.material?.isMeshBasicMaterial&&!o.material.alphaTest&&o.geometry?.attributes?.uv1);if(driveVan){wallMeshes.push(...driveVan.meshes);vanPose();}scene.add(camera);equipView();pos=legalSpawn(0);resetMotion();invulnerableUntil=spawnShield;for(let i=0;i<6;i++){let actor=person(outfits[i%2===0?0:2],i%faceNames.length,randomLook(),i<2?'CT':'T');scene.add(actor);equipActor(actor,i%guns.length);let p=legalSpawn(i+1,[pos,...bots.map(b=>b.p)]);bots.push({name:botNames[i],team:i<2?'CT':'T',actor,p,hp:100,kills:0,deaths:0,respawn:0,protectedUntil:1.8,heading:i,turnAt:0,nextShot:1+i*.3,thinkAt:0,target:undefined,poseDt:0,weapon:i%guns.length});actor.position.copy(toWorld(p));actor.position.y-=.9;resetBotNav(bots[bots.length-1]);}updateCombatHud();}
+function setupCombat(){wallMeshes=mapWallMeshes||scene.children.filter(o=>o.isMesh&&o.material?.isMeshBasicMaterial&&!o.material.alphaTest&&o.geometry?.attributes?.uv1);if(driveVan){wallMeshes.push(...driveVan.meshes);vanPose();}scene.add(camera);equipView();pos=legalSpawn(0);resetMotion();invulnerableUntil=spawnShield;const botOutfits=shuffledBotOutfits();for(let i=0;i<6;i++){let actor=person(outfits[botOutfits[i]],i%faceNames.length,randomLook(),i<2?'CT':'T');scene.add(actor);equipActor(actor,i%guns.length);let p=legalSpawn(i+1,[pos,...bots.map(b=>b.p)]);bots.push({name:botNames[i],team:i<2?'CT':'T',actor,p,hp:100,kills:0,deaths:0,respawn:0,protectedUntil:1.8,heading:i,turnAt:0,nextShot:1+i*.3,thinkAt:0,target:undefined,poseDt:0,weapon:i%guns.length});actor.position.copy(toWorld(p));actor.position.y-=.9;resetBotNav(bots[bots.length-1]);}updateCombatHud();}
 // V96.7.4: bounded perception decisions, not a per-frame scene scan.
 function botCandidateScore(distance,retained){return distance*(retained?.78:1);}
 function thinkBot(b){
@@ -1478,10 +1480,10 @@ function netAccept(packet){
  if(!Array.isArray(packet)){applyNetMatch(packet?.match);netSelf(packet?.self);}
  const roundChanged=priorRound!==matchRound;if(roundChanged)clearNetGrenadeVisuals();
  if(!Array.isArray(packet))acceptNetVan(packet?.van,received,roundChanged);
- const keep=new Set();
+ const keep=new Set(),botOutfits=roomBotOutfits(rows,netRoom);
  for(const row of rows.slice(0,7)){
   const d=row?.state;if(typeof row?.id!=='string'||!d||!Array.isArray(d.p)||d.p.length!==3||!d.p.every(x=>Number.isFinite(x)&&Math.abs(x)<20000)||!Number.isFinite(d.yaw))continue;
-  let suit=d.bot===true?selectableFactionOutfits[Array.from(row.id).reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,0)%selectableFactionOutfits.length]:fixedFactionOutfit(d.outfit),face=Number.isInteger(d.face)&&faceNames[d.face]!=null?d.face:0,weapon=Number.isInteger(d.weapon)&&guns[d.weapon]?d.weapon:0;
+  let suit=d.bot===true?(botOutfits.get(row.id)??0):fixedFactionOutfit(d.outfit),face=Number.isInteger(d.face)&&faceNames[d.face]!=null?d.face:0,weapon=Number.isInteger(d.weapon)&&guns[d.weapon]?d.weapon:0;
   const look=cleanLook(d.look),style=lookKey(look);keep.add(row.id);let peer=netPeers.get(row.id),shot=Number.isSafeInteger(d.shot)?d.shot:0;
   if(!peer||peer.suit!==suit||peer.face!==face||peer.style!==style){if(peer)netRemove(peer);let actor=person(outfits[suit],face,look,freeForAll()?outfitFaction(suit):row.team==='T'?'T':'CT');scene.add(actor);equipActor(actor,weapon);peer={id:row.id,actor,suit,face,style,weapon,p:d.p.slice(),target:d.p.slice(),yaw:d.yaw,shot,reloading:false,poseDt:0,hp:row.hp??100,kills:row.kills??0,deaths:row.deaths??0};netPeers.set(row.id,peer);}
   if(peer.weapon!==weapon){equipActor(peer.actor,weapon);peer.weapon=weapon;}
