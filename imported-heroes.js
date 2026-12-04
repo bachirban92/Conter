@@ -2,16 +2,16 @@ import {readZip} from './hero-zip.js?v=1';
 export const IMPORTED_HEROES={
  0:{name:'Spider-Man',file:'PC _ Computer - Marvel_ Ultimate Alliance - Playable Characters - Spider-Man (Classic).zip'},
  2:{name:'Hulk',file:'PC _ Computer - The Incredible Hulk - Characters - Classic Hulk.zip'},
-6:{"name":"Bugs Bunny","file":"Mobile - Looney Tunes_ World of Mayhem - Bugs Bunny - Bugs Bunny.zip","profile":[0.001,1.336,0.33,0.735,0.41,0.58,0.57,0.58,0.12,0.17],"color":10067365},
-7:{"name":"Daffy Duck","file":"Mobile - Looney Tunes_ World of Mayhem - Daffy Duck - Daffy Duck.zip","profile":[0,1.118,0.33,0.701,0.38,0.59,0.59,0.66,0.1,0.14],"color":3158073},
-8:{"name":"Marvin the Martian","file":"Mobile - Looney Tunes_ World of Mayhem - Marvin the Martian - Marvin the Martian.zip","profile":[0,0.932,0.19,0.45,0.24,0.4,0.36,0.43,0.08,0.1],"color":5411141},
-9:{"name":"Sylvester","file":"Mobile - Looney Tunes_ World of Mayhem - Sylvester - Sylvester.zip","profile":[0,1.103,0.32,0.777,0.35,0.64,0.62,0.5,0.1,0.14],"color":2434348},
-10:{"name":"Wile E. Coyote","file":"Mobile - Looney Tunes_ World of Mayhem - Wile E. Coyote - Wile E. Coyote.zip","profile":[0,1.399,0.4,0.817,0.39,0.67,0.64,0.76,0.12,0.2],"color":11038780},
-11:{"name":"Captain America","file":"Mobile - Captain America_ The Winter Soldier - Playable Characters - Captain America (Classic Suit).zip","profile":[-0.003,2.094,1.02,1.76,1.78,1.61,1.3,0.69,0.14,0.54],"color":2379144,"gltf":true},
-12:{"name":"The Flash","file":"Mobile - Injustice_ Gods Among Us - Heroes - Flash (Injustice).zip","profile":[-0.001,1.889,0.94,1.62,1.54,1.53,1.51,0.77,0.11,0.49],"color":14889266},
-13:{"name":"Venom","file":"Mobile - Marvel Future Fight - Villains - Venom (Classic).zip","profile":[0.043,2.362,1.17,1.98,1.89,1.82,1.72,0.856,0.18,0.6],"color":3289666},
-14:{"name":"Wolverine","file":"PC _ Computer - X-Men_ The Official Game - Playable Characters - Wolverine (Comic).zip","profile":[-1.121,0.801,-0.11,0.503,0.44,0.32,0.3,1.176,0.14,-0.63],"color":14199337},
-15:{"name":"Deadpool","file":"Xbox 360 - Marvel vs. Capcom 3 - Characters (Marvel) - Deadpool.zip","profile":[0.009,12.849,6,10.97,10.45,10.45,10.43,7.16,0.75,3.2],"color":10295336,"normal":"deadpool_tex01_nm.png"}
+6:{"name":"Bugs Bunny","file":"Mobile - Looney Tunes_ World of Mayhem - Bugs Bunny - Bugs Bunny.zip","profile":[0.001,1.336,0.33,0.735,0.691,0.69,0.684,0.58,0.12,0.17],"color":10067365},
+7:{"name":"Daffy Duck","file":"Mobile - Looney Tunes_ World of Mayhem - Daffy Duck - Daffy Duck.zip","profile":[0,1.118,0.33,0.701,0.661,0.659,0.655,0.66,0.1,0.14],"color":3158073},
+8:{"name":"Marvin the Martian","file":"Mobile - Looney Tunes_ World of Mayhem - Marvin the Martian - Marvin the Martian.zip","profile":[0,0.932,0.19,0.45,0.373,0.382,0.384,0.43,0.08,0.1],"color":5411141},
+9:{"name":"Sylvester","file":"Mobile - Looney Tunes_ World of Mayhem - Sylvester - Sylvester.zip","profile":[0,1.103,0.32,0.777,0.678,0.699,0.676,0.5,0.1,0.14],"color":2434348},
+10:{"name":"Wile E. Coyote","file":"Mobile - Looney Tunes_ World of Mayhem - Wile E. Coyote - Wile E. Coyote.zip","profile":[0,1.399,0.4,0.817,0.772,0.771,0.763,0.76,0.12,0.2],"color":11038780},
+11:{"name":"Captain America","file":"Mobile - Captain America_ The Winter Soldier - Playable Characters - Captain America (Classic Suit).zip","profile":[-0.003,2.094,1.02,1.76,1.7,1.424,1.2,0.69,0.14,0.54],"color":2379144,"gltf":true},
+12:{"name":"The Flash","file":"Mobile - Injustice_ Gods Among Us - Heroes - Flash (Injustice).zip","profile":[-0.001,1.889,0.94,1.62,1.509,1.348,1.235,0.77,0.11,0.49],"color":14889266},
+13:{"name":"Venom","file":"Mobile - Marvel Future Fight - Villains - Venom (Classic).zip","profile":[0.043,2.362,1.17,1.98,1.85,1.688,1.36,0.856,0.18,0.6],"color":3289666},
+14:{"name":"Wolverine","file":"PC _ Computer - X-Men_ The Official Game - Playable Characters - Wolverine (Comic).zip","profile":[-1.121,0.801,-0.11,0.503,0.337,0.199,0.127,1.176,0.14,-0.63],"color":14199337},
+15:{"name":"Deadpool","file":"Xbox 360 - Marvel vs. Capcom 3 - Characters (Marvel) - Deadpool.zip","profile":[0.009,12.849,6,10.97,10.77,10.505,10.366,7.16,0.75,3.2],"color":10295336,"normal":"deadpool_tex01_nm.png"}
 };
 const keys=['hips','torso','head','Leftarm','Leftfore','Lefthand','Leftthigh','Leftshin','Leftfoot','Rightarm','Rightfore','Righthand','Rightthigh','Rightshin','Rightfoot'];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -28,10 +28,10 @@ function newProfile(T,index){
 }
 function newWeights(x,y,z,p,material,object){
  const c=p.custom,out=new Map(),side=x>=0?'Left':'Right',a=Math.abs(x),put=(k,w)=>{if(w>1e-6)out.set(k,(out.get(k)||0)+w);};
- if(c.cartoon&&/head|helmet|ears/i.test(object)||/hair|eye/i.test(material)){put('head',1);return out;}
+ if(/head|helmet|ears/i.test(object)||/hair|eye/i.test(material)){put('head',1);return out;}
  if(c.cartoon&&z< -c.height*.28){put('hips',1);return out;}
  const head=smooth(c.neck-c.height*.035,c.neck+c.height*.055,y)*(1-smooth(c.armX*.95,c.armX*1.45,a));put('head',head);let remain=1-head;
- const arm=smooth(c.armX*.7,c.armX*1.38,a)*smooth(c.hip+c.height*.025,Math.max(c.hip+c.height*.035,c.shoulderY-c.height*.07),y);const aw=remain*arm;remain-=aw;
+ const arm=smooth(c.armX*.7,c.armX*1.38,a)*Math.max(smooth(c.hip+c.height*.01,c.hip+c.height*.13,y),smooth(c.span*.42,c.span*.57,a)*smooth(c.hip-c.height*.12,c.hip+c.height*.015,y));const aw=remain*arm;remain-=aw;
  const elbow=smooth(c.elbowX-c.span*.075,c.elbowX+c.span*.075,a),wrist=smooth(c.handX-c.span*.075,c.handX+c.span*.065,a);put(side+'arm',aw*(1-elbow));put(side+'fore',aw*elbow*(1-wrist));put(side+'hand',aw*elbow*wrist);
  const leg=1-smooth(c.hip-c.height*.055,c.hip+c.height*.055,y),lw=remain*leg;remain-=lw;const knee=1-smooth(c.kneeY-c.height*.045,c.kneeY+c.height*.055,y),ankle=1-smooth(c.bottom+c.height*.045,c.bottom+c.height*.11,y);put(side+'thigh',lw*(1-knee));put(side+'shin',lw*knee*(1-ankle));put(side+'foot',lw*knee*ankle);
  const torso=smooth(c.hip-c.height*.01,c.hip+c.height*.14,y);put('torso',remain*torso);put('hips',remain*(1-torso));return out;
