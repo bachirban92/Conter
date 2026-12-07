@@ -1,4 +1,4 @@
-import {encodeMotion,decodeMotion,sendMotion,MOTION_HZ,MOTION_LABEL,MOTION_TIMEOUT} from './fast-motion.js?v=97.0.1';
+import {encodeMotion,decodeMotion,encodeBotMotion,decodeBotMotion,sendMotion,MOTION_HZ,MOTION_LABEL,MOTION_TIMEOUT} from './fast-motion.js?v=97.0.3';
 // Request the default microphone directly inside a user gesture, with minimal Safari-compatible constraints.
 export function requestRoomMicrophone(){
  try{
@@ -38,10 +38,10 @@ export function createRoomVoice(session,rpc,initialMic=null,movement=null){
  function bindChannel(p,ch){p.channel=ch;ch.onopen=()=>sendState(p);ch.onmessage=e=>{p.talking=e.data==='1';render();};ch.onclose=()=>{p.talking=false;render();};}
  function bindMotion(p,ch){
   if(p.motion&&p.motion!==ch){ch.close();return;}
-  p.motion=ch;ch.binaryType='arraybuffer';ch.onmessage=e=>{if(!active||peers.get(p.id)!==p||!roster.has(p.id))return;const s=decodeMotion(e.data);if(!s)return;try{if(movement?.receive?.(p.id,s)!==false)p.motionAt=performance.now();}catch(err){console.warn('Movement receive',err);}};ch.onclose=()=>{if(p.motion===ch)p.motionAt=0;};
+  p.motion=ch;ch.binaryType='arraybuffer';ch.onmessage=e=>{if(!active||peers.get(p.id)!==p||!roster.has(p.id))return;try{const s=decodeMotion(e.data);if(s){if(movement?.receive?.(p.id,s)!==false)p.motionAt=performance.now();return;}const rows=decodeBotMotion(e.data);if(rows)for(const row of rows)movement?.receiveBot?.(p.id,row.id,row.state);}catch(err){console.warn('Movement receive',err);}};ch.onclose=()=>{if(p.motion===ch)p.motionAt=0;};
  }
  function motionTick(){
-  if(!active)return;if(movement&&!document.hidden){const open=[...peers.values()].filter(p=>p.motion?.readyState==='open');if(open.length){let packet;try{packet=encodeMotion(movement.state());}catch{}for(const p of open)sendMotion(p.motion,packet);}}
+  if(!active)return;if(movement&&!document.hidden){const open=[...peers.values()].filter(p=>p.motion?.readyState==='open');if(open.length){let packet,botPacket;try{packet=encodeMotion(movement.state());botPacket=encodeBotMotion(movement.bots?.());}catch{}for(const p of open){sendMotion(p.motion,packet);if(botPacket)sendMotion(p.motion,botPacket);}}}
   motionTimer=setTimeout(motionTick,1000/MOTION_HZ);
  }
  function motionStats(){const now=performance.now();return {open:[...peers.values()].filter(p=>p.motion?.readyState==='open').length,live:[...peers.values()].filter(p=>p.motionAt&&now-p.motionAt<MOTION_TIMEOUT).length,total:roster.size};}

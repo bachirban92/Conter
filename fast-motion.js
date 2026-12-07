@@ -39,3 +39,14 @@ export function sampleMotion(buffer,now){
  const t=Math.max(0,Math.min(1,(time-a.moveAt)/Math.max(1,b.moveAt-a.moveAt)));
  const meta=t<.5?a:b;return {...meta,p:a.p.map((x,i)=>x+(b.p[i]-x)*t),yaw:a.yaw+angle(a.yaw,b.yaw)*t,speed:a.speed+(b.speed-a.speed)*t};
 }
+
+// Each bot record contains the authenticated room roster ID and the same 40-byte movement payload.
+export function encodeBotMotion(rows){
+ const records=[];for(const row of (rows||[]).slice(0,6)){if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(row.id))continue;const packet=encodeMotion(row.state);if(packet)records.push({id:row.id,packet});}
+ if(!records.length)return null;const buf=new ArrayBuffer(4+records.length*56),u=new Uint8Array(buf);u[0]=2;u[1]=records.length;
+ records.forEach((r,i)=>{const off=4+i*56,hex=r.id.replace(/-/g,'');for(let j=0;j<16;j++)u[off+j]=parseInt(hex.slice(j*2,j*2+2),16);u.set(new Uint8Array(r.packet),off+16);});return buf;
+}
+export function decodeBotMotion(buf){
+ if(!(buf instanceof ArrayBuffer)||buf.byteLength<60)return null;const u=new Uint8Array(buf),n=u[1];if(u[0]!==2||n<1||n>6||buf.byteLength!==4+56*n)return null;const rows=[];
+ for(let i=0;i<n;i++){const off=4+i*56,hex=Array.from(u.slice(off,off+16),x=>x.toString(16).padStart(2,'0')).join(''),id=hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20),state=decodeMotion(buf.slice(off+16,off+56));if(!state)return null;rows.push({id,state});}return rows;
+}
