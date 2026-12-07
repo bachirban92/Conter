@@ -71,7 +71,7 @@ body.mouse-locked #desktopHint{display:none}
 const stage=document.getElementById('stage'),toolbar=document.querySelector('.toolrow');
 const pointerControls='#enter,#jump,#voiceTalk,#joy,#view,#fallback,#spectatorControls button:not(#spectatorKiller)';
 const editable='input,textarea,select,[contenteditable="true"]';
-const nativeMic='#voiceTalk[data-mic-mode="enable"]';
+const nativeMic='#voiceTalk,#micPermissionRetry';
 const inArena=el=>!!el?.closest&&(stage.contains(el)||toolbar.contains(el));
 const stop=e=>{if(e.cancelable)e.preventDefault();};
 const touches=new Map(),recentTouch=new WeakMap();
@@ -135,4 +135,4 @@ document.addEventListener('click',e=>{
 },{capture:true});
 for(const name of ['gesturestart','gesturechange','gestureend'])document.addEventListener(name,e=>{if(!e.target.closest?.(editable))stop(e);},{capture:true,passive:false});
 window.addEventListener('blur',()=>touches.clear());
-})();</script><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script><script type="module">import("./bootstrap-96.7.58.js")</script></body></html>
+})();</script><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script><script type="module">import("./bootstrap-96.7.59.js")</script></body></html>
