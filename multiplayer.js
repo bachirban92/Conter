@@ -1,4 +1,4 @@
-import {createRoomVoice} from './voice-chat.js?v=96.7.54';
+import {createRoomVoice} from './voice-chat.js?v=96.7.57';
 // Conter private multiplayer combat beta. No account or service-role credentials.
 const endpoint="https://yrsdolcrovwdmqqxlldz.supabase.co/rest/v1/rpc/";
 const key="sb_publishable_allhfEBIGUStgz6-oTkjTg_ufF7eHxn";
