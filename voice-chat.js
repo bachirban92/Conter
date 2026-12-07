@@ -4,10 +4,12 @@ export function requestRoomMicrophone(){
   if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(new Error('Microphone API unavailable'),{name:'NotSupportedError'});
   // iOS game playback and capture must share a duplex audio session.
   try{if(navigator.audioSession)navigator.audioSession.type='play-and-record';}catch{}
-  return navigator.mediaDevices.getUserMedia({audio:true,video:false}).then(s=>{
-   for(const t of s.getAudioTracks())t.enabled=false;
-   return s;
-  }).catch(error=>({error}));
+  return new Promise(resolve=>{
+   let done=false;
+   const finish=result=>{if(done){result?.getTracks?.().forEach(t=>t.stop());return;}done=true;clearTimeout(timeout);resolve(result);};
+   const timeout=setTimeout(()=>finish({error:Object.assign(new Error('No browser response to microphone request'),{name:'TimeoutError'})}),20000);
+   try{navigator.mediaDevices.getUserMedia({audio:true,video:false}).then(s=>{for(const t of s.getAudioTracks())t.enabled=false;finish(s);},error=>finish({error}));}catch(error){finish({error});}
+  });
  }catch(error){return Promise.resolve({error});}
 }
 // Room-wide WebRTC voice. Only signaling is sent to the backend; no audio is uploaded.
@@ -16,14 +18,15 @@ export function createRoomVoice(session,rpc,initialMic=null){
  if(!button||!status||!window.RTCPeerConnection||!navigator.mediaDevices?.getUserMedia){if(initialMic)Promise.resolve(initialMic).then(s=>s?.getTracks?.().forEach(t=>t.stop()));if(status){status.hidden=false;status.textContent='Voice unavailable in this browser · use HTTPS and allow microphone access';}return null;}
  const peers=new Map(),roster=new Map(),out=[],retry=new Map();
  const cfg={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
- let active=true,timer=null,track=null,stream=null,request=null,held=null,micError='',networkError='',audioBlocked=false,attachFailures=0;
+ let active=true,timer=null,track=null,stream=null,request=null,held=null,micError='',networkError='',audioBlocked=false,attachFailures=0,lastEnable=-Infinity;
  const creds={p_room:session.room,p_id:session.id,p_secret:session.secret};
+ const backup=document.createElement('button');backup.id='micPermissionRetry';backup.type='button';backup.textContent='Enable microphone';backup.className='icon';backup.hidden=true;document.getElementById('netPanel')?.append(backup);
  button.hidden=false;status.hidden=false;document.body.classList.add('voice-room');
  function render(){
   if(!active)return;
   const connected=[...peers.values()].filter(p=>p.pc.connectionState==='connected').length;
   const speakers=[...peers.values()].filter(p=>p.talking).map(p=>roster.get(p.id)||'Player');
-  const ready=track?.readyState==='live';button.dataset.micMode=ready?'talk':'enable';const label=held!==null?(track?.enabled?'TALKING…':'MIC CONNECTING…'):ready?'HOLD TO TALK':request?'ALLOW MIC…':'ENABLE MIC';if(button.textContent!==label)button.textContent=label;
+  const ready=track?.readyState==='live';button.dataset.micMode=ready?'talk':'enable';backup.hidden=ready;backup.textContent=request?'Requesting microphone…':'Enable microphone';const label=held!==null?(track?.enabled?'TALKING…':'MIC CONNECTING…'):ready?'HOLD TO TALK':request?'ALLOW MIC…':'ENABLE MIC';if(button.textContent!==label)button.textContent=label;
   button.classList.toggle('talking',!!track?.enabled);button.setAttribute('aria-pressed',String(!!track?.enabled));
   const msg=micError||(!track&&request?'Approve the microphone prompt in Safari.':'')||(!track?'Tap ENABLE MIC to request access.':'')||(track.muted?'Microphone interrupted · check other apps': '')||(attachFailures?'Voice connection incomplete · reconnecting…':'')||networkError||(audioBlocked?'Tap TALK to enable audio':speakers.length?speakers.join(', ')+' speaking':connected?'VOICE · '+connected+' connected':roster.size?'VOICE · connecting…':'VOICE · waiting for players');
   if(status.textContent!==msg)status.textContent=msg;
@@ -70,7 +73,7 @@ export function createRoomVoice(session,rpc,initialMic=null){
  function micFailure(e){
   const name=e?.name||'Error',detail=String(e?.message||'').slice(0,110);
   console.warn('CONTER microphone request failed',name,detail);
-  const help=name==='NotAllowedError'||name==='SecurityError'?'Allow microphone in Safari website settings, then tap ENABLE MIC.':name==='NotFoundError'?'No microphone found.':name==='NotReadableError'||name==='AbortError'?'Microphone unavailable. Close other audio apps, then retry.':name==='NotSupportedError'?'Open the HTTPS game in Safari or Chrome.':'Tap ENABLE MIC to retry.';
+  const help=name==='NotAllowedError'||name==='SecurityError'?'Allow microphone in Safari website settings, then tap ENABLE MIC.':name==='NotFoundError'?'No microphone found.':name==='NotReadableError'||name==='AbortError'?'Microphone unavailable. Close other audio apps, then retry.':name==='NotSupportedError'?'Open the HTTPS game in Safari or Chrome.':name==='TimeoutError'?'No response from Safari. Check website microphone permission, then tap ENABLE MIC again.':'Tap ENABLE MIC to retry.';
   return help+' ('+name+(detail?': '+detail:'')+')';
  }
  async function prepare(source=null){
@@ -98,15 +101,29 @@ export function createRoomVoice(session,rpc,initialMic=null){
   if(!active)return;if(track)track.enabled=held!==null&&!document.hidden;sendAll();
  }
  function stop(id=null){if(id!==null&&held!==id)return;held=null;if(track)track.enabled=false;sendAll();}
- function down(e){if(e.button>0||track?.readyState!=='live')return;e.preventDefault();try{button.setPointerCapture?.(e.pointerId);}catch{}start(e.pointerId);}
- function enable(e){if(track?.readyState==='live')return;unlock();prepare();}
+ function down(e){if(e.button>0||track?.readyState!=='live')return;if(e.pointerType==='touch')return;e.preventDefault();try{button.setPointerCapture?.(e.pointerId);}catch{}start(e.pointerId);}
+ function enable(e){
+  if(!active||track?.readyState==='live')return;
+  const now=performance.now();if(now-lastEnable<350)return;lastEnable=now;
+  // Immediate, visible response before calling the browser API in this gesture.
+  micError='';status.textContent='Requesting microphone permission…';unlock();prepare();
+ }
+ function touchDown(e){
+  if(track?.readyState!=='live')return;
+  const t=e.changedTouches[0];if(!t)return;e.preventDefault();start('touch-'+t.identifier);
+ }
+ function touchUp(e){
+  if(track?.readyState!=='live'){if(e.type==='touchend'){e.preventDefault();enable(e);}return;}
+  for(const t of e.changedTouches)stop('touch-'+t.identifier);
+ }
+ function pointerEnable(e){if(e.pointerType!=='touch'&&e.button===0)enable(e);}
  function up(e){stop(e.pointerId);}
  function keydown(e){if(e.key.toLowerCase()!=='t'||e.repeat||/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName||'')||document.querySelector('dialog[open]')||document.getElementById('netPanel')?.hidden===false)return;e.preventDefault();if(track?.readyState==='live')start('keyboard');else{unlock();prepare();}}
  function keyup(e){if(e.key.toLowerCase()==='t')stop('keyboard');}
  function blur(){stop();}
  function visibility(){if(document.hidden)stop();}
- button.addEventListener('click',enable);button.addEventListener('pointerdown',down);for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,up);
+ button.addEventListener('click',enable);button.addEventListener('pointerup',pointerEnable);button.addEventListener('touchstart',touchDown,{passive:false});button.addEventListener('touchend',touchUp,{passive:false});button.addEventListener('touchcancel',touchUp,{passive:false});backup.addEventListener('click',enable);button.addEventListener('pointerdown',down);for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,up);
  window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',blur);document.addEventListener('visibilitychange',visibility);document.addEventListener('pointerdown',unlock);
- function close(){if(!active)return;stop();active=false;clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());for(const id of [...peers.keys()])remove(id);out.length=0;button.removeEventListener('click',enable);button.removeEventListener('pointerdown',down);for(const event of ['pointerup','pointercancel','lostpointercapture'])button.removeEventListener(event,up);window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',visibility);document.removeEventListener('pointerdown',unlock);button.hidden=true;status.hidden=true;delete button.dataset.micMode;try{if(navigator.audioSession)navigator.audioSession.type='auto';}catch{}button.classList.remove('talking');document.body.classList.remove('voice-room');}
+ function close(){if(!active)return;stop();active=false;clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());for(const id of [...peers.keys()])remove(id);out.length=0;button.removeEventListener('click',enable);button.removeEventListener('pointerup',pointerEnable);button.removeEventListener('touchstart',touchDown);button.removeEventListener('touchend',touchUp);button.removeEventListener('touchcancel',touchUp);backup.remove();button.removeEventListener('pointerdown',down);for(const event of ['pointerup','pointercancel','lostpointercapture'])button.removeEventListener(event,up);window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',visibility);document.removeEventListener('pointerdown',unlock);button.hidden=true;status.hidden=true;delete button.dataset.micMode;try{if(navigator.audioSession)navigator.audioSession.type='auto';}catch{}button.classList.remove('talking');document.body.classList.remove('voice-room');}
  render();if(initialMic)prepare(initialMic);timer=setTimeout(poll,100);return {update,close,stop};
 }
