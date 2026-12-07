@@ -1,3 +1,4 @@
+import {requestRoomMicrophone} from './voice-chat.js?v=96.7.57';
 import {selectMap} from './map-registry.js?v=96.7.14';
 import {createControlRound,stepControlRound,insideControlSite} from './control-mode.js?v=96.7.5';
 import {createPerformanceMonitor} from './performance-monitor.js?v=96.5';
@@ -1544,9 +1545,9 @@ async function netJoin(code){
  if(!mapConfig.online){netStatus('Online rooms are not yet enabled for this map.');return;}
  if(!worldReady){netStatus('Wait until the arena finishes loading.');return;}
  if(netBusy||netRoom)return;if(vanDriving){vanInteract();if(vanDriving){netStatus('Exit the vehicle before joining.');return;}}vanReset();netBusy=true;$('netCreate').disabled=$('netJoin').disabled=true;
- const initialMic=navigator.mediaDevices?.getUserMedia&&window.RTCPeerConnection?navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(s=>{for(const t of s.getAudioTracks())t.enabled=false;return s;}).catch(error=>({error})):null;let micHandedOff=false;
+ const initialMic=navigator.mediaDevices?.getUserMedia&&window.RTCPeerConnection?requestRoomMicrophone():null;let micHandedOff=false;
  try{
-  netStatus('Connecting to room…');netModule||=await import('./multiplayer.js?v=96.7.54');
+  netStatus('Connecting to room…');netModule||=await import('./multiplayer.js?v=96.7.57');
   netSession||=netModule.createSession(netAccept,msg=>{netStatus(msg);if(msg.startsWith('Disconnected'))netExitLocal();},onlineBotRoster,onlineBotSteps);
   const value=code?netModule.roomCode(code):null;if(code&&!value)throw Error('Paste a valid invite link or room code.');
   if(value&&code){let inviteMap;try{inviteMap=new URL(code).searchParams.get('map')}catch{}if(inviteMap&&inviteMap!=='assault')throw Error('This map has been retired. Create a new Assault room.');}
