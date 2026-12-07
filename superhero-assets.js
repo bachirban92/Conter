@@ -1,7 +1,7 @@
 // CONTER superhero roster. Original lightweight fan-style geometry, animated using the existing humanoid clips.
 // Uploaded character models are loaded on demand; the hidden rig supplies shared animation.
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {IMPORTED_HEROES,loadImportedHero,spawnImportedHero,poseImportedHero} from './imported-heroes.js?v=96.7.51';
+import {IMPORTED_HEROES,loadImportedHero,spawnImportedHero,poseImportedHero} from './imported-heroes.js?v=96.7.55';
 export const HEROES=[
  {name:'Spider-Man',primary:0xb91f2b,secondary:0x183b78,accent:0x17202b,kind:'spider',bulk:1},
  , // Retired hero ID; preserve Hulk's imported asset and network ID.
@@ -23,9 +23,10 @@ const key=n=>n.replace(/^mixamorig[:_]?/i,'').replace(/_\d+$/,'');
 function rigBones(root){const m=new Map();root.traverse(o=>{if(o.isBone&&!m.has(key(o.name)))m.set(key(o.name),o);});return m;}
 const required=['Hips','Neck','Head','HeadTop_End','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot'];
 export async function createHeroAssets(T,onReady=()=>{},selected=0){
- const imported=new Map(),pending=new Map();let lanes=[Promise.resolve(),Promise.resolve()],nextLane=0;
- function loadOne(id){if(imported.has(id))return Promise.resolve(imported.get(id));if(pending.has(id))return pending.get(id);if(!IMPORTED_HEROES[id])return Promise.resolve(null);const lane=nextLane++%lanes.length;const job=lanes[lane].then(()=>loadImportedHero(T,id)).then(model=>{if(model)imported.set(id,model);return model;}).catch(e=>{console.warn('Uploaded character unavailable: '+IMPORTED_HEROES[id].name,e);return null;});lanes[lane]=job.then(()=>{});pending.set(id,job);return job;}
- const importJobs=[...new Set([0,2])].map(loadOne);if(selected!==0&&selected!==2)loadOne(selected);
+ const imported=new Map(),pending=new Map(),failedAt=new Map();let lanes=[Promise.resolve(),Promise.resolve()],nextLane=0;
+ function loadOne(id){if(imported.has(id))return Promise.resolve(imported.get(id));if(pending.has(id))return pending.get(id);if(!IMPORTED_HEROES[id]||(failedAt.has(id)&&Date.now()-failedAt.get(id)<15000))return Promise.resolve(null);const lane=nextLane++%lanes.length;const job=lanes[lane].then(()=>loadImportedHero(T,id)).then(model=>{if(model){imported.set(id,model);failedAt.delete(id);}else failedAt.set(id,Date.now());return model;}).catch(e=>{console.warn('Uploaded character unavailable: '+IMPORTED_HEROES[id].name,e);failedAt.set(id,Date.now());return null;}).finally(()=>pending.delete(id));lanes[lane]=job.then(()=>{});pending.set(id,job);return job;}
+ // Start the selected model while the rig loads; never wait for optional model downloads.
+ if(IMPORTED_HEROES[selected])loadOne(selected);
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.73,metalness:.08,side:T.DoubleSide});
  material.userData.conterSharedCharacter=true;
  const templates=new Map(),sphere=new T.SphereGeometry(1,20,14),axisY=new T.Vector3(0,1,0),one=new T.Vector3(1,1,1);
@@ -112,14 +113,15 @@ export async function createHeroAssets(T,onReady=()=>{},selected=0){
   const result={head:head.finish(),torso:torso.finish(),hips:hips.finish(),neck:neck.finish(),arm:arm.finish(),fore:fore.finish(),hand:hand.finish(),thigh:thigh.finish(),shin:shin.finish(),foot:foot.finish()};templates.set(i,result);return result;
  }
  function createMesh(g){const m=new T.Mesh(g,material);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;return m;}
- await Promise.all(importJobs);if(imported.size)source+=' + '+imported.size+' uploaded textured heroes';
+ // The arena can start even if a model or texture is slow. Spawn upgrades in place.
+ if(imported.size)source+=' + '+imported.size+' uploaded textured heroes';
  function spawn(team,index=0){
   index=Number.isInteger(index)&&HEROES[index]?index:0;const actor=new T.Group(),visual=new T.Group(),parts={},importedModel=imported.has(index)?spawnImportedHero(T,imported.get(index)):null,template=importedModel?null:makeTemplate(index);actor.add(visual);if(importedModel)visual.add(importedModel.root);
   if(!importedModel){for(const name of ['head','torso','hips','neck']){parts[name]=createMesh(template[name]);visual.add(parts[name]);}
   for(const side of ['Left','Right'])for(const name of ['arm','fore','hand','thigh','shin','foot']){parts[side+name]=createMesh(template[name]);visual.add(parts[side+name]);}}
   let model=null,mixer=null,joints=null,rest=null,headRest=null;
   if(rig){model=rig.clone(true);model.scale.multiplyScalar(scale);model.position.y-=minY*scale;model.rotation.y+=Math.PI;actor.add(model);actor.updateMatrixWorld(true);joints=rigBones(model);const hips=joints.get('Hips').getWorldPosition(new T.Vector3());model.position.x-=hips.x;const f=joints.get('LeftFoot').getWorldPosition(new T.Vector3()).add(joints.get('RightFoot').getWorldPosition(new T.Vector3())).multiplyScalar(.5);model.position.z-=f.z;actor.updateMatrixWorld(true);headRest=joints.get('Head').getWorldQuaternion(new T.Quaternion()).invert();rest=[...joints.values()].map(b=>[b,b.position.clone(),b.quaternion.clone(),b.scale.clone()]);mixer=new T.AnimationMixer(model);}
-  actor.userData.character={model,mixer,joints,rest,headRest,visual,parts,importedModel,index,team,name:'',action:null,clock:0,points:Object.fromEntries(required.map(n=>[n,new T.Vector3()])),inv:new T.Matrix4(),headQ:new T.Quaternion(),actorQ:new T.Quaternion()};actor.userData.heroIndex=index;pose(actor,0,0,'portrait',0);const v=actor.userData.character;if(!importedModel&&IMPORTED_HEROES[index]){v.loading=true;loadOne(index).then(asset=>{if(v.disposed)return;v.loading=false;if(asset){v.importedModel=spawnImportedHero(T,asset);v.visual.clear();v.visual.add(v.importedModel.root);v.parts={};pose(actor,0,0,'portrait',0);}else v.loadFailed=true;onReady(index,!!asset);});}return actor;
+  actor.userData.character={model,mixer,joints,rest,headRest,visual,parts,importedModel,index,team,name:'',action:null,clock:0,points:Object.fromEntries(required.map(n=>[n,new T.Vector3()])),inv:new T.Matrix4(),headQ:new T.Quaternion(),actorQ:new T.Quaternion()};actor.userData.heroIndex=index;pose(actor,0,0,'portrait',0);const v=actor.userData.character;if(!importedModel&&IMPORTED_HEROES[index]){v.loading=true;loadOne(index).then(asset=>{if(v.disposed)return;v.loading=false;if(asset){v.importedModel=spawnImportedHero(T,asset);v.visual.clear();v.visual.add(v.importedModel.root);v.parts={};pose(actor,0,v.lastSpeed||0,v.lastState||'auto',v.lastNow||0);}else v.loadFailed=true;onReady(index,!!asset);}).catch(e=>{v.loading=false;v.loadFailed=true;console.warn('Character visual upgrade failed',e);});}return actor;
  }
  function setTeam(actor,team){actor.userData.character.team=team;} // Team markers are independent of the selected character.
  function fallback(v,speed,state,dead){const p=v.points,phase=v.clock*(speed>2.8?10:6),walk=Math.min(1,speed/2),duck=state==='duck'?.28:0,bob=Math.abs(Math.sin(phase))*.035*walk;
@@ -133,7 +135,7 @@ export async function createHeroAssets(T,onReady=()=>{},selected=0){
   for(const side of ['Left','Right']){segment(o[side+'arm'],p[side+'Arm'],p[side+'ForeArm']);segment(o[side+'fore'],p[side+'ForeArm'],p[side+'Hand']);o[side+'hand'].position.copy(p[side+'Hand']);o[side+'hand'].quaternion.copy(o[side+'fore'].quaternion);segment(o[side+'thigh'],p[side+'UpLeg'],p[side+'Leg']);segment(o[side+'shin'],p[side+'Leg'],p[side+'Foot']);o[side+'foot'].position.copy(p[side+'Foot']);o[side+'foot'].quaternion.copy(o.hips.quaternion);}
  }
  function pose(actor,dt,speed,state,now){
-  const u=actor.userData,v=u.character,dead=u.fallAt!=null;v.clock+=Math.max(0,dt);
+  const u=actor.userData,v=u.character,dead=u.fallAt!=null;v.lastSpeed=speed;v.lastState=state;v.lastNow=now;v.clock+=Math.max(0,dt);
   if(v.mixer){
    if(state==='portrait'){v.mixer.stopAllAction();v.name='portrait';v.action=null;for(const [b,p,q,s] of v.rest){b.position.copy(p);b.quaternion.copy(q);b.scale.copy(s);}}
    else{const reload=!dead&&u.reloadAt!=null&&now-u.reloadAt>=0&&now-u.reloadAt<(u.reloadDuration||1),fire=!dead&&u.kickAt!=null&&now-u.kickAt>=0&&now-u.kickAt<.12;const moving=speed>(v.moving?.10:.20),running=speed>(v.running?2.55:2.95);v.moving=moving;v.running=running;const name=dead?'death':reload?'reload':state==='jump'?'jump_loop':state==='duck'?(moving?'aim_crouch_walk':'aim_crouch_idle'):moving?(running?'aim_run':'aim_walk'):fire?'shoot':u.gun?'aim_idle':'idle';const clip=clipMap.get(name)||clipMap.get('aim_idle');if(v.name!==clip.name){const next=v.mixer.clipAction(clip);next.reset();next.enabled=true;next.setEffectiveWeight(1);const once=['death','reload','shoot'].includes(name);next.setLoop(once?T.LoopOnce:T.LoopRepeat,once?1:Infinity);next.clampWhenFinished=once;next.play();if(v.action&&v.action!==next)v.action.crossFadeTo(next,.12,false);v.action=next;v.name=clip.name;}v.action.setEffectiveTimeScale(reload?clip.duration/Math.max(.15,u.reloadDuration||1):name==='aim_walk'?Math.max(.65,Math.min(1.6,speed/1.6)):name==='aim_run'?Math.max(.7,Math.min(1.5,speed/3.5)):1);v.mixer.update(Math.max(0,dt));}
