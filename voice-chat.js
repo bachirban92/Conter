@@ -1,7 +1,7 @@
 // Room-wide WebRTC voice. Only signaling is sent to the backend; no audio is uploaded.
-export function createRoomVoice(session,rpc){
+export function createRoomVoice(session,rpc,initialMic=null){
  const button=document.getElementById('voiceTalk'),status=document.getElementById('voiceStatus');
- if(!button||!status||!window.RTCPeerConnection||!navigator.mediaDevices?.getUserMedia)return null;
+ if(!button||!status||!window.RTCPeerConnection||!navigator.mediaDevices?.getUserMedia){if(initialMic)Promise.resolve(initialMic).then(s=>s?.getTracks?.().forEach(t=>t.stop()));if(status){status.hidden=false;status.textContent='Voice unavailable in this browser · use HTTPS and allow microphone access';}return null;}
  const peers=new Map(),roster=new Map(),out=[],retry=new Map();
  const cfg={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
  let active=true,timer=null,track=null,stream=null,request=null,held=null,micError='',networkError='',audioBlocked=false;
@@ -11,9 +11,9 @@ export function createRoomVoice(session,rpc){
   if(!active)return;
   const connected=[...peers.values()].filter(p=>p.pc.connectionState==='connected').length;
   const speakers=[...peers.values()].filter(p=>p.talking).map(p=>roster.get(p.id)||'Player');
-  button.textContent=held!==null?(track?.enabled?'TALKING…':'MIC CONNECTING…'):'HOLD TO TALK';
+  button.textContent=held!==null?(track?.enabled?'TALKING…':'MIC CONNECTING…'):track?'HOLD TO TALK':'ENABLE MIC';
   button.classList.toggle('talking',!!track?.enabled);button.setAttribute('aria-pressed',String(!!track?.enabled));
-  const msg=micError||networkError||(audioBlocked?'Tap TALK to enable audio':speakers.length?speakers.join(', ')+' speaking':connected?'VOICE · '+connected+' connected':roster.size?'VOICE · connecting…':'VOICE · waiting for players');
+  const msg=micError||(!track&&request?'Waiting for microphone permission…':'')||networkError||(audioBlocked?'Tap TALK to enable audio':speakers.length?speakers.join(', ')+' speaking':connected?'VOICE · '+connected+' connected':roster.size?'VOICE · connecting…':'VOICE · waiting for players');
   if(status.textContent!==msg)status.textContent=msg;
  }
  function signal(id,data){if(active&&roster.has(id)&&out.length<200)out.push({to:id,data});}
@@ -55,25 +55,40 @@ export function createRoomVoice(session,rpc){
  }
  async function poll(){if(!active)return;const batch=out.splice(0,20);try{const messages=await rpc('conter_voice_v1',{...creds,p_out:batch},AbortSignal.timeout?.(5000));if(!active)return;networkError='';for(const msg of Array.isArray(messages)?messages:[])await receive(msg);}catch(e){if(!active)return;networkError='VOICE · reconnecting';if(out.length<160)out.unshift(...batch);}finally{if(active){render();timer=setTimeout(poll,roster.size?300:1000);}}}
  function unlock(){for(const p of peers.values())playAudio(p);}
+ function micFailure(e){return e?.name==='NotAllowedError'||e?.name==='SecurityError'?'Mic blocked · allow in browser site settings, then tap ENABLE MIC':e?.name==='NotFoundError'?'No microphone found · connect one and retry':e?.name==='NotReadableError'?'Microphone busy · close other apps and retry':'Could not open microphone · tap ENABLE MIC to retry';}
+ async function prepare(source=null){
+  if(!active)return false;
+  if(track?.readyState==='live')return true;
+  if(!request){
+   micError='';
+   const acquire=source||navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+   request=Promise.resolve(acquire).then(async s=>{
+    if(s?.error)throw s.error;
+    const t=s.getAudioTracks()[0];
+    if(!t){s.getTracks().forEach(x=>x.stop());throw Error('No microphone');}
+    t.enabled=false;if(!active){s.getTracks().forEach(x=>x.stop());return false;}
+    stream=s;track=t;t.onended=()=>{if(track===t){held=null;track=null;micError='Microphone disconnected · tap ENABLE MIC';sendAll();}};
+    await Promise.allSettled([...peers.values()].map(p=>p.sender.replaceTrack(t)));return true;
+   }).catch(e=>{if(active){held=null;micError=micFailure(e);}return false;}).finally(()=>{request=null;render();});
+   render();
+  }
+  return request;
+ }
  async function start(id){
-  if(!active||held!==null||document.hidden)return;held=id;micError='';unlock();render();
-  try{
-   if(!track||track.readyState!=='live'){
-    if(!request)request=navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(s=>{const t=s.getAudioTracks()[0];if(!t){s.getTracks().forEach(x=>x.stop());throw Error('No microphone');}t.enabled=false;if(!active){s.getTracks().forEach(x=>x.stop());return;}stream=s;track=t;t.onended=()=>{if(track===t){held=null;track=null;sendAll();}};return Promise.allSettled([...peers.values()].map(p=>p.sender.replaceTrack(t)));}).finally(()=>{request=null;});
-    await request;
-   }
-   if(!active)return;if(track)track.enabled=held!==null&&!document.hidden;sendAll();
-  }catch(e){if(!active)return;held=null;micError='Microphone permission required';render();}
+  if(!active||held!==null||document.hidden)return;
+  held=id;micError='';unlock();render();
+  if(!await prepare())return;
+  if(!active)return;if(track)track.enabled=held!==null&&!document.hidden;sendAll();
  }
  function stop(id=null){if(id!==null&&held!==id)return;held=null;if(track)track.enabled=false;sendAll();}
  function down(e){if(e.button>0)return;e.preventDefault();button.setPointerCapture?.(e.pointerId);start(e.pointerId);}
  function up(e){stop(e.pointerId);}
- function keydown(e){if(e.key.toLowerCase()!=='t'||e.repeat||/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName||'')||document.querySelector('dialog[open]'))return;e.preventDefault();start('keyboard');}
+ function keydown(e){if(e.key.toLowerCase()!=='t'||e.repeat||/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName||'')||document.querySelector('dialog[open]')||document.getElementById('netPanel')?.hidden===false)return;e.preventDefault();start('keyboard');}
  function keyup(e){if(e.key.toLowerCase()==='t')stop('keyboard');}
  function blur(){stop();}
  function visibility(){if(document.hidden)stop();}
  button.addEventListener('pointerdown',down);for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,up);
  window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',blur);document.addEventListener('visibilitychange',visibility);document.addEventListener('pointerdown',unlock);
  function close(){if(!active)return;stop();active=false;clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());for(const id of [...peers.keys()])remove(id);out.length=0;button.removeEventListener('pointerdown',down);for(const event of ['pointerup','pointercancel','lostpointercapture'])button.removeEventListener(event,up);window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',visibility);document.removeEventListener('pointerdown',unlock);button.hidden=true;status.hidden=true;button.classList.remove('talking');document.body.classList.remove('voice-room');}
- render();timer=setTimeout(poll,100);return {update,close,stop};
+ render();if(initialMic)prepare(initialMic);timer=setTimeout(poll,100);return {update,close,stop};
 }
