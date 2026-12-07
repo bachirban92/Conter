@@ -1,4 +1,4 @@
-import {encodeMotion,decodeMotion,encodeBotMotion,decodeBotMotion,sendMotion,MOTION_HZ,MOTION_LABEL,MOTION_TIMEOUT} from './fast-motion.js?v=97.0.3';
+import {encodeMotion,decodeMotion,encodeBotMotion,decodeBotMotion,sendMotion,MOTION_HZ,MOTION_LABEL,MOTION_TIMEOUT} from './fast-motion.js?v=97.0.4';
 // Request the default microphone directly inside a user gesture, with minimal Safari-compatible constraints.
 export function requestRoomMicrophone(){
  try{
@@ -40,9 +40,10 @@ export function createRoomVoice(session,rpc,initialMic=null,movement=null){
   if(p.motion&&p.motion!==ch){ch.close();return;}
   p.motion=ch;ch.binaryType='arraybuffer';ch.onmessage=e=>{if(!active||peers.get(p.id)!==p||!roster.has(p.id))return;try{const s=decodeMotion(e.data);if(s){if(movement?.receive?.(p.id,s)!==false)p.motionAt=performance.now();return;}const rows=decodeBotMotion(e.data);if(rows)for(const row of rows)movement?.receiveBot?.(p.id,row.id,row.state);}catch(err){console.warn('Movement receive',err);}};ch.onclose=()=>{if(p.motion===ch)p.motionAt=0;};
  }
- function motionTick(){
+ function broadcastMotion(){
   if(!active)return;if(movement&&!document.hidden){const open=[...peers.values()].filter(p=>p.motion?.readyState==='open');if(open.length){let packet,botPacket;try{packet=encodeMotion(movement.state());botPacket=encodeBotMotion(movement.bots?.());}catch{}for(const p of open){sendMotion(p.motion,packet);if(botPacket)sendMotion(p.motion,botPacket);}}}
-  motionTimer=setTimeout(motionTick,1000/MOTION_HZ);
+  }
+ function motionTick(){if(!active)return;broadcastMotion();motionTimer=setTimeout(motionTick,1000/MOTION_HZ);
  }
  function motionStats(){const now=performance.now();return {open:[...peers.values()].filter(p=>p.motion?.readyState==='open').length,live:[...peers.values()].filter(p=>p.motionAt&&now-p.motionAt<MOTION_TIMEOUT).length,total:roster.size};}
  function playAudio(p){if(!p.audio.srcObject)return;const play=p.audio.play();if(play)play.then(()=>{audioBlocked=false;render();}).catch(()=>{audioBlocked=true;render();});}
@@ -135,5 +136,5 @@ export function createRoomVoice(session,rpc,initialMic=null,movement=null){
  button.addEventListener('click',enable);button.addEventListener('pointerup',pointerEnable);button.addEventListener('touchstart',touchDown,{passive:false});button.addEventListener('touchend',touchUp,{passive:false});button.addEventListener('touchcancel',touchUp,{passive:false});backup.addEventListener('click',enable);button.addEventListener('pointerdown',down);for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,up);
  window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',blur);document.addEventListener('visibilitychange',visibility);document.addEventListener('pointerdown',unlock);
  function close(){if(!active)return;stop();active=false;clearTimeout(timer);clearTimeout(motionTimer);stream?.getTracks().forEach(t=>t.stop());for(const id of [...peers.keys()])remove(id);out.length=0;button.removeEventListener('click',enable);button.removeEventListener('pointerup',pointerEnable);button.removeEventListener('touchstart',touchDown);button.removeEventListener('touchend',touchUp);button.removeEventListener('touchcancel',touchUp);backup.remove();button.removeEventListener('pointerdown',down);for(const event of ['pointerup','pointercancel','lostpointercapture'])button.removeEventListener(event,up);window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',visibility);document.removeEventListener('pointerdown',unlock);button.hidden=true;status.hidden=true;delete button.dataset.micMode;try{if(navigator.audioSession)navigator.audioSession.type='auto';}catch{}button.classList.remove('talking');document.body.classList.remove('voice-room');}
- render();if(initialMic)prepare(initialMic);timer=setTimeout(poll,100);if(movement)motionTimer=setTimeout(motionTick,1000/MOTION_HZ);return {update,close,stop,motionStats};
+ render();if(initialMic)prepare(initialMic);timer=setTimeout(poll,100);if(movement)motionTimer=setTimeout(motionTick,1000/MOTION_HZ);return {update,close,stop,motionStats,motionNow:broadcastMotion};
 }

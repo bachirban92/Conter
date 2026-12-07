@@ -1,4 +1,4 @@
-import {createRoomVoice} from './voice-chat.js?v=97.0.3';
+import {createRoomVoice} from './voice-chat.js?v=97.0.4';
 // Conter private multiplayer combat beta. No account or service-role credentials.
 const endpoint="https://yrsdolcrovwdmqqxlldz.supabase.co/rest/v1/rpc/";
 const key="sb_publishable_allhfEBIGUStgz6-oTkjTg_ufF7eHxn";
@@ -44,5 +44,5 @@ export function createSession(onState,onStatus,onBots=()=>{},getBotSteps=()=>[],
   botTimer=setTimeout(botTick,300);timer=setTimeout(tick,150);return joined;
  }
  function setBots(config){if(!session)return Promise.reject(Error('Join a room first'));if(botWait)return Promise.reject(Error('Bot update pending'));botConfig=config;return new Promise((resolve,reject)=>{botWait={resolve,reject};});}
- return {join,leave,setBots,flush:()=>kick?.(),stopVoice:()=>voice?.stop(),get room(){return session?.room||null;}};
+ return {join,leave,setBots,flush:()=>{voice?.motionNow?.();kick?.();},visualNow:()=>voice?.motionNow?.(),stopVoice:()=>voice?.stop(),get room(){return session?.room||null;}};
 }
