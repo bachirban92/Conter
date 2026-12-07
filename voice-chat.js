@@ -1,3 +1,4 @@
+import {encodeMotion,decodeMotion,sendMotion,MOTION_HZ,MOTION_LABEL,MOTION_TIMEOUT} from './fast-motion.js?v=97.0.1';
 // Request the default microphone directly inside a user gesture, with minimal Safari-compatible constraints.
 export function requestRoomMicrophone(){
  try{
@@ -13,12 +14,12 @@ export function requestRoomMicrophone(){
  }catch(error){return Promise.resolve({error});}
 }
 // Room-wide WebRTC voice. Only signaling is sent to the backend; no audio is uploaded.
-export function createRoomVoice(session,rpc,initialMic=null){
+export function createRoomVoice(session,rpc,initialMic=null,movement=null){
  const button=document.getElementById('voiceTalk'),status=document.getElementById('voiceStatus');
- if(!button||!status||!window.RTCPeerConnection||!navigator.mediaDevices?.getUserMedia){if(initialMic)Promise.resolve(initialMic).then(s=>s?.getTracks?.().forEach(t=>t.stop()));if(status){status.hidden=false;status.textContent='Voice unavailable in this browser · use HTTPS and allow microphone access';}return null;}
- const peers=new Map(),roster=new Map(),out=[],retry=new Map();
+ if(!button||!status||!window.RTCPeerConnection){if(initialMic)Promise.resolve(initialMic).then(s=>s?.getTracks?.().forEach(t=>t.stop()));if(status){status.hidden=false;status.textContent='Voice unavailable in this browser · use HTTPS and allow microphone access';}return null;}
+ const peers=new Map(),roster=new Map(),fastRoster=new Set(),out=[],retry=new Map();
  const cfg={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
- let active=true,timer=null,track=null,stream=null,request=null,held=null,micError='',networkError='',audioBlocked=false,attachFailures=0,lastEnable=-Infinity;
+ let active=true,timer=null,motionTimer=null,track=null,stream=null,request=null,held=null,micError='',networkError='',audioBlocked=false,attachFailures=0,lastEnable=-Infinity;
  const creds={p_room:session.room,p_id:session.id,p_secret:session.secret};
  const backup=document.createElement('button');backup.id='micPermissionRetry';backup.type='button';backup.textContent='Enable microphone';backup.className='icon';backup.hidden=true;document.getElementById('netPanel')?.append(backup);
  button.hidden=false;status.hidden=false;document.body.classList.add('voice-room');
@@ -35,8 +36,17 @@ export function createRoomVoice(session,rpc,initialMic=null){
  function sendState(p){if(p.channel?.readyState==='open')try{p.channel.send(track?.enabled?'1':'0');}catch{}}
  function sendAll(){for(const p of peers.values())sendState(p);render();}
  function bindChannel(p,ch){p.channel=ch;ch.onopen=()=>sendState(p);ch.onmessage=e=>{p.talking=e.data==='1';render();};ch.onclose=()=>{p.talking=false;render();};}
+ function bindMotion(p,ch){
+  if(p.motion&&p.motion!==ch){ch.close();return;}
+  p.motion=ch;ch.binaryType='arraybuffer';ch.onmessage=e=>{if(!active||peers.get(p.id)!==p||!roster.has(p.id))return;const s=decodeMotion(e.data);if(!s)return;try{if(movement?.receive?.(p.id,s)!==false)p.motionAt=performance.now();}catch(err){console.warn('Movement receive',err);}};ch.onclose=()=>{if(p.motion===ch)p.motionAt=0;};
+ }
+ function motionTick(){
+  if(!active)return;if(movement&&!document.hidden){const open=[...peers.values()].filter(p=>p.motion?.readyState==='open');if(open.length){let packet;try{packet=encodeMotion(movement.state());}catch{}for(const p of open)sendMotion(p.motion,packet);}}
+  motionTimer=setTimeout(motionTick,1000/MOTION_HZ);
+ }
+ function motionStats(){const now=performance.now();return {open:[...peers.values()].filter(p=>p.motion?.readyState==='open').length,live:[...peers.values()].filter(p=>p.motionAt&&now-p.motionAt<MOTION_TIMEOUT).length,total:roster.size};}
  function playAudio(p){if(!p.audio.srcObject)return;const play=p.audio.play();if(play)play.then(()=>{audioBlocked=false;render();}).catch(()=>{audioBlocked=true;render();});}
- function remove(id){const p=peers.get(id);if(!p)return;peers.delete(id);p.pc.onconnectionstatechange=null;p.pc.onicecandidate=null;p.pc.ontrack=null;p.channel?.close();p.pc.close();p.audio.pause();p.audio.srcObject=null;p.audio.remove();render();}
+ function remove(id){const p=peers.get(id);if(!p)return;peers.delete(id);p.pc.onconnectionstatechange=null;p.pc.onicecandidate=null;p.pc.ontrack=null;p.channel?.close();p.motion?.close();p.pc.close();p.audio.pause();p.audio.srcObject=null;p.audio.remove();render();}
  function fail(id,p){if(peers.get(id)!==p)return;remove(id);retry.set(id,performance.now()+2200);}
  function make(id,offerer){
   const pc=new RTCPeerConnection(cfg),audio=document.createElement('audio');audio.autoplay=true;audio.playsInline=true;audio.setAttribute('playsinline','');audio.hidden=true;document.body.append(audio);
@@ -45,13 +55,13 @@ export function createRoomVoice(session,rpc,initialMic=null){
   if(track)p.sender.replaceTrack(track).then(()=>{attachFailures=0;render();}).catch(()=>fail(id,p));
   pc.onicecandidate=e=>{if(e.candidate)signal(id,{type:'candidate',candidate:e.candidate.toJSON()});};
   pc.ontrack=e=>{audio.srcObject=e.streams[0]||new MediaStream([e.track]);playAudio(p);};
-  pc.ondatachannel=e=>bindChannel(p,e.channel);
+  pc.ondatachannel=e=>{if(e.channel.label===MOTION_LABEL&&movement)bindMotion(p,e.channel);else if(e.channel.label==='ptt')bindChannel(p,e.channel);else e.channel.close();};
   pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'||pc.connectionState==='closed')fail(id,p);else if(pc.connectionState==='disconnected'){setTimeout(()=>{if(pc.connectionState==='disconnected')fail(id,p);},6000);}render();};
-  if(offerer){bindChannel(p,pc.createDataChannel('ptt',{ordered:true}));p.chain=p.chain.then(async()=>{await pc.setLocalDescription(await pc.createOffer());signal(id,{type:'offer',sdp:pc.localDescription.sdp});}).catch(()=>fail(id,p));}
+  if(offerer){bindChannel(p,pc.createDataChannel('ptt',{ordered:true}));if(movement&&fastRoster.has(id)){try{bindMotion(p,pc.createDataChannel(MOTION_LABEL,{ordered:false,maxRetransmits:0}));}catch(e){console.warn('Direct movement unavailable',e);}}p.chain=p.chain.then(async()=>{await pc.setLocalDescription(await pc.createOffer());signal(id,{type:'offer',sdp:pc.localDescription.sdp});}).catch(()=>fail(id,p));}
   return p;
  }
- function update(rows){if(!active)return;const ids=new Set();for(const row of rows||[]){if(row.id===session.id||row.state?.voice!==1)continue;ids.add(row.id);roster.set(row.id,String(row.state?.name||'Player').slice(0,20));}
-  for(const id of [...roster.keys()])if(!ids.has(id)){roster.delete(id);remove(id);retry.delete(id);}
+ function update(rows){if(!active)return;const ids=new Set();for(const row of rows||[]){if(row.id===session.id||row.state?.bot===true||(row.state?.voice!==1&&row.state?.fast!==1))continue;ids.add(row.id);roster.set(row.id,String(row.state?.name||'Player').slice(0,20));if(row.state?.fast===1)fastRoster.add(row.id);else fastRoster.delete(row.id);}
+  for(const id of [...roster.keys()])if(!ids.has(id)){roster.delete(id);fastRoster.delete(id);remove(id);retry.delete(id);}
   for(const id of ids){const p=peers.get(id);if(p&&p.pc.connectionState!=='connected'&&performance.now()-p.created>18000)fail(id,p);if(!peers.has(id)&&session.id<id&&performance.now()>=(retry.get(id)||0))make(id,true);}render();
  }
  async function receive(msg){
@@ -124,6 +134,6 @@ export function createRoomVoice(session,rpc,initialMic=null){
  function visibility(){if(document.hidden)stop();}
  button.addEventListener('click',enable);button.addEventListener('pointerup',pointerEnable);button.addEventListener('touchstart',touchDown,{passive:false});button.addEventListener('touchend',touchUp,{passive:false});button.addEventListener('touchcancel',touchUp,{passive:false});backup.addEventListener('click',enable);button.addEventListener('pointerdown',down);for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,up);
  window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',blur);document.addEventListener('visibilitychange',visibility);document.addEventListener('pointerdown',unlock);
- function close(){if(!active)return;stop();active=false;clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());for(const id of [...peers.keys()])remove(id);out.length=0;button.removeEventListener('click',enable);button.removeEventListener('pointerup',pointerEnable);button.removeEventListener('touchstart',touchDown);button.removeEventListener('touchend',touchUp);button.removeEventListener('touchcancel',touchUp);backup.remove();button.removeEventListener('pointerdown',down);for(const event of ['pointerup','pointercancel','lostpointercapture'])button.removeEventListener(event,up);window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',visibility);document.removeEventListener('pointerdown',unlock);button.hidden=true;status.hidden=true;delete button.dataset.micMode;try{if(navigator.audioSession)navigator.audioSession.type='auto';}catch{}button.classList.remove('talking');document.body.classList.remove('voice-room');}
- render();if(initialMic)prepare(initialMic);timer=setTimeout(poll,100);return {update,close,stop};
+ function close(){if(!active)return;stop();active=false;clearTimeout(timer);clearTimeout(motionTimer);stream?.getTracks().forEach(t=>t.stop());for(const id of [...peers.keys()])remove(id);out.length=0;button.removeEventListener('click',enable);button.removeEventListener('pointerup',pointerEnable);button.removeEventListener('touchstart',touchDown);button.removeEventListener('touchend',touchUp);button.removeEventListener('touchcancel',touchUp);backup.remove();button.removeEventListener('pointerdown',down);for(const event of ['pointerup','pointercancel','lostpointercapture'])button.removeEventListener(event,up);window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',visibility);document.removeEventListener('pointerdown',unlock);button.hidden=true;status.hidden=true;delete button.dataset.micMode;try{if(navigator.audioSession)navigator.audioSession.type='auto';}catch{}button.classList.remove('talking');document.body.classList.remove('voice-room');}
+ render();if(initialMic)prepare(initialMic);timer=setTimeout(poll,100);if(movement)motionTimer=setTimeout(motionTick,1000/MOTION_HZ);return {update,close,stop,motionStats};
 }
