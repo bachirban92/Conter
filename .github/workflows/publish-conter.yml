@@ -1,0 +1,39 @@
+name: Publish CONTER
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: conter-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify and stage static game
+        run: |
+          set -eu
+          test -f index.html
+          test -f game.js
+          test -f bootstrap-96.7.59.js
+          mkdir -p _site
+          cp ./*.html ./*.js ./*.json _site/
+          cp -R assets vendor _site/
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
