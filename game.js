@@ -1606,6 +1606,17 @@ netInit();initControlSettings();initArsenalShop();
  const candidates=[...netPeers.values()].filter(p=>p.name===spectatorKiller);
  candidates.sort((a,b)=>Number(b.hp>0)-Number(a.hp>0)||spectatorPoseDistance(a.p)-spectatorPoseDistance(b.p));
  const p=candidates[0];if(!p)return;
+ // Prefer a nearby, unobstructed third-person view of the killer, then
+ // release the camera for free flight. This never changes the local avatar.
+ const heading=p.renderYaw??p.yaw??0;
+ let found=false;
+ for(const distance of [115,88,60]){for(const offset of [0,Math.PI/2,-Math.PI/2,Math.PI]){
+  const angle=heading+offset,q=[p.p[0]-Math.sin(angle)*distance,p.p[1]-Math.cos(angle)*distance,p.p[2]+14];
+  if(!free(q))continue;
+  const eye=toWorld(q),target=toWorld(p.p);target.y+=.25;
+  if(!lineVisible(eye,target))continue;
+  spectator.position.copy(eye);spectator.velocity.set(0,0,0);found=true;break;
+ }if(found)break;}
  const x=p.p[0]/40-spectator.position.x,y=p.p[2]/40+.4-spectator.position.y,z=-p.p[1]/40-spectator.position.z;
  spectator.yaw=Math.atan2(x,-z);spectator.pitch=Math.max(-1.52,Math.min(1.52,Math.atan2(y,Math.hypot(x,z))));
 }
