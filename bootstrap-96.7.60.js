@@ -106,5 +106,5 @@ try{
  window.conterLoadStage(cacheHits===files.length?"All assets loaded from this device · preparing arena…":"Preparing arena · "+cacheHits+" cached, "+cacheSaved+" newly saved…");
  console.info("Conter asset cache",{cacheHits,cacheSaved,total:files.length});
  const watch=setTimeout(()=>{if(!loading?.hidden)window.conterStartupFailed(new Error("3D initialization timed out. Retry loading; optional character downloads will not block the arena."));},120000);
- try{await import("./game.js?v=97.0.4");if(window.conterGameBuild!=="97.0.4")throw new Error("Outdated game build received. Reopen the new game link.");}finally{clearTimeout(watch);}
+ try{await import("./game.js?v=97.0.5");if(window.conterGameBuild!=="97.0.5")throw new Error("Outdated game build received. Reopen the new game link.");}finally{clearTimeout(watch);}
 }catch(e){window.conterStartupFailed(e);}
