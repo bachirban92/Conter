@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "CONTER — Superhero Arena",
+  "short_name": "CONTER",
+  "start_url": "./index.html?map=assault",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101210",
+  "theme_color": "#101210",
+  "icons": [
+    {
+      "src": "./conter-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
