@@ -26,7 +26,7 @@ export function createSession(onState,onStatus,onBots=()=>{},getBotSteps=()=>[],
   async function tick(){
    if(e!==epoch||!session||syncBusy)return;
    syncBusy=true;urgent=false;const started=performance.now();lastStart=started;abort=new AbortController();const t=setTimeout(()=>abort.abort(),5000);
-   try{const peers=await rpc("conter_sync_van_v1",{...credentials(joined),p_state:{...getState(),voice:voice?1:0,fast:voice&&movement?1:0}},abort.signal);
+   try{const peers=await rpc("conter_vehicle_sync_v2",{...credentials(joined),p_state:{...getState(),voice:voice?1:0,fast:voice&&movement?1:0}},abort.signal);
     if(e!==epoch)return;errors=0;const duration=performance.now()-started;rtt=rtt?rtt*.82+duration*.18:duration;try{voice?.update(Array.isArray(peers)?peers:peers?.peers);}catch(e){console.warn('Voice peer update',e);}onState(peers);if(performance.now()-lastReport>=1000){lastReport=performance.now();const f=voice?.motionStats?.();onStatus("Connected · "+Math.round(rtt)+" ms RPC"+(f&&f.total?" · DIRECT "+f.live+"/"+f.total+" · "+(f.live===f.total?"30 Hz target":"HTTP fallback for others"):""));}
    }catch(err){if(e!==epoch)return;if(/Update too frequent/i.test(err.message)){timer=setTimeout(tick,150);return;}errors++;onStatus("Reconnecting · "+err.message);if(errors>=5||/expired/i.test(err.message)){await leave();onStatus("Disconnected · rejoin the room");return;}}
    finally{clearTimeout(t);if(e===epoch)syncBusy=false;}

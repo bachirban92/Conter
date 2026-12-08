@@ -1,6 +1,6 @@
 // Map units: 40 units per metre. A vehicle position is the standing player origin (36 units above its supporting surface).
 export const vehicleSpecs=[
- {id:'van',kind:'car',name:'SUPERCAR',file:'yellow-sports-car.glb',origin:[372,328,36],yaw:-Math.PI/2,modelYaw:Math.PI,length:4.25,width:2.12,height:1.16,wheelbase:2.7,track:1.55,maxSpeed:9,reverse:3,accel:3.3,steer:1.45},
+ {id:'van',kind:'car',truck:true,name:'ARMY TRUCK',file:'military-cargo-truck.glb',origin:[372,328,36],yaw:-Math.PI/2,modelYaw:Math.PI,length:5.6,width:2.35,height:2.75,wheelbase:3.6,track:1.9,maxSpeed:7.5,reverse:2.5,accel:2.5,steer:1.05},
  {id:'bike',kind:'bike',name:'MOTORCYCLE',file:'blue-sport-bike-motorcycle.glb',origin:[-288,1968,36],yaw:-Math.PI/2,modelYaw:Math.PI,length:2.15,width:.93,height:1.47,wheelbase:1.48,track:0,maxSpeed:10,reverse:1.25,accel:4.2,steer:2.15}
 ];
 export function vehiclePoint(p,yaw,side,forward){return [p[0]+40*(Math.cos(yaw)*side+Math.sin(yaw)*forward),p[1]+40*(-Math.sin(yaw)*side+Math.cos(yaw)*forward),p[2]];}
@@ -39,3 +39,7 @@ export function sweepVehicle(v,dt,steer,canFit){
  }
  return {p,yaw,pitch,roll,speed:blocked?0:speed,blocked};
 }
+
+// Swept game collision footprint for occupants on foot; does not alter terrain physics.
+export function vehicleContact(v,previous,p){const d=Math.hypot(v.p[0]-previous[0],v.p[1]-previous[1]);if(d<.2||Math.abs(p[2]-v.p[2])>55)return false;const n=Math.min(16,Math.max(1,Math.ceil(d/8)));for(let i=0;i<=n;i++){const t=i/n,q=previous.map((x,j)=>x+(v.p[j]-x)*t);if(vehicleContains({...v,p:q},p,.16))return true;}return false;}
+export function vehiclePushDirection(v,p){const dx=p[0]-v.p[0],dy=p[1]-v.p[1],n=Math.hypot(dx,dy);return n>1?[dx/n,dy/n]:[Math.sin(v.yaw),Math.cos(v.yaw)];}
